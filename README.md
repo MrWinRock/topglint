@@ -1,15 +1,18 @@
+# Topglint
+
+Topglint is an independent Windows desktop utility based on [Quiera](https://github.com/quierapro/quiera-island). The current source still builds Quiera 0.3.6. See the [Topglint 0.4.0 release plan](docs/independent-release-plan.md) for the planned installer and migration.
+
 <div align="center">
-    <img src="https://quiera.eu/favicon.svg" width="90" height="90" />
     <p>
       <img src="https://img.shields.io/badge/Rust-stable-B7410E?logo=rust&logoColor=white" alt="Rust">
       <img src="https://img.shields.io/badge/Platform-Windows-2A2470" alt="For Windows">
       <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL_3.0-3B2F7E" alt="GPL-3.0 license"></a>
     </p>
   
-  [Website](https://quiera.eu/) • [Download](https://github.com/MrWinRock/quiera-island/releases/latest/download/Quiera-Setup-x64.exe) • [Support](https://github.com/MrWinRock/quiera-island/issues)
+  [Topglint releases](https://github.com/MrWinRock/topglint/releases) • [Support](https://github.com/MrWinRock/topglint/issues)
 </div>
 
-# Quiera
+## Overview
 
 A Dynamic Island for Windows: an island at the top of your screen for music and synced lyrics, your meetings, a timer, a launcher, notifications, quick controls, a Shelf that sends files to your phone, and your AI coding agents (Claude Code, Codex). Built for Windows 11 first.
 
@@ -103,7 +106,7 @@ The design documents explain the choices behind the project:
 
 ## Release and signing policy
 
-This community fork distributes an unsigned Windows x64 installer and a SHA-256 checksum on [GitHub Releases](https://github.com/MrWinRock/quiera-island/releases). Windows SmartScreen may warn on first launch. This build does not install updates from the [upstream project](https://github.com/quierapro/quiera-island).
+The first Topglint release is planned as an unsigned Windows x64 installer with a SHA-256 checksum. Windows SmartScreen may warn on first launch. The [previous Quiera releases](https://github.com/MrWinRock/quiera-island/releases) remain available separately.
 
 ## License
 
