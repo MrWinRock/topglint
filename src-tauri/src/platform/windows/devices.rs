@@ -228,17 +228,22 @@ fn read_devprop_guid(set: HDEVINFO, dev: &SP_DEVINFO_DATA, key: &DEVPROPKEY) -> 
     }
 }
 
+fn decode_utf16le_z(buf: &[u8]) -> String {
+    let (pairs, _) = buf.as_chunks::<2>();
+    let wide: Vec<u16> = pairs
+        .iter()
+        .map(|&pair| u16::from_le_bytes(pair))
+        .take_while(|&unit| unit != 0)
+        .collect();
+    String::from_utf16_lossy(&wide)
+}
+
 fn read_devprop_string(set: HDEVINFO, dev: &SP_DEVINFO_DATA, key: &DEVPROPKEY) -> Option<String> {
     let (ty, buf) = read_devprop_bytes(set, dev, key)?;
     if ty != DEVPROP_TYPE_STRING || buf.len() < 2 {
         return None;
     }
-    let wide: Vec<u16> = buf
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
-        .collect();
-    let end = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
-    let text = String::from_utf16_lossy(&wide[..end]).trim().to_owned();
+    let text = decode_utf16le_z(&buf).trim().to_owned();
     (!text.is_empty()).then_some(text)
 }
 
@@ -707,12 +712,7 @@ fn enumerate_hid_interfaces() -> Vec<HidInterfaceInfo> {
             }
         }
         let path_offset = std::mem::offset_of!(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath);
-        let wide: Vec<u16> = buf[path_offset..]
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect();
-        let end = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
-        let path = String::from_utf16_lossy(&wide[..end]);
+        let path = decode_utf16le_z(&buf[path_offset..]);
         if path.is_empty() {
             continue;
         }
@@ -1531,6 +1531,14 @@ fn read_standard_hid_battery(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBatte
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decodes_device_strings_up_to_nul_or_last_complete_unit() {
+        assert_eq!(decode_utf16le_z(&[0xa9, 0x03, 0, 0, 65, 0]), "Ω");
+        assert_eq!(decode_utf16le_z(&[65, 0, 66]), "A");
+        assert_eq!(decode_utf16le_z(&[0, 0xd8]), "�");
+        assert_eq!(decode_utf16le_z(&[]), "");
+    }
 
     #[test]
     fn parses_logitech_unified_battery_percentage_and_charging() {
