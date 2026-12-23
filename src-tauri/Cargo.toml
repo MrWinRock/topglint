@@ -1,15 +1,15 @@
 [package]
-name = "quiera"
-version = "0.3.6"
+name = "topglint"
+version = "0.4.0"
 description = "An island at the top of your screen for media, quick controls and live activities."
-authors = ["Quiera contributors"]
+authors = ["Topglint contributors"]
 license = "GPL-3.0-or-later"
 edition = "2024"
 
 [lib]
 # The `_lib` suffix keeps the lib name distinct from the bin name, which
 # Cargo needs on Windows (rust-lang/cargo#8519).
-name = "quiera_lib"
+name = "topglint_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

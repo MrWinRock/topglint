@@ -16,7 +16,7 @@ use crate::icon_cache::IconCache;
 use crate::peeks::DeviceForm;
 use crate::{platform, protocol};
 
-pub const APP_ICON_SCHEME: &str = "quiera-app";
+pub const APP_ICON_SCHEME: &str = "topglint-app";
 const ICON_SIZE: u32 = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,7 +108,7 @@ fn key_of(path: &Path) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// Registers an executable path with the shared `quiera-app` icon protocol
+/// Registers an executable path with the shared `topglint-app` icon protocol
 /// and returns its icon URL.
 pub fn register_app_icon(path: &Path) -> String {
     const MAX_REGISTERED_APPS: usize = 256;

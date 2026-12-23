@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Quiera",
-  "version": "0.3.6",
-  "identifier": "app.quiera",
+  "productName": "Topglint",
+  "version": "0.4.0",
+  "identifier": "io.github.mrwinrock.topglint",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "island",
-        "title": "Quiera",
+        "title": "Topglint",
         "width": 680,
         "height": 380,
         "decorations": false,
@@ -32,13 +32,13 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://quiera-art.localhost quiera-art: http://quiera-thumb.localhost quiera-thumb: http://quiera-clip.localhost quiera-clip: http://quiera-notif.localhost quiera-notif: http://quiera-app.localhost quiera-app: http://quiera-launch.localhost quiera-launch:; connect-src 'self' ipc: http://ipc.localhost https://lrclib.net"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://topglint-art.localhost topglint-art: http://topglint-thumb.localhost topglint-thumb: http://topglint-clip.localhost topglint-clip: http://topglint-notif.localhost topglint-notif: http://topglint-app.localhost topglint-app: http://topglint-launch.localhost topglint-launch:; connect-src 'self' ipc: http://ipc.localhost https://lrclib.net"
     }
   },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "Quiera contributors",
+    "publisher": "Topglint contributors",
     "category": "Utility",
     "shortDescription": "An island at the top of your screen",
     "license": "GPL-3.0-or-later",
@@ -53,6 +53,8 @@
     "licenseFile": "installer/notice.txt",
     "windows": {
       "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "languages": ["English"],
         "installMode": "currentUser"
       }
@@ -60,7 +62,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkyNjhFOEZENTlFNTU2NUUKUldSZVZ1VlovZWhva3VZMjd1MkNtbTZzaFJJb0Z5ejdyUkxYMURRYWs2ejlTRmtFVXV6ZWljc3kK",
+      "pubkey": "",
       "endpoints": [],
       "windows": {
         "installMode": "passive"

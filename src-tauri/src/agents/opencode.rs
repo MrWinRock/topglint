@@ -1,4 +1,4 @@
-//! Installs Quiera's own global OpenCode plugin and normalizes its limited event payload.
+//! Installs Topglint's own global OpenCode plugin and normalizes its limited event payload.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 use super::{Message, bounded, cut, dangerous, line};
 
 const PLUGIN: &str = include_str!("opencode.js");
-const MARKER: &str = "// Quiera-managed OpenCode plugin\n";
+const MARKER: &str = "// Topglint-managed OpenCode plugin\n";
 
 fn path(app: &AppHandle) -> Option<PathBuf> {
     let config = std::env::var_os("OPENCODE_CONFIG_DIR")
@@ -22,7 +22,7 @@ fn path(app: &AppHandle) -> Option<PathBuf> {
                 .map_or_else(|| home.join(".config"), PathBuf::from);
             Some(root.join("opencode"))
         })?;
-    Some(config.join("plugins").join("quiera-island.js"))
+    Some(config.join("plugins").join("topglint-island.js"))
 }
 
 fn ours(path: &Path) -> Result<bool, String> {
@@ -71,7 +71,7 @@ pub(super) fn connect(app: &AppHandle, exe: &str, on: bool) -> Result<(), String
         .ok_or("OpenCode plugin directory is unavailable")?;
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     let executable = serde_json::to_string(exe).map_err(|error| error.to_string())?;
-    let plugin = PLUGIN.replace("__QUIERA_EXE__", &executable);
+    let plugin = PLUGIN.replace("__TOPGLINT_EXE__", &executable);
     if installed {
         return std::fs::write(path, plugin).map_err(|error| error.to_string());
     }

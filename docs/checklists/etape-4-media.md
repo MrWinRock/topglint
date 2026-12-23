@@ -11,12 +11,12 @@
 |---|---|
 | Lecture des sessions Windows (SMTC) par événements | Chrome et Spotify détectés ; changement de session suivi |
 | Métadonnées, durée, position réglable, pochette | Présentes pour Chrome (lecture) et Spotify (pause) |
-| Pochette servie par le protocole `quiera-art` | Chargée (image 150 px) |
+| Pochette servie par le protocole `topglint-art` | Chargée (image 150 px) |
 | Couleur d'accent | Lecture des pixels possible ; pochette sombre → accent neutre, comme prévu |
 | Activité en lecture | Pilule compacte avec pochette et barres |
 | Lecteur développé | 520 × 140, pochette, titre, barre à jour, temps qui avance (2:39 → 2:41 en 2 s), boutons actifs |
 
-**Incident rencontré :** le cache HTTP de la WebView2 de Quiera était corrompu (il servait `bench.ts` à la place de `springs.ts`), sans doute à cause des arrêts brutaux de WebView2 pendant les tests de l'étape 3. En développement, la page ne se chargeait plus. Corrigé en vidant `%LOCALAPPDATA%\app.quiera\EBWebView\Default\Cache` et `Code Cache`. La version optimisée n'utilise pas Vite et n'a pas montré ce problème.
+**Incident rencontré :** le cache HTTP de la WebView2 de Topglint était corrompu (il servait `bench.ts` à la place de `springs.ts`), sans doute à cause des arrêts brutaux de WebView2 pendant les tests de l'étape 3. En développement, la page ne se chargeait plus. Corrigé en vidant `%LOCALAPPDATA%\io.github.mrwinrock.topglint\EBWebView\Default\Cache` et `Code Cache`. La version optimisée n'utilise pas Vite et n'a pas montré ce problème.
 
 ## Passe « style Notchify » (28/10/2026)
 
@@ -49,7 +49,7 @@ Ce qui n'a **pas** été repris de Notchify : son code, ses icônes, ses dimensi
 
 ### Deux sources de paroles (choix de l'utilisateur : « les deux »)
 
-1. **NetEase Cloud Music** (vrai mot par mot, format « yrc »), interrogé par le backend (`src-tauri/src/lyrics.rs`) avec un User-Agent qui identifie Quiera. API **non officielle** : elle peut changer ou bloquer, et elle n'est pas autorisée pour les applications tierces. Le titre, l'artiste et la durée partent vers ce service. Réglage pour la couper : étape 5.
+1. **NetEase Cloud Music** (vrai mot par mot, format « yrc »), interrogé par le backend (`src-tauri/src/lyrics.rs`) avec un User-Agent qui identifie Topglint. API **non officielle** : elle peut changer ou bloquer, et elle n'est pas autorisée pour les applications tierces. Le titre, l'artiste et la durée partent vers ce service. Réglage pour la couper : étape 5.
 2. **LRCLIB** en secours : horaires par ligne seulement, donc surlignage par **demi-phrase** (coupée après une virgule proche du milieu, sinon au milieu ; lignes de moins de 4 mots entières).
 
 | Vérifié | Résultat |

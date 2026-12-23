@@ -4,10 +4,10 @@
 
 ```sh
 pnpm test                         # machine à états, contrôleur, géométrie, région, ressorts
-QUIERA_BENCH=1 pnpm tauri dev     # mesure des images dans la vraie fenêtre, résultat dans le journal
+TOPGLINT_BENCH=1 pnpm tauri dev     # mesure des images dans la vraie fenêtre, résultat dans le journal
 ```
 
-Le journal est dans `%LOCALAPPDATA%\app.quiera\logs\Quiera.log` (lignes `[dev] bench`).
+Le journal est dans `%LOCALAPPDATA%\io.github.mrwinrock.topglint\logs\Topglint.log` (lignes `[dev] bench`).
 
 ### Temps entre deux images, WebView2, écran à environ 180 Hz (5,6 ms), 28/10/2026
 

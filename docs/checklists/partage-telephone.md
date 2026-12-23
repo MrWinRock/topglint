@@ -4,10 +4,10 @@ Depuis le Shelf : le bouton bleu (téléphone) d'une tuile, ou « Envoyer au té
 
 ## Comment ça marche
 
-- Quiera sert les fichiers sur le **réseau local**, à une adresse du type `http://192.168.x.x:port/s/<jeton>` : rien ne passe par Internet.
+- Topglint sert les fichiers sur le **réseau local**, à une adresse du type `http://192.168.x.x:port/s/<jeton>` : rien ne passe par Internet.
 - Le jeton est aléatoire (128 bits) ; seuls les fichiers proposés sont servis, rien d'autre du PC.
 - Un lien marche **10 minutes**, puis la page dit qu'il a expiré.
-- Le serveur ne démarre qu'au premier envoi : Windows demande alors d'autoriser Quiera sur le réseau. Il faut accepter (réseau privé), sinon le téléphone ne joint pas le PC.
+- Le serveur ne démarre qu'au premier envoi : Windows demande alors d'autoriser Topglint sur le réseau. Il faut accepter (réseau privé), sinon le téléphone ne joint pas le PC.
 - Les dossiers ne s'envoient pas (pas de bouton sur leur tuile).
 
 ## Automatique
@@ -19,8 +19,8 @@ Depuis le Shelf : le bouton bleu (téléphone) d'une tuile, ou « Envoyer au té
 
 - [oui] Déposer une photo et un PDF sur l'île › onglet Shelf › survoler la photo : bouton bleu en haut à gauche, croix en haut à droite.
 - [oui] Bouton bleu : un QR code, le nom du fichier, « expire dans 10:00 » qui décompte.
-- [oui] Premier envoi : Windows demande l'accès réseau pour Quiera › Autoriser.
-- [oui] Scanner avec un iPhone (même Wi-Fi) : la page « Envoyé depuis Quiera » s'ouvre ; « Télécharger » enregistre le fichier ; appui long sur la photo › « Ajouter à Photos ».
+- [oui] Premier envoi : Windows demande l'accès réseau pour Topglint › Autoriser.
+- [oui] Scanner avec un iPhone (même Wi-Fi) : la page « Envoyé depuis Topglint » s'ouvre ; « Télécharger » enregistre le fichier ; appui long sur la photo › « Ajouter à Photos ».
 - [oui] Même chose avec un Android.
 - [oui] « Tout envoyer au téléphone » : la page liste tous les fichiers (pas les dossiers).
 - [oui] « Partager avec Windows » : le panneau Partager s'ouvre avec le ou les fichiers (Lien avec Windows, Quick Share, partage de proximité selon ce qui est installé).

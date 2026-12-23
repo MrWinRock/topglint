@@ -1,5 +1,5 @@
 /**
- * The interface's errors, sent to Quiera's log: a crash shows there instead
+ * The interface's errors, sent to Topglint's log: a crash shows there instead
  * of a frozen island nobody can explain.
  */
 import { invoke } from "@tauri-apps/api/core";

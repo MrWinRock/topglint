@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: MrWinRock.Topglint
+PackageVersion: 0.4.0
+PackageLocale: en-US
+Publisher: Topglint contributors
+PublisherUrl: https://github.com/MrWinRock
+PublisherSupportUrl: https://github.com/MrWinRock/topglint/issues
+PrivacyUrl: https://github.com/MrWinRock/topglint/blob/main/docs/privacy.md
+PackageName: Topglint
+PackageUrl: https://github.com/MrWinRock/topglint
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/MrWinRock/topglint/blob/main/LICENSE
+ShortDescription: A Dynamic Island for Windows
+Description: Topglint adds a Dynamic Island to the top of the Windows screen. It shows the music playing with word-by-word synced lyrics, notifications and system events, and opens on hover into a player, quick controls (Wi-Fi, Bluetooth, audio output, per-app volume), a clipboard history and a Shelf that sends files to a phone with a QR code. A keyboard shortcut turns it into a launcher for apps and files.
+Moniker: topglint
+Tags:
+  - dynamic-island
+  - launcher
+  - lyrics
+  - music
+  - clipboard
+  - productivity
+ReleaseNotesUrl: https://github.com/MrWinRock/topglint/releases/tag/v0.4.0
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

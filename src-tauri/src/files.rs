@@ -23,7 +23,7 @@ use crate::{launcher, platform, protocol};
 const MAX_ENTRIES: usize = 800_000;
 /// Rebuilt when the launcher opens on an index older than this.
 const STALE_AFTER: Duration = Duration::from_secs(10 * 60);
-/// The first walk waits a little: Quiera's own start comes first.
+/// The first walk waits a little: Topglint's own start comes first.
 const FIRST_WALK_DELAY: Duration = Duration::from_secs(5);
 
 /// Folders never walked, by name (any depth).
@@ -260,7 +260,7 @@ pub fn refresh() {
         return;
     }
     let spawned = std::thread::Builder::new()
-        .name("quiera-files".into())
+        .name("topglint-files".into())
         .spawn(|| {
             // Nobody waits on it: it gives way to everything else.
             platform::lower_thread_priority();
@@ -513,7 +513,7 @@ mod tests {
     }
 
     fn temp_tree(tag: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("quiera-{tag}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("topglint-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         root
     }

@@ -3,9 +3,9 @@
 //! or denying what it asks from the island; and going back to its window.
 //!
 //! Claude Code runs a command at each step of its work (its "hooks"). That
-//! command is Quiera itself, started with `--agent-event`: it reads what
+//! command is Topglint itself, started with `--agent-event`: it reads what
 //! Claude Code sends, keeps the few fields the island shows, passes them on
-//! through the agents' pipe and exits at once. With Quiera closed, it exits
+//! through the agents' pipe and exits at once. With Topglint closed, it exits
 //! just as fast and the agent never notices.
 //!
 //! A permission or a question asked is held for the island, which asks
@@ -27,9 +27,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// The argument that starts Quiera as a hook, not as the app.
+/// The argument that starts Topglint as a hook, not as the app.
 pub const EVENT_ARG: &str = "--agent-event";
-/// The argument that starts Quiera as Claude Code's status line: it reads
+/// The argument that starts Topglint as Claude Code's status line: it reads
 /// the usage of the subscription's limits, and shows nothing.
 pub const STATUS_ARG: &str = "--agent-status";
 const USAGE_EVENT: &str = "agents://usage";
@@ -40,7 +40,7 @@ const READ_ANTIGRAVITY_EVERY: Duration = Duration::from_secs(120);
 /// Lines of a change shown on the island, at most.
 const MAX_DIFF_LINES: usize = 40;
 const SESSIONS_EVENT: &str = "agents://sessions";
-/// Claude Code is running, and Quiera could listen to it.
+/// Claude Code is running, and Topglint could listen to it.
 const OFFER_EVENT: &str = "agents://offer";
 
 /// How often stale sessions are looked for.
@@ -58,7 +58,7 @@ const MAX_ACTIONS: usize = 6;
 const HOLD_AT_MOST: Duration = Duration::from_secs(30 * 60);
 /// How often a held permission checks whether its user came back to the agent.
 const HOLD_CHECK: Duration = Duration::from_millis(250);
-/// How often Quiera looks for Claude Code being started, while it could offer to listen.
+/// How often Topglint looks for Claude Code being started, while it could offer to listen.
 const LOOK_FOR_CLAUDE: Duration = Duration::from_secs(10);
 
 /* ------------------------------------------------------------- Hook side */
@@ -563,11 +563,7 @@ pub fn run_hook(source: &str) {
 /// The island's answer as Antigravity's hooks read it (protojson).
 /// On `PreToolUse`, Antigravity requires an explicit `decision` (`"allow"`,
 /// `"deny"`, `"ask"`); returning `{}` causes Antigravity to deny the tool call.
-pub fn antigravity_hook_output(
-    raw_event: &str,
-    reply: Option<&str>,
-    asks: bool,
-) -> Option<String> {
+pub fn antigravity_hook_output(raw_event: &str, reply: Option<&str>, asks: bool) -> Option<String> {
     if raw_event != "PreToolUse" {
         return Some("{}".into());
     }
@@ -578,7 +574,7 @@ pub fn antigravity_hook_output(
             Some("allow") => json!({ "decision": "allow" }),
             Some("deny") => json!({
                 "decision": "deny",
-                "reason": "The user denied this from the Quiera island.",
+                "reason": "The user denied this from the Topglint island.",
             }),
             Some("terminal") => json!({ "decision": "ask" }),
             _ => json!({ "decision": if asks { "ask" } else { "allow" } }),
@@ -656,9 +652,9 @@ pub fn claude_output(reply: &str, event: &Value, source: &str) -> Option<String>
         }
         "deny" => {
             let message = if asked {
-                "The user chose not to answer from the Quiera island."
+                "The user chose not to answer from the Topglint island."
             } else {
-                "The user denied this from the Quiera island."
+                "The user denied this from the Topglint island."
             };
             json!({ "behavior": "deny", "message": message })
         }
@@ -713,7 +709,7 @@ enum AntigravityMode {
     /// Explicit `ask` / `request-review` / `strict` mode: mutating actions ask for approval.
     Ask,
     /// Mode not reported by hook or settings (e.g. interactive TUI `Shift+Tab` auto mode).
-    /// Keep `PreToolUse` observational so Quiera never overrides Antigravity's `auto` mode.
+    /// Keep `PreToolUse` observational so Topglint never overrides Antigravity's `auto` mode.
     Unknown,
 }
 
@@ -747,7 +743,12 @@ fn parse_antigravity_mode_str(raw: &str) -> Option<AntigravityMode> {
 }
 
 fn antigravity_mode_from_json(value: &Value) -> Option<AntigravityMode> {
-    let bool_keys = ["autoApprove", "auto_approve", "dangerouslySkipPermissions", "dangerously_skip_permissions"];
+    let bool_keys = [
+        "autoApprove",
+        "auto_approve",
+        "dangerouslySkipPermissions",
+        "dangerously_skip_permissions",
+    ];
     let str_keys = [
         "permissionMode",
         "permission_mode",
@@ -838,9 +839,15 @@ fn detect_antigravity_mode(event: &Value, cwd: &str) -> AntigravityMode {
         .map(PathBuf::from)
     {
         let candidates = [
-            home.join(".gemini").join("antigravity-cli").join("settings.json"),
-            home.join(".gemini").join("antigravity-cli").join("jetski_state.pbtxt"),
-            home.join(".gemini").join("antigravity").join("settings.json"),
+            home.join(".gemini")
+                .join("antigravity-cli")
+                .join("settings.json"),
+            home.join(".gemini")
+                .join("antigravity-cli")
+                .join("jetski_state.pbtxt"),
+            home.join(".gemini")
+                .join("antigravity")
+                .join("settings.json"),
             home.join(".gemini").join("config").join("config.json"),
         ];
         for path in candidates {
@@ -854,11 +861,7 @@ fn detect_antigravity_mode(event: &Value, cwd: &str) -> AntigravityMode {
 
 /// Whether an Antigravity `PreToolUse` tool call should ask for island approval
 /// given the detected execution mode and tool arguments.
-fn antigravity_should_ask(
-    raw_tool: &str,
-    args: Option<&Value>,
-    mode: AntigravityMode,
-) -> bool {
+fn antigravity_should_ask(raw_tool: &str, args: Option<&Value>, mode: AntigravityMode) -> bool {
     match mode {
         AntigravityMode::Auto | AntigravityMode::Unknown => false,
         AntigravityMode::AcceptEdits => match raw_tool {
@@ -900,7 +903,7 @@ fn antigravity_should_ask(
     }
 }
 
-/// Maps Antigravity's tool names to Quiera's normalized tool vocabulary.
+/// Maps Antigravity's tool names to Topglint's normalized tool vocabulary.
 fn antigravity_tool_name(raw_tool: &str, args: Option<&Value>) -> String {
     let field = |key: &str| args.and_then(|a| a.get(key)).and_then(Value::as_str);
     match raw_tool {
@@ -1032,8 +1035,10 @@ fn extract_antigravity(source: &str, event: &Value) -> Option<Message> {
             Some("run_command") => {
                 if let Some(cmd) = field(&["CommandLine"]) {
                     message.danger = dangerous(cmd);
-                    message.detail =
-                        Some(cut(&cmd.split_whitespace().collect::<Vec<_>>().join(" "), 400));
+                    message.detail = Some(cut(
+                        &cmd.split_whitespace().collect::<Vec<_>>().join(" "),
+                        400,
+                    ));
                 }
             }
             Some("read_url_content") => message.detail = field(&["Url"]).map(|u| cut(u, 200)),
@@ -1707,7 +1712,7 @@ fn save_usage(app: &AppHandle) {
     }
 }
 
-/// The last readings, as they were before Quiera closed, without the
+/// The last readings, as they were before Topglint closed, without the
 /// limits that have reset since.
 fn load_usage(app: &AppHandle) {
     let Some(text) = usage_file(app).and_then(|p| std::fs::read_to_string(p).ok()) else {
@@ -1767,7 +1772,9 @@ pub async fn agents_refresh_usage(app: AppHandle) -> Result<Vec<Usage>, String> 
 }
 
 /// Extracts the newest non-empty Codex `rate_limits` entry from a session JSONL tail.
-fn parse_codex_usage_tail(tail: &str) -> Option<(Vec<UsageWindow>, Option<String>, Option<String>)> {
+fn parse_codex_usage_tail(
+    tail: &str,
+) -> Option<(Vec<UsageWindow>, Option<String>, Option<String>)> {
     tail.lines()
         .rev()
         .filter(|l| l.contains("\"rate_limits\""))
@@ -1874,7 +1881,7 @@ fn antigravity_usage_command(program: &Path) -> std::process::Command {
     command
         .args(["usage", "--json"])
         // Prevent agy's detached Windows auto-updater from spawning and flashing a console window
-        // every ~30-60 minutes when Quiera polls quota in the background.
+        // every ~30-60 minutes when Topglint polls quota in the background.
         .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
         .stdin(std::process::Stdio::null());
     crate::platform::configure_background_command(&mut command);
@@ -2392,7 +2399,7 @@ pub fn start(app: &AppHandle) {
             std::thread::sleep(READ_ANTIGRAVITY_EVERY);
         }
     });
-    // Quiera moved (a new install folder), or listens to more than it did:
+    // Topglint moved (a new install folder), or listens to more than it did:
     // the hooks follow. Not from a development build, which would point
     // them at itself.
     if cfg!(debug_assertions) {
@@ -2470,7 +2477,7 @@ pub fn agents_sessions() -> Vec<Session> {
 
 /* ------------------------------------------------------------- Claude Code's settings */
 
-/// The hook events Quiera listens to, and whether each is about a tool.
+/// The hook events Topglint listens to, and whether each is about a tool.
 const CLAUDE_EVENTS: [(&str, bool); 10] = [
     ("SessionStart", false),
     ("UserPromptSubmit", false),
@@ -2488,11 +2495,11 @@ const CLAUDE_EVENTS: [(&str, bool); 10] = [
 pub enum Hooked {
     No,
     Yes,
-    /// Hooked, but to a Quiera that is no longer there.
+    /// Hooked, but to a Topglint that is no longer there.
     Elsewhere,
 }
 
-/// Quiera's hook: run with `--agent-event` (in its arguments for Claude
+/// Topglint's hook: run with `--agent-event` (in its arguments for Claude
 /// Code, in its command line for Codex).
 fn is_ours(hook: &Value) -> bool {
     hook.get("args")
@@ -2518,7 +2525,7 @@ fn hook_exe(hook: &Value) -> Option<String> {
     Some(command[start..end].to_owned())
 }
 
-/// Whether Claude Code's settings run Quiera, and this copy of it.
+/// Whether Claude Code's settings run Topglint, and this copy of it.
 pub fn hooked(config: &Value, exe: &str) -> Hooked {
     let ours: Vec<&Value> = config
         .get("hooks")
@@ -2540,19 +2547,19 @@ pub fn hooked(config: &Value, exe: &str) -> Hooked {
     }
 }
 
-/// Hooked differently than this Quiera would hook (another folder, fewer events).
+/// Hooked differently than this Topglint would hook (another folder, fewer events).
 pub fn outdated(config: &Value, exe: &str) -> bool {
     let mut current = config.clone();
     hook(&mut current, exe);
     let mut ours_now = config.clone();
     let mut ours_expected = current;
-    // Compare Quiera's part only: the user's hooks are the same in both.
+    // Compare Topglint's part only: the user's hooks are the same in both.
     keep_ours(&mut ours_now);
     keep_ours(&mut ours_expected);
     ours_now != ours_expected
 }
 
-/// The status line Quiera sets: a command any shell runs as it is (Claude
+/// The status line Topglint sets: a command any shell runs as it is (Claude
 /// Code runs it through Git Bash or PowerShell), so a path with forward
 /// slashes and no space (its short form). None when there is no such path.
 fn status_command(exe: &str) -> Option<String> {
@@ -2562,7 +2569,7 @@ fn status_command(exe: &str) -> Option<String> {
     (!path.contains(' ')).then(|| format!("{path} {STATUS_ARG} claude"))
 }
 
-/// Whether a status line is Quiera's.
+/// Whether a status line is Topglint's.
 fn is_our_status(config: &Value) -> bool {
     config
         .get("statusLine")
@@ -2591,7 +2598,7 @@ fn keep_ours(config: &mut Value) {
         json!({ "hooks": config.get("hooks").cloned().unwrap_or(json!({})), "statusLine": status });
 }
 
-/// Removes Quiera's hooks, and only those, leaving the rest as it was.
+/// Removes Topglint's hooks, and only those, leaving the rest as it was.
 pub fn unhook(config: &mut Value) {
     if is_our_status(config)
         && let Some(object) = config.as_object_mut()
@@ -2624,7 +2631,7 @@ pub fn unhook(config: &mut Value) {
     }
 }
 
-/// Adds Quiera's hooks (once: old ones are replaced).
+/// Adds Topglint's hooks (once: old ones are replaced).
 pub fn hook(config: &mut Value, exe: &str) {
     unhook(config);
     if !config.is_object() {
@@ -2697,7 +2704,7 @@ fn read_config(path: &Path) -> Result<Option<Value>, String> {
     }
 }
 
-/// Hooks Quiera into Claude Code, or out.
+/// Hooks Topglint into Claude Code, or out.
 fn set_claude(path: &Path, exe: &str, on: bool) -> Result<(), String> {
     write_config(path, |config| {
         if on {
@@ -2709,7 +2716,7 @@ fn set_claude(path: &Path, exe: &str, on: bool) -> Result<(), String> {
 }
 
 /// Changes an agent's settings file. The file is kept once as it was
-/// (`<name>.quiera-backup`), and replaced in one move, never half-written.
+/// (`<name>.topglint-backup`), and replaced in one move, never half-written.
 fn write_config(path: &Path, change: impl FnOnce(&mut Value)) -> Result<(), String> {
     let dir = path.parent().ok_or("no folder")?;
     if !dir.is_dir() {
@@ -2722,14 +2729,14 @@ fn write_config(path: &Path, change: impl FnOnce(&mut Value)) -> Result<(), Stri
         return Ok(());
     }
     if existing.is_some() {
-        let backup = path.with_extension("json.quiera-backup");
+        let backup = path.with_extension("json.topglint-backup");
         if !backup.exists() {
             std::fs::copy(path, &backup).map_err(|e| e.to_string())?;
         }
     }
     let mut text = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
     text.push('\n');
-    let temporary = path.with_extension("json.quiera-tmp");
+    let temporary = path.with_extension("json.topglint-tmp");
     std::fs::write(&temporary, text).map_err(|e| e.to_string())?;
     std::fs::rename(&temporary, path).map_err(|e| {
         let _ = std::fs::remove_file(&temporary);
@@ -2754,7 +2761,7 @@ fn claude_status(app: &AppHandle) -> &'static str {
 
 /* ------------------------------------------------------------- Codex's hooks */
 
-/// The Codex events Quiera listens to. Codex runs hooks through PowerShell
+/// The Codex events Topglint listens to. Codex runs hooks through PowerShell
 /// on Windows, and caps the end of a session at 3 seconds.
 const CODEX_EVENTS: [&str; 7] = [
     "SessionStart",
@@ -2766,7 +2773,7 @@ const CODEX_EVENTS: [&str; 7] = [
     "SessionEnd",
 ];
 
-/// The PowerShell line Codex runs: it hands the event to Quiera on stdin
+/// The PowerShell line Codex runs: it hands the event to Topglint on stdin
 /// (PowerShell does not pass its own on), in UTF-8.
 fn codex_command(exe: &str) -> String {
     format!(
@@ -2775,7 +2782,7 @@ fn codex_command(exe: &str) -> String {
     )
 }
 
-/// Adds Quiera's hooks to Codex's `hooks.json` (once: old ones are replaced).
+/// Adds Topglint's hooks to Codex's `hooks.json` (once: old ones are replaced).
 pub fn codex_hook(config: &mut Value, exe: &str) {
     unhook(config);
     if !config.is_object() {
@@ -2828,13 +2835,13 @@ fn codex_status(app: &AppHandle) -> &'static str {
 
 /* ------------------------------------------------------------- Antigravity's hooks */
 
-const ANTIGRAVITY_KEY: &str = "quiera";
+const ANTIGRAVITY_KEY: &str = "topglint";
 
 fn antigravity_command(exe: &str) -> String {
     format!("\"{exe}\" {EVENT_ARG} antigravity")
 }
 
-/// Whether Antigravity's `hooks.json` runs Quiera, and this copy of it.
+/// Whether Antigravity's `hooks.json` runs Topglint, and this copy of it.
 pub fn antigravity_hooked(config: &Value, exe: &str) -> Hooked {
     let Some(entry) = config.get(ANTIGRAVITY_KEY).and_then(Value::as_object) else {
         return Hooked::No;
@@ -2872,13 +2879,14 @@ pub fn antigravity_hooked(config: &Value, exe: &str) -> Hooked {
     }
 }
 
-/// Adds Quiera's top-level hook spec to Antigravity's `hooks.json`, leaving other hooks untouched.
+/// Adds Topglint's top-level hook spec to Antigravity's `hooks.json`, leaving other hooks untouched.
 pub fn antigravity_hook(config: &mut Value, exe: &str) {
     if !config.is_object() {
         *config = json!({});
     }
     let command = antigravity_command(exe);
-    let handler = |timeout: u32| json!({ "type": "command", "command": command, "timeout": timeout });
+    let handler =
+        |timeout: u32| json!({ "type": "command", "command": command, "timeout": timeout });
     config.as_object_mut().expect("an object").insert(
         ANTIGRAVITY_KEY.into(),
         json!({
@@ -2892,7 +2900,7 @@ pub fn antigravity_hook(config: &mut Value, exe: &str) {
     );
 }
 
-/// Removes Quiera's hook spec from Antigravity's `hooks.json`, leaving other hooks untouched.
+/// Removes Topglint's hook spec from Antigravity's `hooks.json`, leaving other hooks untouched.
 pub fn antigravity_unhook(config: &mut Value) {
     if let Some(object) = config.as_object_mut() {
         object.shift_remove(ANTIGRAVITY_KEY);
@@ -2947,7 +2955,7 @@ pub fn agents_status(app: AppHandle) -> Status {
     }
 }
 
-/// Hooks Quiera into an agent ("claude", "codex", or "antigravity"), or out.
+/// Hooks Topglint into an agent ("claude", "codex", or "antigravity"), or out.
 #[tauri::command]
 pub fn agents_connect(app: AppHandle, on: bool, agent: Option<String>) -> Result<Status, String> {
     let exe = current_exe().ok_or("missing")?;
@@ -3089,7 +3097,7 @@ mod tests {
             source: "claude".into(),
             event: event.into(),
             session: "s1".into(),
-            cwd: r"D:\code\quiera".into(),
+            cwd: r"D:\code\topglint".into(),
             ..Message::default()
         }
     }
@@ -3394,7 +3402,7 @@ mod tests {
         let mut start = message("SessionStart");
         start.window = Some(42);
         assert!(apply(&mut list, start, 1));
-        assert_eq!(list[0].project, "quiera");
+        assert_eq!(list[0].project, "topglint");
         assert_eq!(list[0].state, State::Ready);
         assert!(list[0].can_focus);
 
@@ -3457,9 +3465,9 @@ mod tests {
             "permissions": { "allow": ["Bash(git status)"] }
         });
         let mut config = original.clone();
-        hook(&mut config, r"C:\Quiera\Quiera.exe");
-        assert_eq!(hooked(&config, r"C:\Quiera\Quiera.exe"), Hooked::Yes);
-        assert_eq!(hooked(&config, r"D:\Other\Quiera.exe"), Hooked::Elsewhere);
+        hook(&mut config, r"C:\Topglint\Topglint.exe");
+        assert_eq!(hooked(&config, r"C:\Topglint\Topglint.exe"), Hooked::Yes);
+        assert_eq!(hooked(&config, r"D:\Other\Topglint.exe"), Hooked::Elsewhere);
         assert_eq!(config["hooks"]["Stop"].as_array().unwrap().len(), 2);
         assert_eq!(config["hooks"]["PreToolUse"][0]["matcher"], "*");
         assert_eq!(
@@ -3470,14 +3478,14 @@ mod tests {
         assert_eq!((asks.get("async"), &asks["timeout"]), (None, &json!(3600)));
         // Twice is the same as once.
         let once = config.clone();
-        hook(&mut config, r"C:\Quiera\Quiera.exe");
+        hook(&mut config, r"C:\Topglint\Topglint.exe");
         assert_eq!(config, once);
-        assert!(!outdated(&config, r"C:\Quiera\Quiera.exe"));
-        assert!(outdated(&config, r"D:\Moved\Quiera.exe"));
+        assert!(!outdated(&config, r"C:\Topglint\Topglint.exe"));
+        assert!(outdated(&config, r"D:\Moved\Topglint.exe"));
 
         unhook(&mut config);
         assert_eq!(config, original);
-        assert_eq!(hooked(&config, r"C:\Quiera\Quiera.exe"), Hooked::No);
+        assert_eq!(hooked(&config, r"C:\Topglint\Topglint.exe"), Hooked::No);
         // The keys keep their order.
         let keys: Vec<&String> = config.as_object().unwrap().keys().collect();
         assert_eq!(keys, ["model", "hooks", "permissions"]);
@@ -3497,7 +3505,7 @@ mod tests {
 
     #[test]
     fn writes_the_file_keeping_a_copy_of_the_original() {
-        let dir = std::env::temp_dir().join(format!("quiera-agents-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("topglint-agents-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("settings.json");
         std::fs::write(
@@ -3513,13 +3521,13 @@ mod tests {
         let on: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(hooked(&on, "q.exe"), Hooked::Yes);
         assert_eq!(on["model"], "opus");
-        let backup = std::fs::read_to_string(path.with_extension("json.quiera-backup")).unwrap();
+        let backup = std::fs::read_to_string(path.with_extension("json.topglint-backup")).unwrap();
         assert!(backup.contains("opus") && !backup.contains("hooks"));
 
         set_claude(&path, "q.exe", false).unwrap();
         let off: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(off, json!({ "model": "opus" }));
-        assert!(!path.with_extension("json.quiera-tmp").exists());
+        assert!(!path.with_extension("json.topglint-tmp").exists());
 
         // Unreadable settings are left alone.
         std::fs::write(&path, "{ not json").unwrap();
@@ -3616,7 +3624,8 @@ mod tests {
         assert_eq!(account, None);
 
         // Falls back from a newer day/session with no usable rate_limits to an older one.
-        let root = std::env::temp_dir().join(format!("quiera-codex-usage-test-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("topglint-codex-usage-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let older_day = root.join("2026").join("12").join("08");
         let newer_day = root.join("2026").join("12").join("09");
@@ -3634,18 +3643,18 @@ mod tests {
     #[test]
     fn sets_a_status_line_only_where_there_is_none() {
         let mut config = json!({});
-        hook(&mut config, "C:/Quiera/quiera.exe");
+        hook(&mut config, "C:/Topglint/topglint.exe");
         assert_eq!(
             config["statusLine"]["command"],
-            "C:/Quiera/quiera.exe --agent-status claude"
+            "C:/Topglint/topglint.exe --agent-status claude"
         );
-        assert!(!outdated(&config, "C:/Quiera/quiera.exe"));
+        assert!(!outdated(&config, "C:/Topglint/topglint.exe"));
         unhook(&mut config);
         assert_eq!(config, json!({}));
 
         let theirs = json!({ "statusLine": { "type": "command", "command": "my-line.sh" } });
         let mut config = theirs.clone();
-        hook(&mut config, "C:/Quiera/quiera.exe");
+        hook(&mut config, "C:/Topglint/topglint.exe");
         assert_eq!(config["statusLine"], theirs["statusLine"]);
         unhook(&mut config);
         assert_eq!(config, theirs);
@@ -3662,19 +3671,19 @@ mod tests {
     #[test]
     fn antigravity_hooks_preserve_other_entries() {
         let mut config = json!({ "herdr": { "PreInvocation": [] } });
-        antigravity_hook(&mut config, r"C:\Quiera\quiera.exe");
+        antigravity_hook(&mut config, r"C:\Topglint\topglint.exe");
         assert_eq!(
-            antigravity_hooked(&config, r"C:\Quiera\quiera.exe"),
+            antigravity_hooked(&config, r"C:\Topglint\topglint.exe"),
             Hooked::Yes
         );
         assert_eq!(
-            antigravity_hooked(&config, r"D:\Other\quiera.exe"),
+            antigravity_hooked(&config, r"D:\Other\topglint.exe"),
             Hooked::Elsewhere
         );
         assert!(config.get("herdr").is_some());
         antigravity_unhook(&mut config);
         assert_eq!(
-            antigravity_hooked(&config, r"C:\Quiera\quiera.exe"),
+            antigravity_hooked(&config, r"C:\Topglint\topglint.exe"),
             Hooked::No
         );
         assert_eq!(config, json!({ "herdr": { "PreInvocation": [] } }));
@@ -3688,7 +3697,7 @@ mod tests {
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "ask",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": { "name": "run_command", "args": { "CommandLine": "git push --force origin main" } }
         });
         let m = extract("antigravity", &cmd).unwrap();
@@ -3701,29 +3710,35 @@ mod tests {
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "ask",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": { "name": "run_command", "args": { "CommandLine": "pnpm test" } }
         });
-        assert_eq!(extract("antigravity", &sandbox_cmd).unwrap().event, "PreToolUse");
+        assert_eq!(
+            extract("antigravity", &sandbox_cmd).unwrap().event,
+            "PreToolUse"
+        );
 
         let read = json!({
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "ask",
-            "workspacePaths": [r"D:\Coding\quiera-island"],
-            "toolCall": { "name": "read_file", "args": { "Path": r"D:\Coding\quiera-island\src\main.ts" } }
+            "workspacePaths": [r"D:\Coding\topglint-island"],
+            "toolCall": { "name": "read_file", "args": { "Path": r"D:\Coding\topglint-island\src\main.ts" } }
         });
         let m = extract("antigravity", &read).unwrap();
         assert_eq!(m.event, "PreToolUse");
         assert_eq!(m.tool.as_deref(), Some("Read"));
         assert_eq!(m.target.as_deref(), Some("main.ts"));
-        assert_eq!(m.link.as_deref(), Some(r"D:\Coding\quiera-island\src\main.ts"));
+        assert_eq!(
+            m.link.as_deref(),
+            Some(r"D:\Coding\topglint-island\src\main.ts")
+        );
 
         let edit = json!({
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "ask",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": {
                 "name": "edit_file",
                 "args": { "Path": "src/a.ts", "Target": "old()", "Replacement": "new()\nmore()" }
@@ -3739,43 +3754,63 @@ mod tests {
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "auto",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": {
                 "name": "edit_file",
                 "args": { "Path": "src/a.ts", "Target": "old()", "Replacement": "new()" }
             }
         });
-        assert_eq!(extract("antigravity", &auto_edit).unwrap().event, "PreToolUse");
+        assert_eq!(
+            extract("antigravity", &auto_edit).unwrap().event,
+            "PreToolUse"
+        );
 
         let auto_cmd = json!({
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "auto",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": { "name": "run_command", "args": { "CommandLine": "git push --force origin main" } }
         });
-        assert_eq!(extract("antigravity", &auto_cmd).unwrap().event, "PreToolUse");
+        assert_eq!(
+            extract("antigravity", &auto_cmd).unwrap().event,
+            "PreToolUse"
+        );
 
         let accept_edit = json!({
             "hookEventName": "PreToolUse",
             "conversationId": "conv-1",
             "mode": "accept-edits",
-            "cwd": r"D:\Coding\quiera-island",
+            "cwd": r"D:\Coding\topglint-island",
             "toolCall": {
                 "name": "edit_file",
                 "args": { "Path": "src/a.ts", "Target": "old()", "Replacement": "new()" }
             }
         });
-        assert_eq!(extract("antigravity", &accept_edit).unwrap().event, "PreToolUse");
+        assert_eq!(
+            extract("antigravity", &accept_edit).unwrap().event,
+            "PreToolUse"
+        );
 
         // Unknown mode (e.g. TUI Shift+Tab auto) stays observational and never hijacks PreToolUse.
-        assert!(!antigravity_should_ask("edit_file", None, AntigravityMode::Unknown));
-        assert!(!antigravity_should_ask("run_command", None, AntigravityMode::Auto));
+        assert!(!antigravity_should_ask(
+            "edit_file",
+            None,
+            AntigravityMode::Unknown
+        ));
+        assert!(!antigravity_should_ask(
+            "run_command",
+            None,
+            AntigravityMode::Auto
+        ));
         assert_eq!(
             antigravity_mode_from_pbtxt("tool_execution_policy: \"always-proceed\""),
             Some(AntigravityMode::Auto)
         );
-        assert_eq!(mask_email("alice@example.com").as_deref(), Some("a•••@example.com"));
+        assert_eq!(
+            mask_email("alice@example.com").as_deref(),
+            Some("a•••@example.com")
+        );
 
         let failed = json!({
             "hookEventName": "PostToolUse",
@@ -3894,11 +3929,17 @@ mod tests {
             let report: Value =
                 serde_json::from_slice(&output.stdout).expect("valid JSON from agy usage");
             let windows = antigravity_usage(&report);
-            assert!(!windows.is_empty(), "cycle {cycle} returned no quota windows");
+            assert!(
+                !windows.is_empty(),
+                "cycle {cycle} returned no quota windows"
+            );
             println!(
                 "cycle {cycle}: status={} windows={:?}",
                 output.status,
-                windows.iter().map(|w| (w.minutes, w.used.round())).collect::<Vec<_>>()
+                windows
+                    .iter()
+                    .map(|w| (w.minutes, w.used.round()))
+                    .collect::<Vec<_>>()
             );
         }
     }

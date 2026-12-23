@@ -40,4 +40,4 @@ Depuis WebView2 156, le moteur web pose sa propre cible de dépôt devant celle 
 
 - Seuls les **fichiers** sont acceptés : un texte sélectionné glissé depuis une page n'est pas reçu (Tauri ne transmet que des chemins). À traiter avec le presse-papiers.
 - Il faut viser la pilule pour déposer : elle est petite au repos.
-- Le Shelf se vide à la fermeture de Quiera (réglage pour le garder : étape 5).
+- Le Shelf se vide à la fermeture de Topglint (réglage pour le garder : étape 5).

@@ -28,7 +28,7 @@ pub fn create(app: &tauri::App) -> tauri::Result<()> {
     });
     refresh(app.handle());
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Quiera")
+        .tooltip("Topglint")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| {
@@ -55,10 +55,10 @@ pub fn refresh(app: &AppHandle) {
         return;
     };
     let _ = items.settings.set_text("Settings…");
-    let _ = items.quit.set_text("Quit Quiera");
+    let _ = items.quit.set_text("Quit Topglint");
     let update = match crate::updates::available() {
         Some(version) => format!("Install update {version}"),
-        None => "Check for updates".to_owned(),
+        None => "Updates…".to_owned(),
     };
     let _ = items.update.set_text(update);
 }

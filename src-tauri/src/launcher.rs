@@ -21,7 +21,7 @@ use crate::{files, island, platform, protocol};
 
 pub const OPEN_EVENT: &str = "launcher://open";
 pub const CLOSE_EVENT: &str = "launcher://close";
-pub const ICON_SCHEME: &str = "quiera-launch";
+pub const ICON_SCHEME: &str = "topglint-launch";
 const ICON_SIZE: u32 = 32;
 /// How long Windows gets to hand the island the keyboard.
 const FOCUS_CHECK: Duration = Duration::from_millis(400);

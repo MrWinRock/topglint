@@ -19,14 +19,14 @@ it("shows pinned destinations at rest and keeps an explicit clipboard query loca
   expect(compose("clip copied privately", apps, [], {}, saved)).toEqual([]);
 });
 
-it("prioritizes an exact saved name that also matches Quiera settings", () => {
+it("prioritizes an exact saved name that also matches Topglint settings", () => {
   const saved = {
-    quicklinks: [{ name: "Quiera test folder", value: "https://example.test" }],
-    snippets: [{ name: "Quiera test snippet", value: "Test text" }],
+    quicklinks: [{ name: "Topglint test folder", value: "https://example.test" }],
+    snippets: [{ name: "Topglint test snippet", value: "Test text" }],
     clips: [], clipboardEnabled: true,
   };
-  expect(compose("quiera test folder", apps, [], {}, saved).slice(0, 2).map((item) => item.kind)).toEqual(["quicklink", "settings"]);
-  expect(compose("quiera test snippet", apps, [], {}, saved)[0].kind).toBe("snippet");
+  expect(compose("topglint test folder", apps, [], {}, saved).slice(0, 2).map((item) => item.kind)).toEqual(["quicklink", "settings"]);
+  expect(compose("topglint test snippet", apps, [], {}, saved)[0].kind).toBe("snippet");
 });
 
 describe("score and rank", () => {
@@ -122,7 +122,7 @@ describe("compose", () => {
 });
 
 describe("asksForSettings", () => {
-  it("opens Quiera's settings from a few words", () => {
+  it("opens Topglint's settings from a few words", () => {
     expect(asksForSettings("régl")).toBe(true);
     expect(asksForSettings("Paramètres")).toBe(true);
     expect(asksForSettings("settings")).toBe(true);

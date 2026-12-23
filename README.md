@@ -1,113 +1,94 @@
-# Topglint
-
-Topglint is an independent Windows desktop utility based on [Quiera](https://github.com/quierapro/quiera-island). The current source still builds Quiera 0.3.6. See the [Topglint 0.4.0 release plan](docs/independent-release-plan.md) for the planned installer and migration.
-
 <div align="center">
-    <p>
-      <img src="https://img.shields.io/badge/Rust-stable-B7410E?logo=rust&logoColor=white" alt="Rust">
-      <img src="https://img.shields.io/badge/Platform-Windows-2A2470" alt="For Windows">
-      <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL_3.0-3B2F7E" alt="GPL-3.0 license"></a>
-    </p>
-  
-  [Topglint releases](https://github.com/MrWinRock/topglint/releases) • [Support](https://github.com/MrWinRock/topglint/issues)
+  <img src="src-tauri/icons/128x128.png" width="88" alt="Topglint logo" />
+  <h1>Topglint</h1>
+  <p>A compact island at the top of your Windows desktop for music, meetings, quick controls, and coding agents.</p>
+  <p>
+    <a href="https://github.com/MrWinRock/topglint/releases/latest/download/Topglint-Setup-x64.exe"><strong>Download for Windows x64</strong></a> ·
+    <a href="https://github.com/MrWinRock/topglint/releases/latest/download/Topglint-Setup-x64.exe.sha256">SHA-256 checksum</a> ·
+    <a href="https://github.com/MrWinRock/topglint/releases">Release notes</a> ·
+    <a href="https://github.com/MrWinRock/topglint/issues">Report an issue</a>
+  </p>
 </div>
 
-## Overview
+## Install on Windows 11
 
-A Dynamic Island for Windows: an island at the top of your screen for music and synced lyrics, your meetings, a timer, a launcher, notifications, quick controls, a Shelf that sends files to your phone, and your AI coding agents (Claude Code, Codex). Built for Windows 11 first.
+1. Download the **[Windows x64 installer](https://github.com/MrWinRock/topglint/releases/latest/download/Topglint-Setup-x64.exe)** and its [checksum](https://github.com/MrWinRock/topglint/releases/latest/download/Topglint-Setup-x64.exe.sha256). The installer is unsigned, so Windows SmartScreen may display a warning.
+2. In PowerShell, open the download folder and run the command below. Compare the hash with the one in the checksum file. If they differ, stop and download both files again.
+3. Run **Topglint-Setup-x64.exe**. Topglint installs for your Windows account. Open **Settings** from the system tray to choose your display, shortcuts, and startup preferences.
 
-<p align="center">
-  <img src="docs/assets/demo.gif" alt="Quiera demo: idle clock, music with synced lyrics, launcher, notifications, controls and Shelf" width="720">
-</p>
+```powershell
+Get-FileHash .\Topglint-Setup-x64.exe -Algorithm SHA256
+```
 
-> [!NOTE]
-> **Early development.** Expect rough edges and breaking changes between releases.
+**Moving from Quiera?** Disable its startup and agent integrations, then quit it before running Topglint. The apps use separate settings but share some default shortcuts. See the [migration and rollback instructions](docs/releases/v0.4.0.md).
+
+**Updates are manual.** Open **Settings → About → View releases** to check for a newer version. Topglint is in early development, so settings and features may change between releases.
+
+## Get started
+
+Hover over the clock to open the island. Play a song to see media controls, or drag a file onto the island to keep it on the Shelf.
+
+| Shortcut | Action |
+| --- | --- |
+| **Alt + Space** | Open the launcher. Try `5 min`, `pomodoro`, or `clip`. |
+| **Ctrl + Alt + M** | Mute or unmute the default communications microphone. |
+| **Ctrl + Alt + Shift + A** | Review the oldest pending coding agent request. |
 
 ## Features
 
-**Appearance**
+| Area | What you can do |
+| --- | --- |
+| Music | Control apps that use Windows media controls and follow synced lyrics. |
+| Calendar and timers | Connect an iCal feed, join meetings from reminders, and keep a countdown beside the clock. |
+| Notifications | Preview alerts, open the original app, and mute individual apps. Topglint respects Do Not Disturb. |
+| Launcher and clipboard | Find apps and files, calculate expressions, search the web, and reuse clipboard entries from this session. |
+| Shelf | Drag files between apps or share them with a phone on the same network. QR links expire after ten minutes. |
+| Controls | Switch audio devices, adjust per-app volume, and change brightness on supported displays. |
+| Performance | Check CPU, memory, GPU, and network activity. Pin one reading beside the clock. GPU availability depends on the driver. |
+| Mirror | Preview your webcam before joining a call. |
+| Appearance | Choose a theme, accent color, opacity, and refresh rate. Set a position per display or follow the active window. |
 
-Open **Settings → Appearance** to choose Midnight, Ocean, Forest, Ember or Graphite. Pick an accent color and adjust island background opacity from 0% to 100% with the slider. Media progress and synced lyrics target 120 FPS by default, subject to display refresh rate and WebView performance. Choose 60 or 30 FPS to reduce power use. The app and installer use English.
+Read the [privacy notes](docs/privacy.md) for details about local storage and network requests.
 
-**At a glance**
-- **Clock & media**: shows the time at rest and what is playing (Spotify, browsers and any app using Windows media controls), with synced lyrics and a player adapted from Bloom.
-- **Peeks**: short announcements for the charger, a new audio output (with headphone battery when Windows reports it), Caps Lock and volume.
-- **Notifications**: shown on the island (quietly in Do not disturb). Links open and a click opens the app.
+### Coding agents
 
-**Tabs**
-- **Calendar**: paste a calendar's secret iCal link (Google, Outlook, iCloud); the island announces each meeting a few minutes before, with a **Join** button for Teams, Meet, Zoom or Webex.
-- **Timer**: "5 min", "1h30" or "pomodoro" in the launcher, or wheels in the tab; the countdown stays in the pill.
-- **Mirror**: your webcam, for a look before a call. Nothing is recorded.
-- **Shelf**: drop files on the island, drag them out again later, or send them to a phone: a QR code opens them on the local network (any phone, no app, link valid 10 minutes), or Windows' Share panel.
-- **Clipboard**: keeps what you copied during the session. Never written to disk, and copies marked private by password managers are skipped.
-- **Controls**: Wi-Fi, Bluetooth, audio output, master and per-app volume.
-- **Performance**: view CPU, memory, GPU and network activity over the last minute, inspect the three busiest CPU or memory processes, or open Windows Task Manager. Pin one reading beside the idle clock. GPU readings depend on driver support.
+Topglint works with Claude Code, Codex, Antigravity, and OpenCode. Open **Settings → AI agents** to configure integrations. Restart OpenCode after enabling it.
 
-**AI agents** (Claude Code, Codex, Antigravity, OpenCode)
-- See what each agent is doing, when it waits for you and when it's done, with a sound if you want.
-- Allow or deny its requests from the island, with the exact command or the changed code; answer its questions and approve its plans. Risky commands need a long press.
-- Its 5-hour and weekly usage in a ring; answers from your phone over Wi-Fi; one click back to its terminal or VS Code. Details in [docs/agents.md](docs/agents.md).
-- Sessions are grouped by repository and worktree. Press **Ctrl+Alt+Shift+A** to review the oldest pending request. Enable OpenCode in Settings → AI agents and restart OpenCode.
+Sessions are grouped by repository and worktree. Review commands and code changes, answer questions, and jump back to a terminal or VS Code. Available actions depend on the integration. See the [agent guide](docs/agents.md).
 
-**Launcher** (<kbd>Alt</kbd>+<kbd>Space</kbd>)
-- Finds apps and files on every drive, by name or by kind ("images", "videos").
-- Computes, starts timers, starts an agent ("claude fix the tests") and searches the web.
-- Type **clip** to search session clipboard history. Add named snippets in Clipboard settings and pin folders or URLs in Launcher settings.
+### Show build progress on the island
 
-**Windows controls and displays**
-
-- Press **Ctrl+Alt+M** to mute or unmute the default communications microphone. Controls shows its state and offers brightness on displays with DDC/CI or Windows brightness support.
-- Mute an app’s island pop-ups from the Notifications tab. Its items stay in the list.
-- Choose an island position for each display, or have Quiera follow the display with the active window.
-
-**Live progress**
-
-Run a build or tests through the PowerShell wrapper to see the command’s state in the island and open its log afterward:
+With Topglint running, use the PowerShell wrapper from the repository root to follow a command and open its log afterward.
 
 ```powershell
 .\scripts\watch-progress.ps1 -Label 'Frontend tests' -Command pnpm -CommandArguments @('test')
 ```
 
-Scripts can also pipe a UTF-8 JSON object to `quiera.exe --progress`. Use the same `id` for each update, with `label`, `state` (`running`, `succeeded` or `failed`), and optional `percent`, `detail` and `result` (a web link, folder, or text log).
+Other tools can send UTF-8 JSON to `topglint.exe --progress`. Reuse the same `id` for each update. Include a `label` and a `state` of `running`, `succeeded`, or `failed`. Optional fields include `percent`, `detail`, and `result`.
 
-**Behaves well**
-- Every setting applies at once: start with Windows, screen, hover, shortcut, lyrics, each module and peek.
-- Steps aside for fullscreen apps, follows display changes and recovers from web view crashes.
-- This fork uses manual updates through Settings → About → View releases.
+## Build from source
 
-> Windows does not let other apps reply to a notification or press its buttons, so Quiera can only open them.
+Use Windows 11 x64 with the Microsoft C++ build tools, WebView2, [stable Rust](https://rustup.rs), Node.js 22, and pnpm 10. The frontend uses React and TypeScript. The desktop app uses Tauri and Rust.
 
-## Development
-
-Requirements: Windows 11, [Rust](https://rustup.rs) stable, Node.js 20+, pnpm 10.
-
-```sh
-pnpm install
-pnpm tauri dev      # run the app
-pnpm test           # frontend unit tests (Vitest)
-pnpm build          # typecheck + frontend build
-cd src-tauri
-cargo test          # backend unit tests
-cargo clippy --all-targets -- -D warnings
+```powershell
+pnpm install --frozen-lockfile
+pnpm tauri dev
 ```
 
-## Layout
+### Run the checks
 
-| Path | Contents |
-|---|---|
-| `src/` | Frontend (React, TypeScript) |
-| `src-tauri/src/` | Backend (Rust) |
-| `src-tauri/src/platform/` | Everything OS-specific, one module per platform |
-| `docs/` | Design and planning documents (French) |
+```powershell
+pnpm test
+pnpm build
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --locked
+```
 
-The design documents explain the choices behind the project:
-[analysis and plan](docs/01-analyse-et-plan.md) and
-[decisions, design and features](docs/02-decisions-design-fonctionnalites.md).
+### Build the installer
 
-## Release and signing policy
+Run `pnpm tauri build`. The per-user NSIS installer is written to `src-tauri/target/release/bundle/nsis/`. To regenerate the app and website icons after editing the [vector logo](src-tauri/icons/source.svg), run `.\scripts\generate-icons.ps1`.
 
-The first Topglint release is planned as an unsigned Windows x64 installer with a SHA-256 checksum. Windows SmartScreen may warn on first launch. The [previous Quiera releases](https://github.com/MrWinRock/quiera-island/releases) remain available separately.
+## License and credits
 
-## License
-
-GPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Topglint is an independent project based on [Quiera](https://github.com/quierapro/quiera-island). The media player includes work adapted from Bloom. Topglint is licensed under [GPL-3.0-or-later](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution.

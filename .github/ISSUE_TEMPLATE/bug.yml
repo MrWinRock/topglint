@@ -12,9 +12,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Quiera version / Version de Quiera
+      label: Topglint version / Version de Topglint
       description: Settings › About. / Réglages › À propos.
-      placeholder: "0.1.5"
+      placeholder: "0.4.0"
     validations:
       required: true
   - type: input
@@ -27,6 +27,6 @@ body:
     attributes:
       label: Log (optional) / Journal (facultatif)
       description: >-
-        The end of %LOCALAPPDATA%\app.quiera\logs\Quiera.log. It holds technical events only, never song titles or the
+        The end of %LOCALAPPDATA%\io.github.mrwinrock.topglint\logs\Topglint.log. It holds technical events only, never song titles or the
         content of notifications or of what you copy. / La fin de ce fichier : des événements techniques seulement.
       render: text

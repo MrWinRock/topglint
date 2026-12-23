@@ -21,7 +21,7 @@ import { localeOf, useLang, useT } from "../../i18n";
 import "./launcher.css";
 
 const ignore = () => {};
-const USAGE_KEY = "quiera.launcher.usage";
+const USAGE_KEY = "topglint.launcher.usage";
 /** Files are searched once typing pauses this long. */
 const FILE_DELAY_MS = 90;
 
@@ -185,7 +185,7 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
             <GearIcon />
           </span>
           <span className="launch-title">{t.settings}</span>
-          <span className="launch-hint">{selected ? t.open : "Quiera"}</span>
+          <span className="launch-hint">{selected ? t.open : "Topglint"}</span>
         </>
       );
     case "agent":

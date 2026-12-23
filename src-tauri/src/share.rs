@@ -1,4 +1,4 @@
-//! Sending Shelf files to a phone. Quiera serves them on the local network at
+//! Sending Shelf files to a phone. Topglint serves them on the local network at
 //! an unguessable link shown as a QR code: the phone's camera opens it and the
 //! files download, on iPhone and Android alike, with no app. A link lasts ten
 //! minutes, and nothing goes through the Internet. The other way is Windows'
@@ -127,7 +127,7 @@ pub fn pick_ip(route: Option<IpAddr>, lan: &[Ipv4Addr]) -> Option<IpAddr> {
     }
 }
 
-/// The address and port phones reach Quiera at, its server started if needed.
+/// The address and port phones reach Topglint at, its server started if needed.
 pub fn server_address() -> Result<(IpAddr, u16), String> {
     let ip = local_ip().ok_or("No local network: connect the PC to Wi-Fi or a router.")?;
     let port = server_port().map_err(|e| format!("{} {e}", "Sharing could not start:"))?;
@@ -167,11 +167,11 @@ fn server_port() -> io::Result<u16> {
 fn serve(listener: TcpListener) -> io::Result<u16> {
     let port = listener.local_addr()?.port();
     std::thread::Builder::new()
-        .name("quiera-share".into())
+        .name("topglint-share".into())
         .spawn(move || {
             for stream in listener.incoming().flatten() {
                 let _ = std::thread::Builder::new()
-                    .name("quiera-share-client".into())
+                    .name("topglint-share-client".into())
                     .spawn(move || {
                         if let Err(e) = handle(stream) {
                             log::debug!("share request ended: {e}");
@@ -276,7 +276,7 @@ fn handle(stream: TcpStream) -> io::Result<()> {
                 "text/html; charset=utf-8",
                 message_page(
                     "This link has expired",
-                    "Make a new QR code in Quiera's settings (AI agents).",
+                    "Make a new QR code in Topglint's settings (AI agents).",
                 )
                 .as_bytes(),
                 false,
@@ -308,7 +308,7 @@ fn handle(stream: TcpStream) -> io::Result<()> {
             "text/html; charset=utf-8",
             message_page(
                 "This link has expired",
-                "Send the file again from Quiera to get a new code.",
+                "Send the file again from Topglint to get a new code.",
             )
             .as_bytes(),
             head,
@@ -480,8 +480,7 @@ fn page(token: &str, files: &[PathBuf]) -> String {
         };
         let _ = write!(
             rows,
-            "<div class=\"file\">{preview}<span class=\"name\">{name}<span class=\"size\">{size}</span></span><a class=\"get\" href=\"/s/{token}/{i}\">{download}</a></div>",
-            download = "Download",
+            "<div class=\"file\">{preview}<span class=\"name\">{name}<span class=\"size\">{size}</span></span><a class=\"get\" href=\"/s/{token}/{i}\">Download</a></div>",
         );
     }
     let count = match files.len() {
@@ -490,19 +489,19 @@ fn page(token: &str, files: &[PathBuf]) -> String {
     };
     let (lang, heading, intro, footer) = (
         "en",
-        "Sent from Quiera",
-        "the link expires 10 minutes after it was made in Quiera. To keep a photo in your photos, press and hold it.",
+        "Sent from Topglint",
+        "the link expires 10 minutes after it was made in Topglint. To keep a photo in your photos, press and hold it.",
         "The files come straight from the PC, over your local network.",
     );
     format!(
-        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Quiera · {count}</title><style>{STYLE}</style></head><body><main><h1>{heading}</h1><p>{count} · {intro}</p>{rows}<footer>{footer}</footer></main></body></html>"
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Topglint · {count}</title><style>{STYLE}</style></head><body><main><h1>{heading}</h1><p>{count} · {intro}</p>{rows}<footer>{footer}</footer></main></body></html>"
     )
 }
 
 fn message_page(title: &str, text: &str) -> String {
     let lang = "en";
     format!(
-        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Quiera · {title}</title><style>{STYLE}</style></head><body><main><h1>{title}</h1><p>{text}</p></main></body></html>"
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Topglint · {title}</title><style>{STYLE}</style></head><body><main><h1>{title}</h1><p>{text}</p></main></body></html>"
     )
 }
 
@@ -637,7 +636,7 @@ mod tests {
 
     #[test]
     fn serves_the_page_and_the_files() {
-        let dir = std::env::temp_dir().join(format!("quiera-share-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("topglint-share-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("été & co.txt");
         std::fs::write(&file, "bonjour").unwrap();
@@ -678,7 +677,7 @@ mod tests {
 
     #[test]
     fn phone_page_is_english() {
-        assert!(page("t", &[]).contains("Sent from Quiera"));
+        assert!(page("t", &[]).contains("Sent from Topglint"));
     }
 
     #[test]

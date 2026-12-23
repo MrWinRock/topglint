@@ -31,7 +31,7 @@ const ICON_SIZE: f32 = 64.0;
 
 pub fn start_notification_watch(handler: impl Fn(NotificationEvent) + Send + 'static) {
     let spawned = std::thread::Builder::new()
-        .name("quiera-notifications".into())
+        .name("topglint-notifications".into())
         .spawn(move || {
             if let Err(e) = run(handler) {
                 log::warn!("notifications unavailable: {e}");
@@ -59,7 +59,7 @@ fn run(handler: impl Fn(NotificationEvent)) -> windows::core::Result<()> {
     let evented = subscribe(&listener, &tx);
     if !evented {
         std::thread::Builder::new()
-            .name("quiera-notifications-poll".into())
+            .name("topglint-notifications-poll".into())
             .spawn(move || {
                 while tx.send(()).is_ok() {
                     std::thread::sleep(POLL);

@@ -469,7 +469,7 @@ function LaunchRowContent({ row, tr }: { row: LaunchRow; tr: Tr }) {
           <span className="launch-icon launch-icon--glyph">
             <GearIcon />
           </span>
-          <span className="launch-title">{tr("Réglages de Quiera", "Quiera settings")}</span>
+          <span className="launch-title">{tr("Réglages de Topglint", "Topglint settings")}</span>
         </>
       );
     case "web":
@@ -828,7 +828,7 @@ export function PhoneShare({ what, onBack }: { what: string; onBack(): void }) {
     <div className="shelf">
       <div className="phone-share">
         <div className="phone-qr">
-          <svg viewBox={`-2 -2 ${side} ${side}`} shapeRendering="crispEdges" role="img" aria-label={tr("QR code vers quiera.eu", "QR code to quiera.eu")}>
+          <svg viewBox={`-2 -2 ${side} ${side}`} shapeRendering="crispEdges" role="img" aria-label={tr("QR code vers Topglint", "QR code to Topglint")}>
             <rect x="-2" y="-2" width={side} height={side} fill="#fff" />
             <path d={SITE_QR.path} fill="#000" />
           </svg>
@@ -837,7 +837,7 @@ export function PhoneShare({ what, onBack }: { what: string; onBack(): void }) {
           <span className="phone-title">{tr("Scanne avec ton téléphone", "Scan with your phone")}</span>
           <span className="phone-name">{what}</span>
           <span className="phone-sub">
-            {tr("Même Wi-Fi que le PC · expire dans 10:00. Ici, le code ouvre quiera.eu.", "Same Wi-Fi as the PC · expires in 10:00. Here, the code opens quiera.eu.")}
+            {tr("Même Wi-Fi que le PC · expire dans 10:00. Ici, le code ouvre GitHub.", "Same Wi-Fi as the PC · expires in 10:00. Here, the code opens GitHub.")}
           </span>
           <div className="phone-actions">
             <button type="button" className="phone-btn" onClick={onBack}>

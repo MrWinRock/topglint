@@ -14,7 +14,7 @@ const dist = join(root, "dist");
 const server = join(root, "dist-ssr", "entry-server.js");
 const { render, faqs, REPO, DOWNLOAD, GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GUIDES } = await import(pathToFileURL(server).href);
 
-const site = (process.env.SITE_URL || "https://quiera.eu/").replace(/\/?$/, "/");
+const site = (process.env.SITE_URL || "/").replace(/\/?$/, "/");
 const version = JSON.parse(readFileSync(join(root, "..", "src-tauri", "tauri.conf.json"), "utf8")).version;
 
 /** What changes from one language to the other in the page's head. */
@@ -24,14 +24,14 @@ const LANGS = {
     dir: dist,
     image: `${site}og-image.png`,
     locale: "fr_FR",
-    title: "Quiera : la Dynamic Island native pour Windows, gratuite et open source",
+    title: "Topglint : la Dynamic Island native pour Windows, gratuite et open source",
     description:
-      "Quiera ajoute une Dynamic Island en haut de l'écran de Windows : musique et paroles synchronisées, réunions avec un bouton Rejoindre, minuteur, lanceur d'applis et de fichiers, notifications, contrôles rapides, Shelf et presse-papiers. Gratuit et open source.",
-    ogTitle: "Quiera : la Dynamic Island native pour Windows",
+      "Topglint ajoute une Dynamic Island en haut de l'écran de Windows : musique et paroles synchronisées, réunions avec un bouton Rejoindre, minuteur, lanceur d'applis et de fichiers, notifications, contrôles rapides, Shelf et presse-papiers. Gratuit et open source.",
+    ogTitle: "Topglint : la Dynamic Island native pour Windows",
     ogDescription:
       "Musique et paroles, agenda, minuteur, lanceur, notifications, contrôles rapides, Shelf et presse-papiers, au sommet de votre écran Windows. Gratuit et open source.",
     twitterDescription: "Musique et paroles, agenda, minuteur, lanceur, notifications, contrôles rapides, Shelf et presse-papiers, au sommet de votre écran Windows.",
-    imageAlt: "Quiera, la Dynamic Island native pour Windows",
+    imageAlt: "Topglint, la Dynamic Island native pour Windows",
     features: [
       "Lecteur de musique universel (Spotify, Deezer, YouTube…), avec plusieurs sources",
       "Paroles synchronisées mot à mot",
@@ -52,14 +52,14 @@ const LANGS = {
     dir: join(dist, "en"),
     image: `${site}og-image-en.png`,
     locale: "en_GB",
-    title: "Quiera: the native Dynamic Island for Windows, free and open source",
+    title: "Topglint: the native Dynamic Island for Windows, free and open source",
     description:
-      "Quiera adds a Dynamic Island at the top of the Windows screen: music and synced lyrics, meetings with a Join button, a timer, an app and file launcher, notifications, quick controls, a Shelf and a clipboard. Free and open source.",
-    ogTitle: "Quiera: the native Dynamic Island for Windows",
+      "Topglint adds a Dynamic Island at the top of the Windows screen: music and synced lyrics, meetings with a Join button, a timer, an app and file launcher, notifications, quick controls, a Shelf and a clipboard. Free and open source.",
+    ogTitle: "Topglint: the native Dynamic Island for Windows",
     ogDescription:
       "Music and lyrics, calendar, timer, launcher, notifications, quick controls, Shelf and clipboard, at the top of your Windows screen. Free and open source.",
     twitterDescription: "Music and lyrics, calendar, timer, launcher, notifications, quick controls, Shelf and clipboard, at the top of your Windows screen.",
-    imageAlt: "Quiera, the native Dynamic Island for Windows",
+    imageAlt: "Topglint, the native Dynamic Island for Windows",
     features: [
       "Universal music player (Spotify, Deezer, YouTube…), with several sources",
       "Word-by-word synced lyrics",
@@ -103,8 +103,8 @@ for (const [lang, page] of Object.entries(LANGS)) {
   const app = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Quiera",
-    alternateName: ["Quiera Island", "Quiera Dynamic Island"],
+    name: "Topglint",
+    alternateName: ["Topglint Island", "Topglint Dynamic Island"],
     description: page.description,
     applicationCategory: "UtilitiesApplication",
     applicationSubCategory: "Dynamic Island",
@@ -127,7 +127,7 @@ for (const [lang, page] of Object.entries(LANGS)) {
     inLanguage: lang,
     mainEntity: faqs(lang).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
-  const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Quiera", url: page.url, inLanguage: lang };
+  const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Topglint", url: page.url, inLanguage: lang };
 
   // The English page is one folder down: its relative links climb one level.
   const up = lang === "fr" ? "./" : "../";
@@ -173,7 +173,7 @@ writeFileSync(
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <title>Page introuvable · Quiera</title>
+    <title>Page introuvable · Topglint</title>
     <link rel="icon" href="${site}favicon.svg" type="image/svg+xml" />
     <style>
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #212121; color: #f3f3f3; font-family: "Segoe UI", system-ui, sans-serif; text-align: center; }
@@ -185,8 +185,8 @@ writeFileSync(
     <main>
       <h1>Page introuvable</h1>
       <p>Cette page n'existe pas, ou plus. <span lang="en">This page doesn't exist, or no longer does.</span></p>
-      <a href="${site}">Revenir à Quiera</a>
-      <a href="${site}en/" lang="en">Back to Quiera</a>
+      <a href="${site}">Revenir à Topglint</a>
+      <a href="${site}en/" lang="en">Back to Topglint</a>
     </main>
   </body>
 </html>

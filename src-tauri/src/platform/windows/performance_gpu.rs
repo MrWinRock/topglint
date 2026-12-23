@@ -232,9 +232,7 @@ fn finalize_gpu(
     by_luid_pid: HashMap<(u64, u32), f64>,
     details: bool,
 ) -> Option<EngineBreakdown> {
-    let ((luid, _, _), max_val) = engines
-        .into_iter()
-        .max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let ((luid, _, _), max_val) = engines.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))?;
     let utilization = max_val.min(100.0);
     if !details {
         return Some(EngineBreakdown {

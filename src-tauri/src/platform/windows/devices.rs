@@ -37,9 +37,9 @@ use windows::Win32::Devices::HumanInterfaceDevice::{
     HidP_GetCaps, HidP_GetUsageValue, HidP_GetValueCaps, PHIDP_PREPARSED_DATA,
 };
 use windows::Win32::Devices::Properties::{
-    DEVPROP_TYPE_BOOLEAN, DEVPROP_TYPE_BYTE, DEVPROP_TYPE_GUID, DEVPROP_TYPE_STRING, DEVPROPTYPE,
     DEVPKEY_Device_ClassGuid, DEVPKEY_Device_ContainerId, DEVPKEY_Device_DeviceDesc,
-    DEVPKEY_Device_EnumeratorName, DEVPKEY_Device_FriendlyName,
+    DEVPKEY_Device_EnumeratorName, DEVPKEY_Device_FriendlyName, DEVPROP_TYPE_BOOLEAN,
+    DEVPROP_TYPE_BYTE, DEVPROP_TYPE_GUID, DEVPROP_TYPE_STRING, DEVPROPTYPE,
 };
 use windows::Win32::Foundation::{
     CloseHandle, DEVPROPKEY, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE,
@@ -104,7 +104,12 @@ pub fn read_device_batteries() -> Vec<DeviceBattery> {
 pub(crate) fn bluetooth_batteries_by_container() -> HashMap<GUID, u8> {
     scan_pnp_containers()
         .into_iter()
-        .filter_map(|(guid, info)| (info.connected).then_some(info.battery).flatten().map(|b| (guid, b)))
+        .filter_map(|(guid, info)| {
+            (info.connected)
+                .then_some(info.battery)
+                .flatten()
+                .map(|b| (guid, b))
+        })
         .collect()
 }
 
@@ -174,7 +179,8 @@ fn read_devprop_bytes(
     let mut needed = 0u32;
     // SAFETY: queries required size first, then fills an exact buffer.
     unsafe {
-        let _ = SetupDiGetDevicePropertyW(set, dev, key, &mut prop_type, None, Some(&mut needed), 0);
+        let _ =
+            SetupDiGetDevicePropertyW(set, dev, key, &mut prop_type, None, Some(&mut needed), 0);
         if needed == 0 || needed > 4096 {
             return None;
         }
@@ -239,7 +245,8 @@ fn read_devprop_string(set: HDEVINFO, dev: &SP_DEVINFO_DATA, key: &DEVPROPKEY) -
 fn scan_pnp_containers() -> HashMap<GUID, ContainerAccum> {
     let mut containers: HashMap<GUID, ContainerAccum> = HashMap::new();
     // SAFETY: enumerates present PnP device nodes; handle freed on drop.
-    let Ok(raw) = (unsafe { SetupDiGetClassDevsW(None, None, None, DIGCF_ALLCLASSES | DIGCF_PRESENT) })
+    let Ok(raw) =
+        (unsafe { SetupDiGetClassDevsW(None, None, None, DIGCF_ALLCLASSES | DIGCF_PRESENT) })
     else {
         return containers;
     };
@@ -269,21 +276,23 @@ fn scan_pnp_containers() -> HashMap<GUID, ContainerAccum> {
             .to_ascii_uppercase();
         let class_guid = read_devprop_guid(set.0, &dev, &DEVPKEY_Device_ClassGuid)
             .map(|g| format!("{g:?}").to_ascii_lowercase());
-        let battery = read_devprop_u8(set.0, &dev, &DEVPKEY_BLUETOOTH_BATTERY)
-            .filter(|&b| b <= 100);
-        let connected = read_devprop_bool(set.0, &dev, &DEVPKEY_DEVICE_IS_CONNECTED)
-            .unwrap_or(false);
+        let battery =
+            read_devprop_u8(set.0, &dev, &DEVPKEY_BLUETOOTH_BATTERY).filter(|&b| b <= 100);
+        let connected =
+            read_devprop_bool(set.0, &dev, &DEVPKEY_DEVICE_IS_CONNECTED).unwrap_or(false);
         let is_bt_node = enumerator.starts_with("BTH")
             || class_guid.as_deref() == Some(BLUETOOTH_CLASS)
             || battery.is_some();
 
-        let entry = containers.entry(container).or_insert_with(|| ContainerAccum {
-            battery: None,
-            connected: false,
-            classes: Vec::new(),
-            names: Vec::new(),
-            has_bluetooth: false,
-        });
+        let entry = containers
+            .entry(container)
+            .or_insert_with(|| ContainerAccum {
+                battery: None,
+                connected: false,
+                classes: Vec::new(),
+                names: Vec::new(),
+                has_bluetooth: false,
+            });
 
         entry.has_bluetooth |= is_bt_node;
         entry.connected |= connected;
@@ -479,7 +488,9 @@ fn read_winrt_bluetooth_fallback(containers: &mut HashMap<GUID, ContainerAccum>)
     const CONNECTED_KEY: &str = "{83DA6326-97A6-4088-9453-A1923F573B29} 15";
     const CONTAINER_KEY: &str = "System.Devices.ContainerId";
 
-    let filter = HSTRING::from(format!("System.Devices.ClassGuid:=\"{{{BLUETOOTH_CLASS}}}\""));
+    let filter = HSTRING::from(format!(
+        "System.Devices.ClassGuid:=\"{{{BLUETOOTH_CLASS}}}\""
+    ));
     let props = IIterable::<HSTRING>::from(vec![
         HSTRING::from(BATTERY_KEY),
         HSTRING::from(CONNECTED_KEY),
@@ -507,13 +518,15 @@ fn read_winrt_bluetooth_fallback(containers: &mut HashMap<GUID, ContainerAccum>)
         if battery.is_none() && !connected {
             continue;
         }
-        let entry = containers.entry(container).or_insert_with(|| ContainerAccum {
-            battery: None,
-            connected: false,
-            classes: Vec::new(),
-            names: Vec::new(),
-            has_bluetooth: true,
-        });
+        let entry = containers
+            .entry(container)
+            .or_insert_with(|| ContainerAccum {
+                battery: None,
+                connected: false,
+                classes: Vec::new(),
+                names: Vec::new(),
+                has_bluetooth: true,
+            });
         entry.has_bluetooth = true;
         entry.connected |= connected;
         if let Some(level) = battery {
@@ -668,7 +681,8 @@ fn enumerate_hid_interfaces() -> Vec<HidInterfaceInfo> {
             ..Default::default()
         };
         // SAFETY: `cbSize` is initialized and `set.0` is valid.
-        if unsafe { SetupDiEnumDeviceInterfaces(set.0, None, &hid_guid, index, &mut iface) }.is_err()
+        if unsafe { SetupDiEnumDeviceInterfaces(set.0, None, &hid_guid, index, &mut iface) }
+            .is_err()
         {
             break;
         }
@@ -686,15 +700,8 @@ fn enumerate_hid_interfaces() -> Vec<HidInterfaceInfo> {
         let detail = buf.as_mut_ptr().cast::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>();
         unsafe {
             (*detail).cbSize = size_of::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>() as u32;
-            if SetupDiGetDeviceInterfaceDetailW(
-                set.0,
-                &iface,
-                Some(detail),
-                required,
-                None,
-                None,
-            )
-            .is_err()
+            if SetupDiGetDeviceInterfaceDetailW(set.0, &iface, Some(detail), required, None, None)
+                .is_err()
             {
                 continue;
             }
@@ -807,7 +814,14 @@ fn hid_write_timeout(handle: HANDLE, data: &[u8], timeout_ms: u32) -> bool {
         ..Default::default()
     };
     let mut written = 0u32;
-    let res = unsafe { WriteFile(handle, Some(data), Some(&mut written), Some(&mut overlapped)) };
+    let res = unsafe {
+        WriteFile(
+            handle,
+            Some(data),
+            Some(&mut written),
+            Some(&mut overlapped),
+        )
+    };
     if res.is_ok() {
         return true;
     }
@@ -1316,7 +1330,11 @@ fn read_keychron_hid(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBattery> {
                 let mut buf = vec![0u8; iface.feat_len];
                 buf[0] = report_id;
                 if unsafe {
-                    HidD_GetFeature(handle.0, buf.as_mut_ptr().cast::<c_void>(), buf.len() as u32)
+                    HidD_GetFeature(
+                        handle.0,
+                        buf.as_mut_ptr().cast::<c_void>(),
+                        buf.len() as u32,
+                    )
                 } && let Some((percent, charging)) = parse_keychron_feature(&buf)
                 {
                     let kind = classify_device_kind(&fallback_name, &[]);
@@ -1551,8 +1569,14 @@ mod tests {
 
     #[test]
     fn parses_keychron_feature_and_rawhid_packets() {
-        assert_eq!(parse_keychron_feature(&[0x52, 76, 0x01, 0x00, 0x00]), Some((76, false)));
-        assert_eq!(parse_keychron_feature(&[0x52, 88, 0x01, 0x00, 0x01]), Some((88, true)));
+        assert_eq!(
+            parse_keychron_feature(&[0x52, 76, 0x01, 0x00, 0x00]),
+            Some((76, false))
+        );
+        assert_eq!(
+            parse_keychron_feature(&[0x52, 88, 0x01, 0x00, 0x01]),
+            Some((88, true))
+        );
         assert_eq!(parse_keychron_feature(&[0x52, 0, 0x00, 0x00, 0x00]), None);
         assert_eq!(
             parse_keychron_rawhid_a4(&[0x00, 0xA4, 63, 0xD4, 0x0E, 0x01]),
@@ -1564,13 +1588,34 @@ mod tests {
 
     #[test]
     fn cleans_bluetooth_names_and_classifies_device_kinds() {
-        assert_eq!(clean_bluetooth_name("Galaxy Buds2 Pro Hands-Free AG Audio"), "Galaxy Buds2 Pro");
-        assert_eq!(clean_bluetooth_name("Headphones (WH-1000XM4)"), "WH-1000XM4");
-        assert_eq!(classify_device_kind("Galaxy Buds2 Pro", &[]), DeviceKind::Earbuds);
-        assert_eq!(classify_device_kind("WH-1000XM4", &[]), DeviceKind::Headphones);
-        assert_eq!(classify_device_kind("Keychron Q1 Max", &[]), DeviceKind::Keyboard);
-        assert_eq!(classify_device_kind("PRO X 2", &[MOUSE_CLASS.into()]), DeviceKind::Mouse);
-        assert_eq!(classify_device_kind("Xbox Wireless Controller", &[]), DeviceKind::Gamepad);
+        assert_eq!(
+            clean_bluetooth_name("Galaxy Buds2 Pro Hands-Free AG Audio"),
+            "Galaxy Buds2 Pro"
+        );
+        assert_eq!(
+            clean_bluetooth_name("Headphones (WH-1000XM4)"),
+            "WH-1000XM4"
+        );
+        assert_eq!(
+            classify_device_kind("Galaxy Buds2 Pro", &[]),
+            DeviceKind::Earbuds
+        );
+        assert_eq!(
+            classify_device_kind("WH-1000XM4", &[]),
+            DeviceKind::Headphones
+        );
+        assert_eq!(
+            classify_device_kind("Keychron Q1 Max", &[]),
+            DeviceKind::Keyboard
+        );
+        assert_eq!(
+            classify_device_kind("PRO X 2", &[MOUSE_CLASS.into()]),
+            DeviceKind::Mouse
+        );
+        assert_eq!(
+            classify_device_kind("Xbox Wireless Controller", &[]),
+            DeviceKind::Gamepad
+        );
     }
 
     #[test]

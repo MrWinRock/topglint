@@ -264,7 +264,9 @@ fn fetch_weather() -> Result<WeatherSnapshot, String> {
     let cfg = settings::get().weather;
     let http = agent();
     let (location, lat, lon) = match (cfg.latitude, cfg.longitude) {
-        (Some(lat), Some(lon)) if !cfg.location.trim().is_empty() => (cfg.location.trim().to_owned(), lat, lon),
+        (Some(lat), Some(lon)) if !cfg.location.trim().is_empty() => {
+            (cfg.location.trim().to_owned(), lat, lon)
+        }
         _ => auto_locate(&http)?,
     };
     let url = format!(
@@ -354,7 +356,7 @@ pub fn settings_changed(app: &AppHandle) {
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("quiera-weather".into())
+        .name("topglint-weather".into())
         .spawn(move || {
             crate::platform::lower_thread_priority();
             loop {

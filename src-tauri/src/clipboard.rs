@@ -16,7 +16,7 @@ use crate::shelf::{Rgba, encode_png};
 use crate::{platform, protocol};
 
 pub const CHANGED_EVENT: &str = "clipboard://changed";
-pub const CLIP_SCHEME: &str = "quiera-clip";
+pub const CLIP_SCHEME: &str = "topglint-clip";
 
 /// Unpinned items kept; pinned ones do not count.
 const MAX_ITEMS: usize = 30;
@@ -224,7 +224,7 @@ fn decode_png(bytes: &[u8]) -> Option<Rgba> {
         .ok()?;
     let mut pixels = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut pixels).ok()?;
-    // Quiera wrote it: straight 8-bit RGBA.
+    // Topglint wrote it: straight 8-bit RGBA.
     (info.color_type == png::ColorType::Rgba && info.bit_depth == png::BitDepth::Eight).then(|| {
         Rgba {
             width: info.width,
@@ -492,7 +492,7 @@ mod tests {
     #[test]
     fn links_and_previews() {
         assert_eq!(
-            link_host("https://www.github.com/quiera?x=1").as_deref(),
+            link_host("https://www.github.com/topglint?x=1").as_deref(),
             Some("github.com")
         );
         assert_eq!(

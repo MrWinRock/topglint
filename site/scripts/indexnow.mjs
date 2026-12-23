@@ -4,7 +4,8 @@
 //
 // The key is public by design: public/<key>.txt proves the site is ours.
 const KEY = "8b3439daf89202eb9fbe90bf4729bd27";
-const site = (process.env.SITE_URL || "https://quiera.eu/").replace(/\/?$/, "/");
+if (!process.env.SITE_URL) throw new Error("Set SITE_URL to the deployed website URL.");
+const site = process.env.SITE_URL.replace(/\/?$/, "/");
 const host = new URL(site).host;
 
 const sitemap = await (await fetch(`${site}sitemap.xml`)).text();

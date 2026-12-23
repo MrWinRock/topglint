@@ -468,7 +468,7 @@ pub(crate) fn follows_active_window() -> bool {
         .general
         .follow_active_window
 }
-/// No settings file at start: Quiera's first launch, which the island
+/// No settings file at start: Topglint's first launch, which the island
 /// welcomes. The file is written when the welcome ends, so it is said once.
 static FIRST_LAUNCH: AtomicBool = AtomicBool::new(false);
 
@@ -564,7 +564,7 @@ pub fn open_window_at(app: &AppHandle, section: Option<&str>) {
         None => "settings.html".to_owned(),
     };
     let built = tauri::WebviewWindowBuilder::new(app, WINDOW, tauri::WebviewUrl::App(page.into()))
-        .title("Quiera settings")
+        .title("Topglint settings")
         .visible(false)
         .inner_size(780.0, 560.0)
         .min_inner_size(680.0, 460.0)
@@ -644,7 +644,7 @@ mod tests {
 
     fn temp(name: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("quiera-settings-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("topglint-settings-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir.join(FILE)
     }

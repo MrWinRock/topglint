@@ -1,18 +1,18 @@
 # AI agents on the island
 
-Quiera shows what an AI coding agent is doing, says when it waits for you or has finished, lets you allow or deny what it asks (with the code of a change), answer its questions, open the files and pages it worked on, see how much of your plan's usage limits is used, and bring its window back in one click. Claude Code is supported out of the box. Any agent that can run a command at each step of its work can be connected the same way.
+Topglint shows what an AI coding agent is doing, says when it waits for you or has finished, lets you allow or deny what it asks (with the code of a change), answer its questions, open the files and pages it worked on, see how much of your plan's usage limits is used, and bring its window back in one click. Claude Code is supported out of the box. Any agent that can run a command at each step of its work can be connected the same way.
 
 ## Claude Code
 
 Settings › AI agents › Claude Code. The island also offers it, once, the first time it sees Claude Code running.
 
-Quiera adds its hooks to `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`):
+Topglint adds its hooks to `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`):
 
-- it keeps the file as it was once, in `settings.json.quiera-backup`;
+- it keeps the file as it was once, in `settings.json.topglint-backup`;
 - it leaves your own settings and hooks alone, in their order;
-- turning the setting off removes Quiera's hooks, and only those.
+- turning the setting off removes Topglint's hooks, and only those.
 
-Quiera also sets Claude Code's status line, only if you have none of your own. Claude Code passes it the usage of your plan's limits (5 hours, week), which the island shows as rings. It prints nothing, so Claude Code looks as before.
+Topglint also sets Claude Code's status line, only if you have none of your own. Claude Code passes it the usage of your plan's limits (5 hours, week), which the island shows as rings. It prints nothing, so Claude Code looks as before.
 
 Sessions already open pick the hooks up when they are restarted.
 
@@ -29,11 +29,11 @@ Sessions already open pick the hooks up when they are restarted.
 
 ### Permissions
 
-Every permission is held for the island, which asks you instead of the terminal. Terminal sends it back to the agent's own window (the terminal, VS Code). If nobody answers for 30 minutes, the question goes back to the terminal too. Deny sends Claude the message "The user denied this from the Quiera island.", and Claude goes on with something else. Settings › AI agents › "Allow or deny from the island" turns this off: the island then only shows that Claude waits.
+Every permission is held for the island, which asks you instead of the terminal. Terminal sends it back to the agent's own window (the terminal, VS Code). If nobody answers for 30 minutes, the question goes back to the terminal too. Deny sends Claude the message "The user denied this from the Topglint island.", and Claude goes on with something else. Settings › AI agents › "Allow or deny from the island" turns this off: the island then only shows that Claude waits.
 
 ### Answers
 
-- **Always** appears when Claude Code offers its own "don't ask again" rules: Quiera sends them back with the answer, as the terminal would.
+- **Always** appears when Claude Code offers its own "don't ask again" rules: Topglint sends them back with the answer, as the terminal would.
 - **Risky commands** (deleting folders, forced pushes, `git reset --hard`, dropping tables, piping a download into a shell…) show in red, and Allow must be held for a moment. They are never offered "Always", and never allowed from a phone.
 - **Questions** can be answered by picking options, or by typing an answer ("Another answer"): the island takes the keyboard while you type, and gives it back after.
 
@@ -54,7 +54,7 @@ Settings › AI agents › "Show the AIs' usage limits" turns this off.
 
 ## Codex
 
-Settings › AI agents › Codex adds Quiera's hooks to `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`): `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, `SessionEnd`. Codex runs them through PowerShell on Windows. Codex asks to trust new hooks once: open Codex, type `/hooks`, then trust them. Codex takes a plain allow or deny: no "Always", no answers to questions.
+Settings › AI agents › Codex adds Topglint's hooks to `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`): `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, `SessionEnd`. Codex runs them through PowerShell on Windows. Codex asks to trust new hooks once: open Codex, type `/hooks`, then trust them. Codex takes a plain allow or deny: no "Always", no answers to questions.
 
 ## From the phone
 
@@ -68,20 +68,20 @@ In the launcher (Alt+Space), type `claude` or `codex` then a task: a new termina
 
 The Agents tab puts requests at the top, followed by sessions grouped by their Git repository. Linked worktrees show their own checkout names. Use **Ctrl+Alt+Shift+A** to open the oldest pending approval, or search for `review` in the launcher. Escape closes the review.
 
-Enable **OpenCode** under Settings → AI agents, then restart OpenCode. Quiera installs its own plugin in the global OpenCode `plugins` folder. It shows session status and forwards approval decisions between your PC and OpenCode. An approval answered directly in OpenCode also closes the corresponding Quiera card. The plugin reports tool and permission details locally and leaves the native permission prompt available.
+Enable **OpenCode** under Settings → AI agents, then restart OpenCode. Topglint installs its own plugin in the global OpenCode `plugins` folder. It shows session status and forwards approval decisions between your PC and OpenCode. An approval answered directly in OpenCode also closes the corresponding Topglint card. The plugin reports tool and permission details locally and leaves the native permission prompt available.
 
 ## Any other agent
 
 Run this command at each step, with one JSON object on stdin, in Claude Code's hook format:
 
 ```
-"C:\Users\<you>\AppData\Local\Quiera\quiera.exe" --agent-event <agent-name>
+"C:\Users\<you>\AppData\Local\Topglint\topglint.exe" --agent-event <agent-name>
 ```
 
-- The command always exits 0 at once, with or without Quiera running.
+- The command always exits 0 at once, with or without Topglint running.
 - The event's fields are `hook_event_name`, `session_id`, `cwd`, `tool_name` and `tool_input` (`file_path`, `command`, `url`, `pattern`, `query`, `description`, `questions`), and `notification_type` for a notification.
 - For `PermissionRequest`, the command waits for the island's answer and prints it to stdout in Claude Code's format: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`, or `"deny"` with a `message`. It prints nothing when the question goes back to the agent.
 
 ## Privacy
 
-Everything stays on your PC. The command reads the event and keeps only the folder, the tool, and the file, page or command involved. For a change you are asked to allow, it also keeps the lines changed, to show them. Never your prompts. These go to Quiera through a named pipe that only your Windows account can open. They are kept in memory and never written to Quiera's log.
+Everything stays on your PC. The command reads the event and keeps only the folder, the tool, and the file, page or command involved. For a change you are asked to allow, it also keeps the lines changed, to show them. Never your prompts. These go to Topglint through a named pipe that only your Windows account can open. They are kept in memory and never written to Topglint's log.

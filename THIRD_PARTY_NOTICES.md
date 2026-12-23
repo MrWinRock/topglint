@@ -1,6 +1,6 @@
 # Third-party notices
 
-Quiera is licensed under GPL-3.0-or-later.
+Topglint is based on [Quiera](https://github.com/quierapro/quiera-island) by the Quiera contributors. Both projects are licensed under GPL-3.0-or-later. Topglint changes the branding, Windows application identity, integration names and release process.
 
 This file lists code and assets taken from other projects. Every entry names
 the source, its license, the files it went into and what was changed.
@@ -17,7 +17,7 @@ and are not repeated here.
 Files copied from Bloom stay under GPL-3.0-only and keep their copyright
 notice, so the combined program is distributed under GPL-3.0.
 
-| Quiera file | Taken from | Changes |
+| Topglint file | Taken from | Changes |
 |---|---|---|
 | `src/modules/media/Marquee.tsx` | `TitleMarquee` in `src/CompactMediaPlayer.tsx` | Generic text and class names |
 | `src/modules/media/views.tsx` | `CompactMediaPlayer` (`src/CompactMediaPlayer.tsx`), media controls and skip animation (`src/App.tsx`) | Quiera's media store and module sizes; own glyphs instead of SF Symbols; commands sent at once; progress drawn per frame with a transform; volume and output buttons left out; accent colour from the cover |

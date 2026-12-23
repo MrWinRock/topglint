@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
   Checks the running island window: styles, region, focus and click-through,
-  then measures memory and idle CPU of Quiera and its WebView2 processes.
+  then measures memory and idle CPU of Topglint and its WebView2 processes.
 
 .DESCRIPTION
-  Start Quiera first (release build recommended). The focus test opens a
+  Start Topglint first (release build recommended). The focus test opens a
   temporary "probe" window that takes focus, clicks the island, and checks the
   probe kept focus. The click-through test clicks inside the island window but
   outside the pill and checks the probe received the click. The mouse is moved
@@ -53,9 +53,9 @@ function Check([string]$name, [bool]$ok, [string]$detail = '') {
 }
 
 # --- Find the island window -------------------------------------------------
-$proc = Get-Process quiera -ErrorAction SilentlyContinue |
+$proc = Get-Process topglint -ErrorAction SilentlyContinue |
   Where-Object { $_.Path -like '*\src-tauri\target\*' } | Select-Object -First 1
-if (-not $proc) { throw 'Quiera (src-tauri\target build) is not running.' }
+if (-not $proc) { throw 'Topglint (src-tauri\target build) is not running.' }
 
 $script:island = [IntPtr]::Zero
 $cb = [U+EnumProc] {
@@ -64,7 +64,7 @@ $cb = [U+EnumProc] {
   if ($procId -eq $proc.Id -and [U]::IsWindowVisible($h)) {
     $sb = New-Object System.Text.StringBuilder 64
     [void][U]::GetWindowText($h, $sb, 64)
-    if ($sb.ToString() -eq 'Quiera') { $script:island = $h; return $false }
+    if ($sb.ToString() -eq 'Topglint') { $script:island = $h; return $false }
   }
   return $true
 }
@@ -95,12 +95,12 @@ Check 'Le centre de la pilule appartient a l''ile' ($hitPill -eq $island)
 Check 'Sous la pilule, la fenetre ne capte rien' ($hitOut -ne $island)
 
 # --- Focus and click-through with a probe window ----------------------------
-$log = Join-Path $env:TEMP "quiera-probe-$PID.txt"
+$log = Join-Path $env:TEMP "topglint-probe-$PID.txt"
 Remove-Item $log -ErrorAction SilentlyContinue
 $probeScript = @"
 Add-Type -AssemblyName System.Windows.Forms
 `$f = New-Object Windows.Forms.Form
-`$f.Text = 'Quiera focus probe'
+`$f.Text = 'Topglint focus probe'
 `$f.StartPosition = 'Manual'
 `$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 `$f.Location = New-Object Drawing.Point(`$b.X, `$b.Y)
@@ -121,7 +121,7 @@ for ($i = 0; $i -lt 40 -and $probeHwnd -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 250
   $fg = [U]::GetForegroundWindow(); $sb = New-Object System.Text.StringBuilder 64
   [void][U]::GetWindowText($fg, $sb, 64)
-  if ($sb.ToString() -eq 'Quiera focus probe') { $probeHwnd = $fg }
+  if ($sb.ToString() -eq 'Topglint focus probe') { $probeHwnd = $fg }
 }
 if ($probeHwnd -eq [IntPtr]::Zero) {
   Check 'Fenetre sonde au premier plan' $false 'la sonde n''a pas obtenu le focus ; tests de clic ignores'
@@ -164,7 +164,7 @@ $cpu1 = ($procs | ForEach-Object { $_.TotalProcessorTime.TotalMilliseconds } | M
 $cpuPct = ($cpu1 - $cpu0) / ($CpuSampleSeconds * 1000 * [Environment]::ProcessorCount) * 100
 
 $results | Format-Table -AutoSize | Out-String -Width 200
-'Processus (Quiera + WebView2) : {0}' -f $procs.Count
+'Processus (Topglint + WebView2) : {0}' -f $procs.Count
 'Memoire, working set total     : {0:N0} Mo' -f $ws
 'Memoire privee totale          : {0:N0} Mo' -f $priv
 'CPU au repos sur {0} s          : {1:N2} % de la machine ({2:N0} ms de CPU)' -f $CpuSampleSeconds, $cpuPct, ($cpu1 - $cpu0)

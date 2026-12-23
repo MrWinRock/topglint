@@ -49,7 +49,7 @@ interface WebView2 {
  */
 export function sendDroppedFiles(files: FileList): void {
   const webview = (window as { chrome?: { webview?: WebView2 } }).chrome?.webview;
-  webview?.postMessageWithAdditionalObjects("quiera://drop", files);
+  webview?.postMessageWithAdditionalObjects("topglint://drop", files);
 }
 
 export function onShelf(callback: (items: ShelfItem[]) => void): Promise<UnlistenFn> {

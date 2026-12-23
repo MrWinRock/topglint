@@ -205,7 +205,7 @@ interface DemoTimer {
 const PIN_TAB: Partial<Record<SceneId, Tab>> = { controles: "controls", shelf: "shelf" };
 const HOVER_OPEN_MS = 140;
 const LEAVE_CLOSE_MS = 380;
-const DEMO_FILE_TYPE = "application/x-quiera-demo-file";
+const DEMO_FILE_TYPE = "application/x-topglint-demo-file";
 
 /** A small picture for the demo's holiday photo. */
 const BEACH =
@@ -659,7 +659,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
         addClip(row.value);
         break;
       case "settings":
-        showPeek({ system: { kind: "opened", title: tr("Réglages de Quiera", "Quiera settings"), letter: "Q", color: "#7136ff" } }, 1800);
+        showPeek({ system: { kind: "opened", title: tr("Réglages de Topglint", "Topglint settings"), letter: "Q", color: "#7136ff" } }, 1800);
         break;
       case "web":
         showPeek({ system: { kind: "opened", title: tr(`« ${row.query} » sur le web`, `“${row.query}” on the web`), letter: "W", color: "#0a84ff" } }, 1800);
@@ -947,7 +947,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
           {
             label: tr("Copier un texte", "Copy some text"),
             run: () => {
-              const text = tr("Quiera, la Dynamic Island de Windows", "Quiera, the Dynamic Island for Windows");
+              const text = tr("Topglint, la Dynamic Island de Windows", "Topglint, the Dynamic Island for Windows");
               navigator.clipboard?.writeText(text).catch(() => {});
               addClip(text);
             },

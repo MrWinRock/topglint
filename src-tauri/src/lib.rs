@@ -33,12 +33,12 @@ use tauri::Manager;
 pub use agents::{EVENT_ARG as AGENT_EVENT_ARG, STATUS_ARG as AGENT_STATUS_ARG};
 pub use progress::{ARG as PROGRESS_ARG, run_cli as run_progress_cli};
 
-/// Quiera started as an AI agent's hook: see `agents`.
+/// Topglint started as an AI agent's hook: see `agents`.
 pub fn run_agent_hook(source: &str) {
     agents::run_hook(source);
 }
 
-/// Quiera started as Claude Code's status line: see `agents`.
+/// Topglint started as Claude Code's status line: see `agents`.
 pub fn run_agent_status(source: &str) {
     agents::run_status(source);
 }
@@ -74,10 +74,10 @@ fn dev_shelf_add(app: tauri::AppHandle, paths: Vec<String>) {
     }
 }
 
-/// Development aid: true when started with QUIERA_BENCH set (debug builds only).
+/// Development aid: true when started with TOPGLINT_BENCH set (debug builds only).
 #[tauri::command]
 fn dev_bench_requested() -> bool {
-    cfg!(debug_assertions) && std::env::var_os("QUIERA_BENCH").is_some()
+    cfg!(debug_assertions) && std::env::var_os("TOPGLINT_BENCH").is_some()
 }
 
 pub fn run() {
@@ -262,7 +262,7 @@ pub fn run() {
             dev_shelf_add
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Quiera");
+        .expect("error while running Topglint");
 }
 
 /// Sends panics to the log file before the default handler runs.

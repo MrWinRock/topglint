@@ -1,8 +1,8 @@
-//! Updates: Quiera looks for a new release on GitHub a minute after it
+//! Updates: Topglint looks for a new release on GitHub a minute after it
 //! starts, then every six hours (when the settings allow), and says so on the
 //! island and in the tray menu. Installing downloads the new installer,
 //! checks its signature against the key built into the app, and runs it;
-//! Quiera closes and comes back updated.
+//! Topglint closes and comes back updated.
 
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
@@ -72,7 +72,7 @@ pub fn start(app: &AppHandle) {
     }
     let app = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("quiera-updates".into())
+        .name("topglint-updates".into())
         .spawn(move || {
             std::thread::sleep(FIRST_CHECK);
             loop {
@@ -132,7 +132,7 @@ async fn check(app: &AppHandle, manual: bool) {
 }
 
 /// Downloads, verifies and runs the new version's installer. On Windows the
-/// installer closes Quiera, updates it and starts it again.
+/// installer closes Topglint, updates it and starts it again.
 async fn install(app: &AppHandle) -> Result<(), String> {
     let update = {
         let mut state = state();

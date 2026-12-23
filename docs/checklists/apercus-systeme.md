@@ -33,5 +33,5 @@ Le journal ne garde que le **type** d'aperçu (« caps lock », « audio device 
 ## Limites connues
 
 - La batterie d'un casque n'apparaît que si Windows la connaît (elle s'affiche aussi dans Paramètres › Bluetooth). Beaucoup de casques la donnent ; certains non, ou seulement quelques secondes après la connexion.
-- Verr. Maj est lu toutes les 150 ms (Windows n'envoie pas d'événement sans crochet clavier global, que Quiera évite).
+- Verr. Maj est lu toutes les 150 ms (Windows n'envoie pas d'événement sans crochet clavier global, que Topglint évite).
 - La luminosité n'a pas d'aperçu pour l'instant.

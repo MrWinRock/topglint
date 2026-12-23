@@ -8,7 +8,7 @@ if (!VERSION || !SIGNATURE || !URL) {
 }
 const manifest = {
   version: VERSION,
-  notes: `Quiera ${VERSION}`,
+  notes: `Topglint ${VERSION}`,
   pub_date: new Date().toISOString(),
   platforms: {
     "windows-x86_64": { signature: SIGNATURE.trim(), url: URL },

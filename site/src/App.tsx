@@ -12,20 +12,7 @@ const Demo = lazy(() => import("./demo/Demo").then((m) => ({ default: m.Demo }))
 /* ---------------------------------------------------------------- Bits */
 
 function Logo({ size = 34 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <g fill="#7136ff">
-        <circle cx="32.2" cy="26.9" r="16.6" />
-        <circle cx="17.7" cy="36.5" r="13.7" />
-        <circle cx="46.3" cy="36.5" r="13.7" />
-        <ellipse cx="32" cy="42" rx="17" ry="13.3" />
-      </g>
-      <g fill="#fff">
-        <rect x="21.9" y="26.8" width="7.8" height="14" rx="3.9" transform="rotate(-9 25.8 33.8)" />
-        <rect x="34.6" y="23.7" width="7.8" height="14" rx="3.9" transform="rotate(-9 38.5 30.7)" />
-      </g>
-    </svg>
-  );
+  return <img src="/favicon.svg" width={size} height={size} alt="" />;
 }
 
 function WindowsIcon() {
@@ -119,9 +106,9 @@ function Nav() {
   return (
     <header className="nav">
       <div className="nav-row">
-        <a className="brand" href="#top" onClick={(e) => go(e, "#top")} aria-label={tr("Quiera, accueil", "Quiera, home")}>
+        <a className="brand" href="#top" onClick={(e) => go(e, "#top")} aria-label={tr("Topglint, accueil", "Topglint, home")}>
           <Logo />
-          <span>quiera</span>
+          <span>Topglint</span>
         </a>
         <nav className="nav-links" aria-label="Sections">
           {links.map((l) => (
@@ -206,7 +193,7 @@ function DownloadMenu() {
           </span>
           <span>
             <strong>winget</strong>
-            <small>{WINGET_READY ? tr("Une commande, sans SmartScreen", "One command, no SmartScreen") : tr("En validation chez Microsoft", "In review at Microsoft")}</small>
+            <small>{WINGET_READY ? tr("Une commande, sans SmartScreen", "One command, no SmartScreen") : tr("Prévu", "Planned")}</small>
           </span>
           <em>{WINGET_READY ? tr("Terminal", "Terminal") : tr("Bientôt", "Soon")}</em>
         </a>
@@ -247,8 +234,8 @@ function Hero({ scene, onScene }: { scene: SceneId; onScene(id: SceneId): void }
           <h1>{tr("Dynamic Island native pour Windows", "The native Dynamic Island for Windows")}</h1>
           <p>
             {tr(
-              "Quiera met votre musique et ses paroles synchronisées, vos réunions avec un bouton pour les rejoindre, un minuteur, un lanceur qui trouve applis et fichiers, vos notifications, le Wi-Fi et le son, un Shelf et un presse-papiers au sommet de votre écran.",
-              "Quiera puts your music and its synced lyrics, your meetings with a button to join them, a timer, a launcher that finds apps and files, your notifications, Wi-Fi and sound, a Shelf and a clipboard at the top of your screen.",
+              "Topglint met votre musique et ses paroles synchronisées, vos réunions avec un bouton pour les rejoindre, un minuteur, un lanceur qui trouve applis et fichiers, vos notifications, le Wi-Fi et le son, un Shelf et un presse-papiers au sommet de votre écran.",
+              "Topglint puts your music and its synced lyrics, your meetings with a button to join them, a timer, a launcher that finds apps and files, your notifications, Wi-Fi and sound, a Shelf and a clipboard at the top of your screen.",
             )}
             <br />
             <strong>{tr("Léger, open source et 100 % gratuit.", "Lightweight, open source and 100% free.")}</strong>
@@ -485,8 +472,8 @@ function Features({ onScene }: { onScene(id: SceneId): void }) {
         <h2 id="features-title">{tr("Fonctionnalités pensées pour votre bureau", "Features made for your desktop")}</h2>
         <p>
           {tr(
-            "Tout ce que Quiera ajoute à Windows, sans fenêtre de plus : l'île s'ouvre quand vous en avez besoin, et se fait oublier le reste du temps.",
-            "Everything Quiera adds to Windows, with no extra window: the island opens when you need it, and stays out of the way the rest of the time.",
+            "Tout ce que Topglint ajoute à Windows, sans fenêtre de plus : l'île s'ouvre quand vous en avez besoin, et se fait oublier le reste du temps.",
+            "Everything Topglint adds to Windows, with no extra window: the island opens when you need it, and stays out of the way the rest of the time.",
           )}
         </p>
       </div>
@@ -578,7 +565,7 @@ function Faq() {
 
 /* ---------------------------------------------------------------- CTA, footer */
 
-/** The winget command, to copy; shown as coming soon until Microsoft accepts Quiera. */
+/** The winget command, to copy; shown as coming soon until Microsoft accepts Topglint. */
 function Winget() {
   const tr = useTr();
   const [copied, setCopied] = useState(false);
@@ -611,8 +598,8 @@ function Winget() {
               "In a Windows terminal. No blue SmartScreen screen, and “winget upgrade” keeps it up to date.",
             )
           : tr(
-              "En validation chez Microsoft : la commande marchera dès que Quiera sera accepté dans winget, sans l'écran bleu de SmartScreen.",
-              "In review at Microsoft: the command will work as soon as Quiera is accepted into winget, without the blue SmartScreen screen.",
+              "En attendant la version winget, utilisez le programme d’installation Windows.",
+              "Use the Windows installer until the winget package is available.",
             )}
       </p>
     </div>
@@ -626,7 +613,7 @@ function Cta() {
       <div className="shell">
         <div className="cta reveal">
           <div className="cta-badge">{tr("Natif, léger et gratuit", "Native, light and free")}</div>
-          <h2>{tr("Prêt à installer Quiera ?", "Ready to install Quiera?")}</h2>
+          <h2>{tr("Prêt à installer Topglint ?", "Ready to install Topglint?")}</h2>
           <p>
             {tr(
               "Un installateur pour Windows 11, sans inscription. L'île apparaît en haut de l'écran dès le premier lancement.",
@@ -720,9 +707,9 @@ function Footer({ theme, onTheme, onScene }: { theme: Theme; onTheme(t: Theme): 
     <footer className="footer">
       <div className="shell">
         <div className="footer-grid">
-          <a className="brand brand--big" href="#top" onClick={(e) => scrollToId(e, "#top")} aria-label={tr("Quiera, accueil", "Quiera, home")}>
+          <a className="brand brand--big" href="#top" onClick={(e) => scrollToId(e, "#top")} aria-label={tr("Topglint, accueil", "Topglint, home")}>
             <Logo size={38} />
-            <span>quiera</span>
+            <span>Topglint</span>
           </a>
           <div>
             <h3>{tr("Produit", "Product")}</h3>
@@ -770,7 +757,7 @@ function Footer({ theme, onTheme, onScene }: { theme: Theme; onTheme(t: Theme): 
           </div>
         </div>
         <div className="footer-bottom">
-          <span>{tr("© 2026 Quiera · logiciel libre sous licence GPL-3.0", "© 2026 Quiera · free software under the GPL-3.0 licence")}</span>
+          <span>{tr("© 2026 Topglint · logiciel libre sous licence GPL-3.0", "© 2026 Topglint · free software under the GPL-3.0 licence")}</span>
           <nav className="footer-legal" aria-label={tr("Informations légales", "Legal")}>
             <a href={lang === "fr" ? "./mentions-legales/" : "./legal-notice/"}>{tr("Mentions légales", "Legal notice")}</a>
             <a href={lang === "fr" ? "./conditions-utilisation/" : "./terms/"}>{tr("Conditions d'utilisation", "Terms of use")}</a>
@@ -790,7 +777,7 @@ function Footer({ theme, onTheme, onScene }: { theme: Theme; onTheme(t: Theme): 
 
 function readTheme(): Theme {
   try {
-    const t = localStorage.getItem("quiera-theme");
+    const t = localStorage.getItem("topglint-theme");
     if (t === "dark" || t === "light") return t;
   } catch {
     /* storage blocked: follow the system */
@@ -818,8 +805,8 @@ export default function App({ lang }: { lang: Lang }) {
     if (theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", theme);
     try {
-      if (theme === "system") localStorage.removeItem("quiera-theme");
-      else localStorage.setItem("quiera-theme", theme);
+      if (theme === "system") localStorage.removeItem("topglint-theme");
+      else localStorage.setItem("topglint-theme", theme);
     } catch {
       /* storage blocked: the choice lasts for this visit */
     }

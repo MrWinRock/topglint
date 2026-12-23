@@ -1,6 +1,6 @@
-# Quiera
+# Topglint
 
-> Quiera est une Dynamic Island native pour Windows 11 : une pilule noire en haut de l'écran qui affiche la musique en cours, les notifications et les événements du PC, et s'ouvre au survol. Gratuit, open source (GPL-3.0), sans compte ni télémétrie.
+> Topglint est une Dynamic Island native pour Windows 11 : une pilule noire en haut de l'écran qui affiche la musique en cours, les notifications et les événements du PC, et s'ouvre au survol. Gratuit, open source (GPL-3.0), sans compte ni télémétrie.
 
 ## Fonctionnalités
 
@@ -15,7 +15,7 @@
 - Notifications de Windows sur l'île ; un clic ouvre l'appli. Le mode Ne pas déranger est respecté.
 - Contrôles rapides : Wi-Fi, Bluetooth, volume général, sortie audio, volume par application.
 - Shelf : des fichiers glissés sur l'île, gardés sous la main, et envoyés au téléphone par QR code (réseau local, sans appli, lien valable 10 minutes) ou par le panneau Partager de Windows.
-- Mises à jour : proposées par l'appli, vérifiées par signature avant installation.
+- Mises à jour : manuelles via GitHub.
 - Historique du presse-papiers, en mémoire seulement.
 - Aperçus système : chargeur, casque, clavier et souris Bluetooth avec leur batterie (alerte sous 15 %), Verr. Maj, volume.
 - Se cache pendant les jeux et vidéos en plein écran ; un raccourci au choix (Ctrl+Alt+I par défaut, une touche, ou une touche pressée deux fois) l'affiche ou la cache. Fermée, l'île laisse passer les clics.
@@ -27,8 +27,8 @@
 
 ## Liens
 
-- Site : https://quiera.eu/ (English: https://quiera.eu/en/)
-- Guides (Dynamic Island, musique, fichiers, agenda, son, agents IA) : https://quiera.eu/guides/ (English: https://quiera.eu/en/guides/)
-- Mentions légales : https://quiera.eu/mentions-legales/ · Confidentialité : https://quiera.eu/confidentialite/ (English: https://quiera.eu/en/privacy/)
-- Code source : https://github.com/quierapro/quiera-island
-- Téléchargement : https://github.com/quierapro/quiera-island/releases/latest
+- Site : / (English: /en/)
+- Guides (Dynamic Island, musique, fichiers, agenda, son, agents IA) : /guides/ (English: /en/guides/)
+- Mentions légales : /mentions-legales/ · Confidentialité : /confidentialite/ (English: /en/privacy/)
+- Code source : https://github.com/MrWinRock/topglint
+- Téléchargement : https://github.com/MrWinRock/topglint/releases/latest

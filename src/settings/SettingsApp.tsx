@@ -22,7 +22,7 @@ import { useCapabilities } from "../ipc/capabilities";
 import { tabFace } from "../island/TabBar";
 
 const ignore = () => {};
-const REPO = "https://github.com/MrWinRock/quiera-island";
+const REPO = "https://github.com/MrWinRock/topglint";
 
 type Section = "appearance" | "general" | "tabs" | "calendar" | "weather" | "agents" | "launcher" | "media" | "notifications" | "clipboard" | "peeks" | "about";
 
@@ -693,7 +693,7 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
   );
 }
 
-/** AI agents: hooking Quiera into Claude Code, or out; answering from the island. */
+/** AI agents: hooking Topglint into Claude Code, or out; answering from the island. */
 function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const messages = useT();
   const t = messages.settings.agents;
@@ -1117,31 +1117,15 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
   );
 }
 
-/** Quiera's icon (`src-tauri/icons/source.svg`): the cloud of quiera.eu. */
-function AppLogo() {
-  return (
-    <svg className="about-mark" viewBox="0 0 64 64" role="img" aria-label="Quiera">
-      <g fill="#7136ff">
-        <circle cx="32.2" cy="26.9" r="16.6" />
-        <circle cx="17.7" cy="36.5" r="13.7" />
-        <circle cx="46.3" cy="36.5" r="13.7" />
-        <ellipse cx="32" cy="42" rx="17" ry="13.3" />
-      </g>
-      <g fill="#fff">
-        <rect x="21.9" y="26.8" width="7.8" height="14" rx="3.9" transform="rotate(-9 25.8 33.8)" />
-        <rect x="34.6" y="23.7" width="7.8" height="14" rx="3.9" transform="rotate(-9 38.5 30.7)" />
-      </g>
-    </svg>
-  );
-}
+const logo = new URL("../../src-tauri/icons/source.svg", import.meta.url).href;
 
 function About({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const t = useT().settings.about;
   const status = useUpdateStatus();
   return (
     <div className="about">
-      <AppLogo />
-      <div className="about-name">Quiera</div>
+      <img className="about-mark" src={logo} alt="" />
+      <div className="about-name">Topglint</div>
       <div className="about-version">{t.version(status?.current ?? "")}</div>
       <p className="about-text">{t.text}</p>
       <div className="about-links">
@@ -1171,14 +1155,7 @@ function TitleBar({ title }: { title: string }) {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <span className="titlebar-logo" data-tauri-drag-region aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 64 64">
-          <g fill="#7136ff">
-            <circle cx="32.2" cy="26.9" r="16.6" />
-            <circle cx="17.7" cy="36.5" r="13.7" />
-            <circle cx="46.3" cy="36.5" r="13.7" />
-            <ellipse cx="32" cy="42" rx="17" ry="13.3" />
-          </g>
-        </svg>
+        <img src={logo} width="16" height="16" draggable={false} alt="" data-tauri-drag-region />
       </span>
       <span className="titlebar-title" data-tauri-drag-region>
         {title}
@@ -1238,7 +1215,7 @@ export function SettingsApp() {
 
   return (
     <div className="window" style={themeStyle(settings.general)}>
-      <TitleBar title="Quiera" />
+      <TitleBar title="Topglint" />
       <div className="app">
       <nav className="nav">
         <div className="nav-title">{t.windowTitle}</div>

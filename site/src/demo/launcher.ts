@@ -20,7 +20,7 @@ for (const w of ["video", "videos", "film", "films", "movie", "movies", "clip", 
 for (const w of ["musique", "musiques", "audio", "son", "sons", "music"]) KIND_WORDS[w] = "music";
 for (const w of ["document", "documents", "doc", "docs"]) KIND_WORDS[w] = "document";
 
-const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "quiera"];
+const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "topglint"];
 
 /** As in the app (src/modules/launcher/results.ts). */
 const MAX_ROWS = 7;

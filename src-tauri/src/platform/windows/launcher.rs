@@ -100,7 +100,7 @@ static THREAD: Mutex<Option<(Sender<Request>, u32)>> = Mutex::new(None);
 pub fn start_launcher_hotkey(handler: impl Fn() + Send + 'static) {
     let (ready_tx, ready_rx) = mpsc::channel();
     let spawned = std::thread::Builder::new()
-        .name("quiera-launcher-key".into())
+        .name("topglint-launcher-key".into())
         .spawn(move || {
             let (tx, rx) = mpsc::channel::<Request>();
             // SAFETY: a thread hotkey (no window): WM_HOTKEY and the wake-up

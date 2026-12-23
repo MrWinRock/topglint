@@ -69,7 +69,7 @@ pub enum SystemPeek {
     CapsLock {
         on: bool,
     },
-    /// A new version of Quiera is out.
+    /// A new version of Topglint is out.
     #[serde(rename_all = "camelCase")]
     Update {
         version: String,

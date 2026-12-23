@@ -15,7 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::{platform, protocol};
 
-pub const THUMB_SCHEME: &str = "quiera-thumb";
+pub const THUMB_SCHEME: &str = "topglint-thumb";
 pub const CHANGED_EVENT: &str = "shelf://changed";
 
 /// Oldest items leave beyond this.
@@ -41,7 +41,7 @@ pub struct ShelfItem {
     pub kind: ItemKind,
     /// Bytes, for files.
     pub size: Option<u64>,
-    /// URL of the thumbnail, served by the `quiera-thumb` protocol.
+    /// URL of the thumbnail, served by the `topglint-thumb` protocol.
     pub thumbnail: String,
 }
 
@@ -324,14 +324,14 @@ type ThumbnailRequest = (String, tauri::UriSchemeResponder);
 
 static THUMB_WORKER: OnceLock<Sender<ThumbnailRequest>> = OnceLock::new();
 
-/// Queues a `quiera-thumb` request. Thumbnails are rendered one at a time on
+/// Queues a `topglint-thumb` request. Thumbnails are rendered one at a time on
 /// one thread, off the main thread: the shell can take a while, and some
 /// installed preview handlers fail when called from several threads at once.
 pub fn queue_thumbnail(path: String, responder: tauri::UriSchemeResponder) {
     let worker = THUMB_WORKER.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<ThumbnailRequest>();
         let spawned = std::thread::Builder::new()
-            .name("quiera-thumbnails".into())
+            .name("topglint-thumbnails".into())
             .spawn(move || {
                 for (path, responder) in rx {
                     responder.respond(serve_thumbnail(&path));
@@ -352,7 +352,7 @@ pub fn queue_thumbnail(path: String, responder: tauri::UriSchemeResponder) {
     }
 }
 
-/// Serves `quiera-thumb://localhost/<id>`.
+/// Serves `topglint-thumb://localhost/<id>`.
 pub fn serve_thumbnail(path: &str) -> Response<Vec<u8>> {
     let png = path
         .trim_start_matches('/')

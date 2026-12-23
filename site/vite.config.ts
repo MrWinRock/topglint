@@ -11,7 +11,7 @@ import { guidePages } from "./scripts/guide-pages.mjs";
  */
 function guidesInDevelopment(): Plugin {
   return {
-    name: "quiera-guides",
+    name: "topglint-guides",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
@@ -41,7 +41,7 @@ function guidesInDevelopment(): Plugin {
   };
 }
 
-// Relative paths, so the built site works on GitHub Pages under /quiera-island/
+// Relative paths, so the built site works on GitHub Pages under /topglint-island/
 // as well as on its own domain.
 export default defineConfig({
   plugins: [react(), guidesInDevelopment()],

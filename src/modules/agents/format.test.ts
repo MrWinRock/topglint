@@ -6,7 +6,7 @@ import { agentNews, agentsLayout, groupProjects, span, describe, diffCardSize, f
 const session = (id: string, state: AgentSession["state"], since = 0, tool: string | null = null, target: string | null = null): AgentSession => ({
   id,
   agent: "claude",
-  project: "quiera",
+  project: "topglint",
   state,
   tool,
   target,

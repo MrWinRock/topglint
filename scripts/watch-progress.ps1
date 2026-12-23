@@ -3,12 +3,12 @@ param(
     [Parameter(Mandatory)][string]$Label,
     [Parameter(Mandatory)][string]$Command,
     [string[]]$CommandArguments = @(),
-    [string]$QuieraExe = (Join-Path $env:LOCALAPPDATA 'Quiera\quiera.exe'),
+    [string]$TopglintExe = (Join-Path $env:LOCALAPPDATA 'Topglint\topglint.exe'),
     [string]$Result
 )
 
 $progressId = [guid]::NewGuid().ToString('N')
-$logFolder = Join-Path ([System.IO.Path]::GetTempPath()) 'Quiera-progress'
+$logFolder = Join-Path ([System.IO.Path]::GetTempPath()) 'Topglint-progress'
 $null = New-Item -ItemType Directory -Path $logFolder -Force -ErrorAction Stop
 $logFile = Join-Path $logFolder "$progressId.log"
 [System.IO.File]::WriteAllText($logFile, '')
@@ -17,11 +17,11 @@ if (-not $Result) {
 }
 
 function Publish-Progress([string]$State, [string]$Detail) {
-    if (-not (Test-Path -LiteralPath $QuieraExe -PathType Leaf)) { return }
+    if (-not (Test-Path -LiteralPath $TopglintExe -PathType Leaf)) { return }
     $process = $null
     try {
         $info = [System.Diagnostics.ProcessStartInfo]::new()
-        $info.FileName = (Resolve-Path -LiteralPath $QuieraExe -ErrorAction Stop).ProviderPath
+        $info.FileName = (Resolve-Path -LiteralPath $TopglintExe -ErrorAction Stop).ProviderPath
         $info.Arguments = '--progress'
         $info.UseShellExecute = $false
         $info.CreateNoWindow = $true
@@ -39,7 +39,7 @@ function Publish-Progress([string]$State, [string]$Detail) {
         $process.StandardInput.Close()
         if (-not $process.WaitForExit(2500)) { $process.Kill() }
     } catch {
-        Write-Verbose 'Quiera is unavailable. The command will run normally.'
+        Write-Verbose 'Topglint is unavailable. The command will run normally.'
     } finally {
         if ($process) { $process.Dispose() }
     }

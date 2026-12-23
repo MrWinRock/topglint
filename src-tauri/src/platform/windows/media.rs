@@ -61,7 +61,7 @@ pub fn start_media(
     let (tx, rx) = mpsc::channel();
     let worker_tx = tx.clone();
     let spawned = std::thread::Builder::new()
-        .name("quiera-media".into())
+        .name("topglint-media".into())
         .spawn(move || {
             if let Err(e) = run(worker_tx, rx, on_update) {
                 log::error!("media watcher stopped: {e}");
@@ -330,16 +330,19 @@ fn run(
     loop {
         let now_inst = Instant::now();
         let wait_refresh = pending_refresh.map(|t| t.saturating_duration_since(now_inst));
-        let wait_repeat = bound.as_ref().zip(last_snap.as_ref()).and_then(|(b, snap)| {
-            let sid = source_id_of(&b.session, &sources);
-            let guard = loop_guard_until.is_some_and(|t| now_inst < t);
-            next_repeat_deadline(
-                snap,
-                fallbacks.emulated_repeat.get(&sid).copied(),
-                now_unix_ms(),
-                guard,
-            )
-        });
+        let wait_repeat = bound
+            .as_ref()
+            .zip(last_snap.as_ref())
+            .and_then(|(b, snap)| {
+                let sid = source_id_of(&b.session, &sources);
+                let guard = loop_guard_until.is_some_and(|t| now_inst < t);
+                next_repeat_deadline(
+                    snap,
+                    fallbacks.emulated_repeat.get(&sid).copied(),
+                    now_unix_ms(),
+                    guard,
+                )
+            });
         let timeout = match (wait_refresh, wait_repeat) {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
@@ -860,8 +863,14 @@ mod tests {
 
     #[test]
     fn emulated_repeat_maps_list_and_track_to_track_and_none_to_off() {
-        assert_eq!(emulated_next_repeat(RepeatMode::List), Some(RepeatMode::Track));
-        assert_eq!(emulated_next_repeat(RepeatMode::Track), Some(RepeatMode::Track));
+        assert_eq!(
+            emulated_next_repeat(RepeatMode::List),
+            Some(RepeatMode::Track)
+        );
+        assert_eq!(
+            emulated_next_repeat(RepeatMode::Track),
+            Some(RepeatMode::Track)
+        );
         assert_eq!(emulated_next_repeat(RepeatMode::None), None);
     }
 }

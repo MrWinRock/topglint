@@ -29,10 +29,10 @@ export function clipboardQuery(query: string): string | null {
   return match ? (match[1] ?? "").trim() : null;
 }
 
-/** Words that open Quiera's own settings. */
-const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "quiera"];
+/** Words that open Topglint's own settings. */
+const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "topglint"];
 
-/** Whether the query asks for Quiera's settings ("régl", "paramètres"…). */
+/** Whether the query asks for Topglint's settings ("régl", "paramètres"…). */
 export function asksForSettings(query: string): boolean {
   const q = normalize(query).trim();
   return q.length >= 3 && SETTINGS_WORDS.some((word) => word.startsWith(q) || q.startsWith(word));

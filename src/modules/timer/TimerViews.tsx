@@ -125,7 +125,7 @@ export function TimerActivity() {
 
 /** Height of one row of a wheel (matches `timer.css`). */
 const ROW = 30;
-const LAST_KEY = "quiera.timer.last";
+const LAST_KEY = "topglint.timer.last";
 /** The wheel's glide: quick, with no bounce past the row. */
 const GLIDE = { type: "spring", stiffness: 380, damping: 36, mass: 0.8 } as const;
 /** A trackpad sends small deltas: this much makes one row. */

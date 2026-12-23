@@ -149,7 +149,7 @@ pub fn route(method: &str, target: &str) -> Option<(&'static str, &'static str, 
 /// the phone vibrates when one arrives (where the browser lets it).
 fn page() -> String {
     format!(
-        r#"<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quiera</title><style>{style}</style></head><body><main><h1>{title}</h1><p class="hint">{hint}</p><div id="list"></div><p id="empty" class="empty">{empty}</p><footer>{footer}</footer></main><script>
+        r#"<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Topglint</title><style>{style}</style></head><body><main><h1>{title}</h1><p class="hint">{hint}</p><div id="list"></div><p id="empty" class="empty">{empty}</p><footer>{footer}</footer></main><script>
 const T={{allow:{allow},deny:{deny},pc:{pc},gone:{gone}}};
 let known=new Set();
 function el(tag,cls,text){{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}}
@@ -166,11 +166,11 @@ refresh();setInterval(refresh,2000);
         title = "Your AI agents",
         hint = "Keep this page open: Claude's requests show up here live.",
         empty = "Nothing waiting.",
-        footer = "Quiera · on your Wi-Fi only. Risky commands, questions and plans are answered on the PC.",
+        footer = "Topglint · on your Wi-Fi only. Risky commands, questions and plans are answered on the PC.",
         allow = json!("Allow"),
         deny = json!("Deny"),
         pc = json!("Answer on the PC"),
-        gone = json!("This link no longer works: make a new QR code in Quiera."),
+        gone = json!("This link no longer works: make a new QR code in Topglint."),
     )
 }
 

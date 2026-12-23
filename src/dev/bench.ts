@@ -1,6 +1,6 @@
 /**
  * Development-only frame-pacing benchmark, run inside the real WebView2
- * window when Quiera is started with QUIERA_BENCH=1. Plays each transition
+ * window when Topglint is started with TOPGLINT_BENCH=1. Plays each transition
  * and writes frame statistics to the log (via the `dev_log` command).
  */
 import { invoke } from "@tauri-apps/api/core";

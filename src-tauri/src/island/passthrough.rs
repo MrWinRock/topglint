@@ -167,7 +167,7 @@ fn pointer_inside() -> Option<((i32, i32), bool, bool)> {
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("quiera-pointer".into())
+        .name("topglint-pointer".into())
         .spawn(move || {
             loop {
                 std::thread::sleep(EVERY);

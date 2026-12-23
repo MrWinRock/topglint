@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds the Windows installer from that commit
-# and publishes it as a GitHub release, notes from docs/releases/<tag>.md.
-# Manual builds publish the installer and checksum without an update feed.
+# Pushing a tag such as v0.4.0 builds the Windows installer from that commit
+# and creates a draft GitHub release, notes from docs/releases/<tag>.md.
+
 on:
   push:
     tags: ["v*"]
@@ -11,8 +11,27 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    name: Windows installer
+  release_check:
+    name: Check release status
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check for a release published with its tag
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+    outputs:
+      exists: ${{ steps.release.outputs.exists }}
+
+  installer:
+    name: Build release draft
+    needs: release_check
+    if: needs.release_check.outputs.exists != 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -30,82 +49,23 @@ jobs:
         shell: bash
         run: |
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          test "$version" = "$(node -p "require('./package.json').version")"
+          rust_version=$(cargo metadata --manifest-path src-tauri/Cargo.toml --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "topglint") | .version')
+          test "$version" = "$rust_version"
+          test -s "docs/releases/$GITHUB_REF_NAME.md"
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "Tag $GITHUB_REF_NAME, but the app is version $version"
             exit 1
           fi
       - run: pnpm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: pnpm tauri build
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-      # Authenticode signing by SignPath (free for open source), once the
-      # project is accepted: set the repository variables
-      # SIGNPATH_ORGANIZATION_ID and SIGNPATH_PROJECT_SLUG and the secret
-      # SIGNPATH_API_TOKEN. Until then these steps are skipped. Each request
-      # waits for its manual approval in SignPath.
-      - name: Collect the unsigned installer
-        id: unsigned
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-installer
-          path: src-tauri/target/release/bundle/nsis/Quiera_*_x64-setup.exe
-      - name: Sign the installer with SignPath
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        uses: signpath/github-action-submit-signing-request@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: release-signing
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: signed
-      # Signing changes the file: the updater's signature is made again on it.
-      - name: Use the signed installer
-        if: vars.SIGNPATH_ORGANIZATION_ID != ''
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          installer="src-tauri/target/release/bundle/nsis/Quiera_${version}_x64-setup.exe"
-          signed="$(find signed -name "$(basename "$installer")" | head -n 1)"
-          test -n "$signed"
-          cp "$signed" "$installer"
-          rm -f "$installer.sig"
-          pnpm tauri signer sign "$installer"
-          test -s "$installer.sig"
-      # The installer also goes up as Quiera-Setup-x64.exe: the website links to
-      # releases/latest/download/Quiera-Setup-x64.exe, whatever the version.
-      - name: Publish the release
+      - name: Prepare draft for installer testing
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          installer="src-tauri/target/release/bundle/nsis/Quiera_${version}_x64-setup.exe"
-          cp "$installer" Quiera-Setup-x64.exe
-          sha256sum Quiera-Setup-x64.exe > Quiera-Setup-x64.exe.sha256
-          if node -e "process.exit(require('./src-tauri/tauri.conf.json').bundle.createUpdaterArtifacts ? 1 : 0)"; then
-            gh release create "$GITHUB_REF_NAME" Quiera-Setup-x64.exe Quiera-Setup-x64.exe.sha256 \
-              --verify-tag --title "Quiera $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
-            exit 0
-          fi
-          # What installed copies read: this version, its installer, and the
-          # installer's signature (checked against the key built into the app).
-          VERSION="$version" \
-          SIGNATURE="$(cat "$installer.sig")" \
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/Quiera-Setup-x64.exe" \
-            node scripts/latest-json.mjs > latest.json
-          # The notes, then the links every release page carries.
-          {
-            cat "docs/releases/$GITHUB_REF_NAME.md"
-            printf '\n---\n[Code signing policy](https://quiera.eu/code-signing/) · [Confidentialité](https://quiera.eu/confidentialite/)\n'
-          } > notes.md
-          gh release create "$GITHUB_REF_NAME" Quiera-Setup-x64.exe Quiera-Setup-x64.exe.sha256 latest.json \
-            --title "Quiera $version" \
-            --notes-file notes.md
+          cp "src-tauri/target/release/bundle/nsis/Topglint_${version}_x64-setup.exe" Topglint-Setup-x64.exe
+          sha256sum Topglint-Setup-x64.exe > Topglint-Setup-x64.exe.sha256
+          gh release create "$GITHUB_REF_NAME" Topglint-Setup-x64.exe Topglint-Setup-x64.exe.sha256 --draft --verify-tag --title "Topglint $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"

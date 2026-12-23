@@ -545,7 +545,7 @@ fn fetch(link: &str) -> Result<String, String> {
     let url = normalize(link).ok_or("not an https:// or webcal:// link")?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
-        .user_agent(concat!("Quiera/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Topglint/", env!("CARGO_PKG_VERSION")))
         .build()
         .into();
     let mut response = agent.get(&url).call().map_err(|e| match e {

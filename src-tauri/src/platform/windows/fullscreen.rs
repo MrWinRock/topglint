@@ -25,7 +25,7 @@ pub struct Foreground {
     pub covers_monitor: bool,
     /// Maximized: a normal window, even when it covers the monitor (auto-hide taskbar).
     pub zoomed: bool,
-    /// The desktop, the taskbar, a tool window (Alt+Tab, flyouts) or Quiera itself.
+    /// The desktop, the taskbar, a tool window (Alt+Tab, flyouts) or Topglint itself.
     pub ignored: bool,
 }
 
@@ -74,7 +74,7 @@ pub fn foreground_is_fullscreen(island: HWND) -> bool {
     }
 }
 
-/// A point on the foreground app's display, excluding shell and Quiera windows.
+/// A point on the foreground app's display, excluding shell and Topglint windows.
 pub(crate) fn foreground_monitor_point() -> Option<(i32, i32)> {
     // SAFETY: read-only window and monitor queries. Handles may become invalid.
     unsafe {
@@ -94,7 +94,7 @@ pub(crate) fn foreground_monitor_point() -> Option<(i32, i32)> {
 }
 
 pub(super) fn foreground_on_other_display(island: HWND) -> bool {
-    // SAFETY: read-only window and monitor queries. Ignore shell and Quiera windows.
+    // SAFETY: read-only window and monitor queries. Ignore shell and Topglint windows.
     unsafe {
         let foreground = GetForegroundWindow();
         !foreground.is_invalid()

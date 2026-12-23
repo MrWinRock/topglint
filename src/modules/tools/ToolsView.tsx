@@ -21,10 +21,10 @@ export const TOOLS_PANEL_SIZE: Size = [460, 266, 26];
 
 type ToolMode = "translate" | "convert";
 
-const STORAGE_FROM = "quiera.tools.trFrom";
-const STORAGE_TO = "quiera.tools.trTo";
-const STORAGE_CUR_FROM = "quiera.tools.curFrom";
-const STORAGE_CUR_TO = "quiera.tools.curTo";
+const STORAGE_FROM = "topglint.tools.trFrom";
+const STORAGE_TO = "topglint.tools.trTo";
+const STORAGE_CUR_FROM = "topglint.tools.curFrom";
+const STORAGE_CUR_TO = "topglint.tools.curTo";
 
 function readPref(key: string, fallback: string): string {
   try {

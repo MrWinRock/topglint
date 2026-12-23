@@ -59,7 +59,7 @@ thread_local! {
 pub fn start_system_watch(handler: impl Fn(SystemEvent) + Send + 'static) {
     let handler: Handler = Box::new(handler);
     let spawned = std::thread::Builder::new()
-        .name("quiera-system-events".into())
+        .name("topglint-system-events".into())
         .spawn(move || {
             // SAFETY: Win32 window and hook setup on this thread, which then
             // runs their message loop until the process exits.
@@ -75,7 +75,7 @@ pub fn start_system_watch(handler: impl Fn(SystemEvent) + Send + 'static) {
 unsafe fn run(handler: Handler) -> windows::core::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let class = w!("QuieraSystemEvents");
+        let class = w!("TopglintSystemEvents");
         RegisterClassW(&WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
@@ -85,7 +85,7 @@ unsafe fn run(handler: Handler) -> windows::core::Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
-            w!("Quiera system events"),
+            w!("Topglint system events"),
             WS_POPUP,
             0,
             0,

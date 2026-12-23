@@ -26,7 +26,9 @@ use windows::Win32::System::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
         PdhGetFormattedCounterValue, PdhOpenQueryW,
     },
-    Power::{CallNtPowerInformation, GetSystemPowerStatus, ProcessorInformation, SYSTEM_POWER_STATUS},
+    Power::{
+        CallNtPowerInformation, GetSystemPowerStatus, ProcessorInformation, SYSTEM_POWER_STATUS,
+    },
     ProcessStatus::{
         K32GetPerformanceInfo, K32GetProcessMemoryInfo, PERFORMANCE_INFORMATION,
         PROCESS_MEMORY_COUNTERS,
@@ -163,7 +165,9 @@ impl PdhQuery {
             let query = Self {
                 handle,
                 cores: add(w!(r"\Processor(*)\% Processor Time")),
-                cpu_perf: add(w!(r"\Processor Information(_Total)\% Processor Performance")),
+                cpu_perf: add(w!(
+                    r"\Processor Information(_Total)\% Processor Performance"
+                )),
                 disk_read: add(w!(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec")),
                 disk_write: add(w!(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec")),
                 disk_active: add(w!(r"\PhysicalDisk(_Total)\% Disk Time")),
@@ -180,9 +184,7 @@ impl PdhQuery {
 fn read_scalar(counter: PDH_HCOUNTER) -> Option<f64> {
     let mut value = PDH_FMT_COUNTERVALUE::default();
     let status = unsafe { PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, None, &mut value) };
-    if status != 0
-        || !matches!(value.CStatus, PDH_CSTATUS_VALID_DATA | PDH_CSTATUS_NEW_DATA)
-    {
+    if status != 0 || !matches!(value.CStatus, PDH_CSTATUS_VALID_DATA | PDH_CSTATUS_NEW_DATA) {
         return None;
     }
     let num = unsafe { value.Anonymous.doubleValue };
@@ -538,7 +540,9 @@ fn performance_info() -> Option<PERFORMANCE_INFORMATION> {
         cb: size_of::<PERFORMANCE_INFORMATION>() as u32,
         ..Default::default()
     };
-    unsafe { K32GetPerformanceInfo(&mut info, info.cb) }.ok().ok()?;
+    unsafe { K32GetPerformanceInfo(&mut info, info.cb) }
+        .ok()
+        .ok()?;
     Some(info)
 }
 
@@ -616,7 +620,8 @@ fn cached_core_types() -> &'static [u8] {
     static TYPES: OnceLock<Vec<u8>> = OnceLock::new();
     TYPES.get_or_init(|| {
         let mut len = 0u32;
-        let first = unsafe { GetLogicalProcessorInformationEx(RelationProcessorCore, None, &mut len) };
+        let first =
+            unsafe { GetLogicalProcessorInformationEx(RelationProcessorCore, None, &mut len) };
         if first.is_ok() || len == 0 {
             return Vec::new();
         }
@@ -627,7 +632,10 @@ fn cached_core_types() -> &'static [u8] {
         if unsafe {
             GetLogicalProcessorInformationEx(
                 RelationProcessorCore,
-                Some(raw.as_mut_ptr().cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>()),
+                Some(
+                    raw.as_mut_ptr()
+                        .cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(),
+                ),
                 &mut len,
             )
         }
@@ -773,8 +781,7 @@ fn network_info() -> Option<NetworkInfo> {
                         None
                     };
                     let speed = row.ReceiveLinkSpeed.max(row.TransmitLinkSpeed);
-                    info.primary_link_bps =
-                        (speed > 0 && speed != u64::MAX).then_some(speed);
+                    info.primary_link_bps = (speed > 0 && speed != u64::MAX).then_some(speed);
                 }
             }
         }
@@ -838,7 +845,7 @@ fn attach_process_icons(
         let icon = std::iter::once(item.pid)
             .chain(candidates.iter().copied())
             .take(4)
-            .find_map(|pid| process_exe_path(pid))
+            .find_map(process_exe_path)
             .map(|path| crate::controls::register_app_icon(&path));
         icon_cache.insert(key, icon.clone());
         item.icon = icon;
@@ -1097,9 +1104,24 @@ mod tests {
     fn groups_multi_process_apps_by_name() {
         let grouped = top_n(
             group_by_name(vec![
-                ProcessReading { pid: 20, name: "msedge.exe".into(), value: 3.5, icon: None },
-                ProcessReading { pid: 10, name: "MsEdge.exe".into(), value: 5.5, icon: None },
-                ProcessReading { pid: 30, name: "Spotify.exe".into(), value: 4.0, icon: None },
+                ProcessReading {
+                    pid: 20,
+                    name: "msedge.exe".into(),
+                    value: 3.5,
+                    icon: None,
+                },
+                ProcessReading {
+                    pid: 10,
+                    name: "MsEdge.exe".into(),
+                    value: 5.5,
+                    icon: None,
+                },
+                ProcessReading {
+                    pid: 30,
+                    name: "Spotify.exe".into(),
+                    value: 4.0,
+                    icon: None,
+                },
             ]),
             7,
         );
@@ -1127,7 +1149,7 @@ mod tests {
         let path = process_exe_path(std::process::id()).expect("current process exe path");
         assert!(path.is_file());
         let url = crate::controls::register_app_icon(&path);
-        assert!(url.contains("quiera-app"));
+        assert!(url.contains("topglint-app"));
     }
 
     #[test]

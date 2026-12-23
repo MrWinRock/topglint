@@ -63,15 +63,15 @@ fn user_sid() -> Option<String> {
 fn pipe_name(sid: &str) -> String {
     // A development instance can exercise its hooks alongside the installed app.
     #[cfg(debug_assertions)]
-    if let Ok(scope) = std::env::var("QUIERA_DEV_PIPE_SCOPE")
+    if let Ok(scope) = std::env::var("TOPGLINT_DEV_PIPE_SCOPE")
         && (1..=32).contains(&scope.len())
         && scope
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || c == b'-')
     {
-        return format!(r"\\.\pipe\quiera-agents-{sid}-dev-{scope}");
+        return format!(r"\\.\pipe\topglint-agents-{sid}-dev-{scope}");
     }
-    format!(r"\\.\pipe\quiera-agents-{sid}")
+    format!(r"\\.\pipe\topglint-agents-{sid}")
 }
 
 /// What handles a message: the message, and a check that its sender is
@@ -116,7 +116,7 @@ pub fn serve_agent_pipe(
         let mut first = true;
         loop {
             // The first instance must be new: no other program may have
-            // created the pipe before Quiera to listen in its place.
+            // created the pipe before Topglint to listen in its place.
             let open_mode = if first {
                 PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE
             } else {
@@ -177,7 +177,7 @@ fn answer(file: File, handler: &AgentHandler) {
 }
 
 /// Sends one message to the island, and with `reply`, waits for its answer
-/// (none when Quiera is not running, or has nothing to say: the agent then
+/// (none when Topglint is not running, or has nothing to say: the agent then
 /// goes on as if nothing had been sent).
 pub fn send_agent_message(message: &str, reply: bool) -> Option<String> {
     let sid = user_sid()?;
@@ -214,15 +214,18 @@ mod tests {
     use std::time::Duration;
 
     /// The real pipe: a message sent arrives, and a hook run as the agent
-    /// would run it (`QUIERA_EXE`: the built app) gets through too.
+    /// would run it (`TOPGLINT_EXE`: the built app) gets through too.
     #[test]
-    #[ignore = "opens the user's agents pipe: run by hand, with Quiera closed"]
+    #[ignore = "opens the user's agents pipe: run by hand, with Topglint closed"]
     fn messages_go_through_the_pipe() {
         let (sent, received) = mpsc::channel();
         let sent = Mutex::new(sent);
         serve_agent_pipe(move |line, alive| {
-            assert!(alive());
-            let reply = line.contains("ask").then(|| "yes".to_owned());
+            // A one-way sender may close its handle before the handler runs.
+            let reply = line.contains("ask").then(|| {
+                assert!(alive());
+                "yes".to_owned()
+            });
             let _ = sent.lock().unwrap().send(line);
             reply
         });
@@ -236,7 +239,7 @@ mod tests {
         );
         received.recv_timeout(Duration::from_secs(2)).unwrap();
 
-        if let Some(exe) = std::env::var_os("QUIERA_EXE") {
+        if let Some(exe) = std::env::var_os("TOPGLINT_EXE") {
             let mut command = std::process::Command::new(exe);
             command
                 .args(["--agent-event", "claude"])

@@ -33,7 +33,7 @@ Historique de ce qui est copié pendant la session, dans un onglet de l'île. Ch
 - [oui] Copier un mot de passe depuis Bitwarden ou un autre gestionnaire : **rien** n'apparaît.
 - [oui] Épingler un élément, puis « Vider » : seul l'épinglé reste.
 - [oui] Copier deux fois la même chose : une seule carte, remontée en tête.
-- [oui] Fermer et rouvrir Quiera : l'historique est vide.
+- [oui] Fermer et rouvrir Topglint : l'historique est vide.
 
 ## Limites connues
 

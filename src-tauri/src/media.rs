@@ -3,7 +3,7 @@
 //!
 //! The platform layer reports snapshots when something changes (no
 //! polling); this module dedupes them, keeps the artwork in a small cache
-//! served through the `quiera-art` protocol, and emits `media://state`.
+//! served through the `topglint-art` protocol, and emits `media://state`.
 
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -17,7 +17,7 @@ pub use crate::platform::RepeatMode;
 use crate::platform::{self, MediaCommand, MediaControl};
 
 pub const STATE_EVENT: &str = "media://state";
-pub const ART_SCHEME: &str = "quiera-art";
+pub const ART_SCHEME: &str = "topglint-art";
 
 /// Cover art as the media app provided it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,7 +81,7 @@ pub struct MediaState {
     pub repeat: Option<RepeatMode>,
     pub can_shuffle: bool,
     pub can_repeat: bool,
-    /// URL of the cover art, served by the `quiera-art` protocol.
+    /// URL of the cover art, served by the `topglint-art` protocol.
     pub artwork: Option<String>,
     pub sources: Vec<MediaSource>,
     pub source: u32,
@@ -209,7 +209,7 @@ pub fn start(handle: &AppHandle) {
     }
 }
 
-/// Serves `quiera-art://localhost/<key>` from the cover cache.
+/// Serves `topglint-art://localhost/<key>` from the cover cache.
 pub fn serve_artwork(path: &str) -> Response<Vec<u8>> {
     let key = path.trim_start_matches('/');
     let art = ART.lock().unwrap_or_else(|e| e.into_inner()).get(key);

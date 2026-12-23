@@ -6,18 +6,18 @@ fn main() {
     // starting the app.
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
-        Some(quiera_lib::AGENT_EVENT_ARG) => {
-            quiera_lib::run_agent_hook(&args.next().unwrap_or_default());
+        Some(topglint_lib::AGENT_EVENT_ARG) => {
+            topglint_lib::run_agent_hook(&args.next().unwrap_or_default());
             return;
         }
-        Some(quiera_lib::AGENT_STATUS_ARG) => {
-            quiera_lib::run_agent_status(&args.next().unwrap_or_default());
+        Some(topglint_lib::AGENT_STATUS_ARG) => {
+            topglint_lib::run_agent_status(&args.next().unwrap_or_default());
             return;
         }
-        Some(quiera_lib::PROGRESS_ARG) => {
-            std::process::exit(i32::from(!quiera_lib::run_progress_cli()));
+        Some(topglint_lib::PROGRESS_ARG) => {
+            std::process::exit(i32::from(!topglint_lib::run_progress_cli()));
         }
         _ => {}
     }
-    quiera_lib::run()
+    topglint_lib::run()
 }

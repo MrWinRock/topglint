@@ -558,7 +558,7 @@ export function Island() {
     if (requestId !== null && peekId === AGENTS_PEEK) dispatch({ type: "peek.expire", id: AGENTS_PEEK });
   }, [requestId, peekId]);
 
-  // Claude Code started, and Quiera does not follow it yet: offer to, once.
+  // Claude Code started, and Topglint does not follow it yet: offer to, once.
   const [offer, setOffer] = useState<"ask" | "done" | "failed" | null>(null);
   useEffect(() => {
     let live = true;

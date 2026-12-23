@@ -7,9 +7,9 @@ describe("splitLinks", () => {
   });
 
   it("finds links and leaves the sentence's punctuation out", () => {
-    expect(splitLinks("Regarde https://github.com/quierapro/quiera-island. Trop bien")).toEqual([
+    expect(splitLinks("Regarde https://github.com/MrWinRock/topglint. Trop bien")).toEqual([
       { text: "Regarde " },
-      { text: "https://github.com/quierapro/quiera-island", url: "https://github.com/quierapro/quiera-island" },
+      { text: "https://github.com/MrWinRock/topglint", url: "https://github.com/MrWinRock/topglint" },
       { text: ". Trop bien" },
     ]);
   });

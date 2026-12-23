@@ -11,9 +11,9 @@ use windows::Win32::System::Registry::{
 use windows::core::{HSTRING, PCWSTR, w};
 
 const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-/// Its own name, not "Quiera": another program may use that one, and
+/// Its own name, not "Topglint": another program may use that one, and
 /// turning this off must only ever remove ours.
-const NAME: PCWSTR = w!("QuieraIsland");
+const NAME: PCWSTR = w!("TopglintIsland");
 
 pub fn set_autostart(enabled: bool) -> Result<(), String> {
     if !enabled {

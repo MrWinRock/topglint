@@ -9,7 +9,7 @@ import type { Lang } from "./i18n";
 import "./styles.css";
 
 const root = document.getElementById("root") as HTMLElement;
-// Each language has its own page: quiera.eu in French, quiera.eu/en/ in English.
+// Each language has its own page: Topglint in French, Topglint/en/ in English.
 const lang: Lang = document.documentElement.lang === "en" || location.pathname.startsWith("/en/") ? "en" : "fr";
 const app = (
   <React.StrictMode>

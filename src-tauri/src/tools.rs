@@ -131,11 +131,7 @@ fn translate_blocking(text: &str, from: &str, to: &str) -> Result<TranslateResul
     }
 
     // Fallback: MyMemory public translation API.
-    let pair = format!(
-        "{}|{}",
-        if sl == "auto" { "autodetect" } else { &sl },
-        tl
-    );
+    let pair = format!("{}|{}", if sl == "auto" { "autodetect" } else { &sl }, tl);
     let mm_url = format!(
         "https://api.mymemory.translated.net/get?q={}&langpair={}",
         percent_encode(&clipped),

@@ -183,7 +183,7 @@ pub fn run_cli() -> bool {
     if !accepted {
         let _ = writeln!(
             std::io::stderr(),
-            "Quiera did not accept the progress update."
+            "Topglint did not accept the progress update."
         );
     }
     accepted

@@ -137,7 +137,7 @@ describe("performance sampling", () => {
   it("keeps continuous lightweight background history across panel open and close", async () => {
     const collect = vi.fn(async (_request: SampleRequest) => ({
       ...snapshot,
-      processes: [{ pid: 1, name: "app.exe", value: 12, icon: "http://quiera-app.localhost/abc" }],
+      processes: [{ pid: 1, name: "app.exe", value: 12, icon: "http://topglint-app.localhost/abc" }],
     }));
     const store = createMonitor(collect);
     store.setBackground(true);

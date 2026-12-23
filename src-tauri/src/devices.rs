@@ -170,7 +170,11 @@ pub fn merge_readings(raw: Vec<DeviceBattery>) -> Vec<DeviceBattery> {
         a.kind
             .sort_rank()
             .cmp(&b.kind.sort_rank())
-            .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()))
+            .then_with(|| {
+                a.name
+                    .to_ascii_lowercase()
+                    .cmp(&b.name.to_ascii_lowercase())
+            })
             .then_with(|| a.id.cmp(&b.id))
     });
     merged
@@ -252,8 +256,9 @@ impl WatchTracker {
         }
 
         // Forget long-disconnected entries so the map stays tiny.
-        self.known
-            .retain(|_, v| v.connected || now.saturating_duration_since(v.last_seen) < Duration::from_secs(3600));
+        self.known.retain(|_, v| {
+            v.connected || now.saturating_duration_since(v.last_seen) < Duration::from_secs(3600)
+        });
         self.initialized = true;
         peeks
     }
@@ -290,7 +295,7 @@ fn poll_once(app: &AppHandle) -> Vec<DeviceBattery> {
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("quiera-devices".into())
+        .name("topglint-devices".into())
         .spawn(move || {
             platform::lower_thread_priority();
             loop {
@@ -381,7 +386,10 @@ mod tests {
         );
 
         let merged = merge_readings(vec![xinput, buds, kb, mouse, ble_xbox]);
-        let names: Vec<_> = merged.iter().map(|d| (d.name.as_str(), d.percent)).collect();
+        let names: Vec<_> = merged
+            .iter()
+            .map(|d| (d.name.as_str(), d.percent))
+            .collect();
         assert_eq!(
             names,
             vec![
@@ -431,7 +439,11 @@ mod tests {
         assert!(tracker.update(std::slice::from_ref(&mouse), t0).is_empty());
 
         // New audio device connects: audio peek handles connect, not bluetooth peek.
-        assert!(tracker.update(&[mouse.clone(), buds.clone()], t0 + Duration::from_secs(15)).is_empty());
+        assert!(
+            tracker
+                .update(&[mouse.clone(), buds.clone()], t0 + Duration::from_secs(15))
+                .is_empty()
+        );
 
         // New keyboard connects: announced once.
         let kb = dev(
@@ -441,7 +453,10 @@ mod tests {
             DeviceTransport::Bluetooth,
             Some(80),
         );
-        let peeks = tracker.update(&[mouse.clone(), buds.clone(), kb.clone()], t0 + Duration::from_secs(30));
+        let peeks = tracker.update(
+            &[mouse.clone(), buds.clone(), kb.clone()],
+            t0 + Duration::from_secs(30),
+        );
         assert_eq!(peeks.len(), 1);
         assert!(matches!(
             &peeks[0],
@@ -451,7 +466,10 @@ mod tests {
         // Earbuds drop to 10%: announced once as low battery.
         let mut low_buds = buds.clone();
         low_buds.percent = Some(10);
-        let peeks = tracker.update(&[mouse.clone(), low_buds.clone(), kb.clone()], t0 + Duration::from_secs(45));
+        let peeks = tracker.update(
+            &[mouse.clone(), low_buds.clone(), kb.clone()],
+            t0 + Duration::from_secs(45),
+        );
         assert_eq!(peeks.len(), 1);
         assert!(matches!(
             &peeks[0],
@@ -459,6 +477,10 @@ mod tests {
         ));
 
         // Still 10% next cycle: not spammed.
-        assert!(tracker.update(&[mouse, low_buds, kb], t0 + Duration::from_secs(60)).is_empty());
+        assert!(
+            tracker
+                .update(&[mouse, low_buds, kb], t0 + Duration::from_secs(60))
+                .is_empty()
+        );
     }
 }

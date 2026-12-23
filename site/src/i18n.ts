@@ -1,5 +1,5 @@
 /**
- * The page's two languages: French at quiera.eu, English at quiera.eu/en/.
+ * The page's two languages: French at Topglint, English at Topglint/en/.
  * Texts are written side by side where they are used, French first:
  * `tr("Télécharger", "Download")`.
  */

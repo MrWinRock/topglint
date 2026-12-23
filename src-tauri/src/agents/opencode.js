@@ -1,7 +1,7 @@
-// Quiera-managed OpenCode plugin
+// Topglint-managed OpenCode plugin
 import { spawn } from "node:child_process";
 
-const executable = __QUIERA_EXE__;
+const executable = __TOPGLINT_EXE__;
 
 function bridge(directory) {
   const sessions = new Set();
@@ -67,7 +67,7 @@ function bridge(directory) {
           Promise.resolve(reply(behavior === "allow" ? "once" : "reject")).catch(() => {});
         }
       } catch {
-        // The native prompt remains available when Quiera is closed or the user switches to OpenCode.
+        // The native prompt remains available when Topglint is closed or the user switches to OpenCode.
       }
     });
   }
@@ -159,4 +159,4 @@ async function setup(context) {
   return () => { controller.abort(); app.dispose(); };
 }
 
-export default { id: "quiera-island", server, setup };
+export default { id: "topglint-island", server, setup };

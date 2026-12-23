@@ -19,7 +19,7 @@ use crate::peeks::{self, SystemPeek};
 use crate::{platform, protocol};
 
 pub const CHANGED_EVENT: &str = "notifications://changed";
-pub const ICON_SCHEME: &str = "quiera-notif";
+pub const ICON_SCHEME: &str = "topglint-notif";
 const MAX_ITEMS: usize = 50;
 
 /// A notification as the platform reads it.
@@ -138,7 +138,10 @@ fn on_event(app: &AppHandle, event: NotificationEvent) {
     match event {
         NotificationEvent::Added(_) if !crate::settings::get().notifications.enabled => {}
         NotificationEvent::Added(raw) => {
-            let quiet = is_quiet_app(&crate::settings::get().notifications.quiet_apps, &raw.app_id);
+            let quiet = is_quiet_app(
+                &crate::settings::get().notifications.quiet_apps,
+                &raw.app_id,
+            );
             let item = store().add(raw);
             changed(app);
             // Do not disturb: kept in the tab, not announced.

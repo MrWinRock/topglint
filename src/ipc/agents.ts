@@ -141,7 +141,7 @@ export const openAgentStep = (session: string, index: number) => invoke<void>("a
 export const focusAgent = (id: string) => invoke<boolean>("agents_focus", { id });
 export const reviewNextAgent = () => invoke<boolean>("agents_review_next");
 
-/** Claude Code has started and Quiera does not listen to it yet. */
+/** Claude Code has started and Topglint does not listen to it yet. */
 export function onAgentsOffer(callback: () => void): Promise<UnlistenFn> {
   return listen<string>("agents://offer", () => callback());
 }

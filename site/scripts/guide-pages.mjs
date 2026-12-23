@@ -43,7 +43,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
       guides: "Guides",
       download: "Télécharger",
       updated: (date) => `Mis à jour le ${new Date(date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`,
-      ctaTitle: "Quiera, la Dynamic Island de Windows",
+      ctaTitle: "Topglint, la Dynamic Island de Windows",
       ctaText: "Ta musique, tes fichiers, ton agenda et tes agents IA en haut de l'écran. Gratuit et open source.",
       ctaButton: "Télécharger pour Windows",
       related: "À lire aussi",
@@ -63,7 +63,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
       guides: "Guides",
       download: "Download",
       updated: (date) => `Updated ${new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`,
-      ctaTitle: "Quiera, the Dynamic Island for Windows",
+      ctaTitle: "Topglint, the Dynamic Island for Windows",
       ctaText: "Your music, your files, your calendar and your AI agents at the top of the screen. Free and open source.",
       ctaButton: "Download for Windows",
       related: "Read next",
@@ -80,7 +80,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
     },
   };
 
-  const LOGO = `<svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><g fill="#7136ff"><circle cx="32.2" cy="26.9" r="16.6"/><circle cx="17.7" cy="36.5" r="13.7"/><circle cx="46.3" cy="36.5" r="13.7"/><ellipse cx="32" cy="42" rx="17" ry="13.3"/></g><g fill="#fff"><rect x="21.9" y="26.8" width="7.8" height="14" rx="3.9" transform="rotate(-9 25.8 33.8)"/><rect x="34.6" y="23.7" width="7.8" height="14" rx="3.9" transform="rotate(-9 38.5 30.7)"/></g></svg>`;
+  const LOGO = `<img src="/favicon.svg" width="26" height="26" alt="">`;
   const SEARCH = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>`;
 
   /** A guides page: its head, the site's top bar, the content, the footer. */
@@ -93,7 +93,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${esc(title)} · Quiera</title>
+    <title>${esc(title)} · Topglint</title>
     <meta name="description" content="${esc(description)}" />
     <link rel="canonical" href="${url}" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -103,7 +103,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
     <meta property="og:type" content="${article ? "article" : "website"}" />
     <meta property="og:locale" content="${lang === "fr" ? "fr_FR" : "en_GB"}" />${article ? `
     <meta property="article:modified_time" content="${article}" />` : ""}
-    <meta property="og:site_name" content="Quiera" />
+    <meta property="og:site_name" content="Topglint" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
     <meta property="og:url" content="${url}" />
@@ -116,7 +116,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="${w.home}">${LOGO}<span>quiera</span></a>
+      <a class="brand" href="${w.home}">${LOGO}<span>Topglint</span></a>
       <nav>
         <a href="/${guidePath(lang, "")}">${w.guides}</a>
         <a href="/${paths[other]}" hreflang="${other}" lang="${other}">${w.other}</a>
@@ -134,7 +134,7 @@ ${body}
         <a href="${w.privacy[0]}">${w.privacy[1]}</a>
         <a href="${REPO}">GitHub</a>
       </nav>
-      <span>© 2026 Quiera · <a href="${w.home}">quiera.eu</a></span>
+      <span>© 2026 Topglint · <a href="${w.home}">Topglint</a></span>
     </footer>
   </body>
 </html>
@@ -187,7 +187,7 @@ ${body}
     const categoryLink = `/${guidePath(lang, "")}#${c.id}`;
     return `      <div class="guide">
         <article>
-          <div class="crumbs"><a href="${w.home}">Quiera</a><span>›</span><a href="/${guidePath(lang, "")}">${w.guides}</a><span>›</span><a href="${categoryLink}">${esc(c[lang].name)}</a></div>
+          <div class="crumbs"><a href="${w.home}">Topglint</a><span>›</span><a href="/${guidePath(lang, "")}">${w.guides}</a><span>›</span><a href="${categoryLink}">${esc(c[lang].name)}</a></div>
           <a class="chip" href="${categoryLink}">${icon(c.id, 15)}${esc(c[lang].name)}</a>
           <h1>${esc(g.title)}</h1>
           <p class="lead">${inline(g.intro)}</p>
@@ -258,7 +258,7 @@ ${guides.map((x) => card(lang, x)).join("\n")}
       )
       .join("\n");
     return `      <section class="hero">
-        <div class="crumbs"><a href="${w.home}">Quiera</a><span>›</span>${w.guides}</div>
+        <div class="crumbs"><a href="${w.home}">Topglint</a><span>›</span>${w.guides}</div>
         <h1>${esc(index.title)}</h1>
         <p class="lead">${esc(index.intro)} <span class="count">${w.count(GUIDES.length)}</span></p>
         <label class="search">${SEARCH}<input id="q" type="search" placeholder="${esc(w.search)}" aria-label="${esc(w.search)}" autocomplete="off" /></label>
@@ -294,15 +294,15 @@ ${cta(lang)}
         datePublished: guide.updated,
         dateModified: guide.updated,
         image: `${site}og-image${lang === "en" && englishImage ? "-en" : ""}.png`,
-        author: { "@type": "Organization", name: "Quiera", url: site },
+        author: { "@type": "Organization", name: "Topglint", url: site },
         mainEntityOfPage: url,
-        publisher: { "@type": "Organization", name: "Quiera", url: site },
+        publisher: { "@type": "Organization", name: "Topglint", url: site },
       };
       const crumbs = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Quiera", item: `${site}${lang === "fr" ? "" : "en/"}` },
+          { "@type": "ListItem", position: 1, name: "Topglint", item: `${site}${lang === "fr" ? "" : "en/"}` },
           { "@type": "ListItem", position: 2, name: w.guides, item: `${site}${guidePath(lang, "")}` },
           { "@type": "ListItem", position: 3, name: g.title, item: url },
         ],

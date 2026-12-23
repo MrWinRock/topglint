@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-const USER_AGENT: &str = "Quiera/0.1 (+https://github.com/quierapro/quiera-island)";
+const USER_AGENT: &str = "Topglint/0.4.0 (+https://github.com/MrWinRock/topglint)";
 const SEARCH_URL: &str = "https://music.163.com/api/search/get";
 const LYRIC_URL: &str = "https://music.163.com/api/song/lyric/v1";
 

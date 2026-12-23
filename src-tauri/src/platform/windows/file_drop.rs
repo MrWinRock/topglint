@@ -17,7 +17,7 @@ use webview2_com::{WebMessageReceivedEventHandler, take_pwstr};
 use windows::core::{BOOL, Interface, PWSTR};
 
 /// The message the page posts along with the dropped files.
-const DROP_MESSAGE: &str = "quiera://drop";
+const DROP_MESSAGE: &str = "topglint://drop";
 
 pub fn watch_file_drops(window: &WebviewWindow, handler: impl Fn(Vec<PathBuf>) + Send + 'static) {
     let result = window.with_webview(move |webview| {

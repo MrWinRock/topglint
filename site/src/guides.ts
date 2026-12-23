@@ -1,5 +1,5 @@
 /**
- * The guides: pages on what Quiera touches (AI coding agents and their
+ * The guides: pages on what Topglint touches (AI coding agents and their
  * limits here, everything else in ./guides-more.ts). Each guide exists in
  * French and in English; scripts/prerender.mjs turns them into static pages
  * at /guides/<slug>/ and /en/guides/<slug>/.
@@ -43,8 +43,8 @@ export interface Guide {
 
 import { MORE_GUIDES } from "./guides-more";
 
-const DOWNLOAD = "https://github.com/quierapro/quiera-island/releases/latest/download/Quiera-Setup-x64.exe";
-const DOCS = "https://github.com/quierapro/quiera-island/blob/main/docs/agents.md";
+const DOWNLOAD = "https://github.com/MrWinRock/topglint/releases/latest/download/Topglint-Setup-x64.exe";
+const DOCS = "https://github.com/MrWinRock/topglint/blob/main/docs/agents.md";
 
 const AGENT_GUIDES: Guide[] = [
   {
@@ -81,7 +81,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Sur Windows",
           list: [
-            "**Quiera** (gratuit, open source) : Dynamic Island complète (musique, lanceur, agenda…) avec un onglet Agents : autoriser/refuser avec le code de la modification, réponses aux questions, plans, retour au terminal, quota Claude et Codex, son, et réponses depuis le téléphone sur le Wi-Fi.",
+            "**Topglint** (gratuit, open source) : Dynamic Island complète (musique, lanceur, agenda…) avec un onglet Agents : autoriser/refuser avec le code de la modification, réponses aux questions, plans, retour au terminal, quota Claude et Codex, son, et réponses depuis le téléphone sur le Wi-Fi.",
             "**TwoCode** (9,99 € une fois) : autoriser ou refuser dans l'île, son et notification Windows, quota 5 h.",
             "**Status Island** (open source) : quotas, vitesse de consommation et contexte, en lecture seule.",
             "**IsleBar** (open source) : remplace la recherche de la barre des tâches et lance des agents ; les réponses se font dans le terminal.",
@@ -90,7 +90,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Lequel choisir ?",
           p: [
-            "Sur Mac, Vibe Island et Coucou sont les plus complets. Sur Windows, si tu veux répondre à Claude Code sans quitter ce que tu fais (autoriser, voir le code, répondre à une question), [Quiera](https://quiera.eu) est le seul à tout réunir gratuitement. Pour seulement surveiller tes quotas, Status Island fait très bien le travail.",
+            "Sur Mac, Vibe Island et Coucou sont les plus complets. Sur Windows, si tu veux répondre à Claude Code sans quitter ce que tu fais (autoriser, voir le code, répondre à une question), [Topglint](/) est le seul à tout réunir gratuitement. Pour seulement surveiller tes quotas, Status Island fait très bien le travail.",
           ],
         },
       ],
@@ -123,7 +123,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "On Windows",
           list: [
-            "**Quiera** (free, open source): a full Dynamic Island (music, launcher, calendar…) with an Agents tab: allow/deny with the change's code, question answers, plans, back to the terminal, Claude and Codex usage, sound, and answers from your phone over Wi-Fi.",
+            "**Topglint** (free, open source): a full Dynamic Island (music, launcher, calendar…) with an Agents tab: allow/deny with the change's code, question answers, plans, back to the terminal, Claude and Codex usage, sound, and answers from your phone over Wi-Fi.",
             "**TwoCode** (€9.99 once): allow or deny in the island, sound and Windows notification, 5-hour usage.",
             "**Status Island** (open source): usage, burn rate and context, read-only.",
             "**IsleBar** (open source): replaces the taskbar search box and launches agents; answers happen in the terminal.",
@@ -132,7 +132,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Which one to pick?",
           p: [
-            "On Mac, Vibe Island and Coucou are the most complete. On Windows, if you want to answer Claude Code without leaving what you're doing (allow, see the code, answer a question), [Quiera](https://quiera.eu/en/) is the only one that does it all for free. To only watch your limits, Status Island does the job well.",
+            "On Mac, Vibe Island and Coucou are the most complete. On Windows, if you want to answer Claude Code without leaving what you're doing (allow, see the code, answer a question), [Topglint](/en/) is the only one that does it all for free. To only watch your limits, Status Island does the job well.",
           ],
         },
       ],
@@ -171,9 +171,9 @@ const AGENT_GUIDES: Guide[] = [
 }`,
         },
         {
-          h2: "Sans configuration, avec Quiera",
+          h2: "Sans configuration, avec Topglint",
           p: [
-            "[Quiera](https://quiera.eu) branche ces hooks pour toi (Réglages › Agents IA, ou en un clic quand l'île détecte Claude Code). Tu as alors une pilule qui montre ce que fait Claude, un aperçu et un son Windows quand il a fini ou t'attend, et chaque demande d'autorisation ou question directement sur l'île, avec ses boutons. Rien ne quitte ton PC.",
+            "[Topglint](/) branche ces hooks pour toi (Réglages › Agents IA, ou en un clic quand l'île détecte Claude Code). Tu as alors une pilule qui montre ce que fait Claude, un aperçu et un son Windows quand il a fini ou t'attend, et chaque demande d'autorisation ou question directement sur l'île, avec ses boutons. Rien ne quitte ton PC.",
           ],
         },
       ],
@@ -205,9 +205,9 @@ const AGENT_GUIDES: Guide[] = [
 }`,
         },
         {
-          h2: "Zero setup, with Quiera",
+          h2: "Zero setup, with Topglint",
           p: [
-            "[Quiera](https://quiera.eu/en/) wires these hooks for you (Settings › AI agents, or in one click when the island detects Claude Code). You get a pill showing what Claude does, a peek and a Windows sound when it's done or needs you, and every permission request or question right on the island, with its buttons. Nothing leaves your PC.",
+            "[Topglint](/en/) wires these hooks for you (Settings › AI agents, or in one click when the island detects Claude Code). You get a pill showing what Claude does, a peek and a Windows sound when it's done or needs you, and every permission request or question right on the island, with its buttons. Nothing leaves your PC.",
           ],
         },
       ],
@@ -221,7 +221,7 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "notifications-codex",
       title: "Notifications Codex : être prévenu quand Codex a fini ou attend",
-      description: "Les deux façons d'être prévenu par OpenAI Codex sous Windows : l'option notify de config.toml et les hooks de Codex, et comment Quiera les affiche.",
+      description: "Les deux façons d'être prévenu par OpenAI Codex sous Windows : l'option notify de config.toml et les hooks de Codex, et comment Topglint les affiche.",
       intro: "Codex CLI peut lui aussi prévenir quand il termine ou attend une autorisation. Deux mécanismes existent.",
       blocks: [
         {
@@ -241,16 +241,16 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: [
-            "Dans [Quiera](https://quiera.eu), Réglages › Agents IA › Codex installe ces hooks pour toi. Ouvre ensuite Codex une fois et accepte-les : l'île montre alors ce que fait Codex, prévient quand il a fini, et te laisse autoriser ou refuser ses commandes. Le quota de ton offre Codex s'affiche aussi, lu dans ses fichiers de session.",
+            "Dans [Topglint](/), Réglages › Agents IA › Codex installe ces hooks pour toi. Ouvre ensuite Codex une fois et accepte-les : l'île montre alors ce que fait Codex, prévient quand il a fini, et te laisse autoriser ou refuser ses commandes. Le quota de ton offre Codex s'affiche aussi, lu dans ses fichiers de session.",
           ],
         },
       ],
     },
     en: {
       title: "Codex notifications: know when Codex is done or waiting",
-      description: "The two ways OpenAI Codex can alert you on Windows: config.toml's notify option and Codex's hooks, and how Quiera shows them.",
+      description: "The two ways OpenAI Codex can alert you on Windows: config.toml's notify option and Codex's hooks, and how Topglint shows them.",
       intro: "Codex CLI can also tell you when it finishes or waits for a permission. Two mechanisms exist.",
       blocks: [
         {
@@ -267,9 +267,9 @@ const AGENT_GUIDES: Guide[] = [
           list: ["On Windows, Codex runs them **through PowerShell**.", "Codex asks you to **trust** new hooks once: `/hooks` in Codex, then “Trust all”."],
         },
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           p: [
-            "In [Quiera](https://quiera.eu/en/), Settings › AI agents › Codex installs these hooks for you. Then open Codex once and trust them: the island shows what Codex does, tells you when it's done, and lets you allow or deny its commands. Your Codex plan's usage shows too, read from its session files.",
+            "In [Topglint](/en/), Settings › AI agents › Codex installs these hooks for you. Then open Codex once and trust them: the island shows what Codex does, tells you when it's done, and lets you allow or deny its commands. Your Codex plan's usage shows too, read from its session files.",
           ],
         },
       ],
@@ -283,13 +283,13 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "repondre-claude-code-telephone",
       title: "Répondre à Claude Code depuis ton téléphone (iPhone ou Android)",
-      description: "Autoriser ou refuser les demandes de Claude Code depuis un téléphone, sur le Wi-Fi, sans compte ni cloud : ce que fait Quiera, ses limites, et les autres solutions.",
+      description: "Autoriser ou refuser les demandes de Claude Code depuis un téléphone, sur le Wi-Fi, sans compte ni cloud : ce que fait Topglint, ses limites, et les autres solutions.",
       intro: "Tu lances une longue tâche, tu te lèves… et Claude Code attend ton accord depuis vingt minutes. Ton téléphone peut te sauver.",
       blocks: [
         {
-          h2: "Avec Quiera, sur ton Wi-Fi",
+          h2: "Avec Topglint, sur ton Wi-Fi",
           steps: [
-            "Dans Quiera, Réglages › Agents IA › « Répondre depuis le téléphone » › Afficher le QR code.",
+            "Dans Topglint, Réglages › Agents IA › « Répondre depuis le téléphone » › Afficher le QR code.",
             "Scanne-le avec l'appareil photo du téléphone, connecté au même Wi-Fi que le PC.",
             "Garde la page ouverte : les demandes de Claude y apparaissent en direct, avec Autoriser et Refuser.",
           ],
@@ -314,13 +314,13 @@ const AGENT_GUIDES: Guide[] = [
     },
     en: {
       title: "Answer Claude Code from your phone (iPhone or Android)",
-      description: "Allow or deny Claude Code's requests from a phone, over Wi-Fi, with no account or cloud: what Quiera does, its limits, and the other options.",
+      description: "Allow or deny Claude Code's requests from a phone, over Wi-Fi, with no account or cloud: what Topglint does, its limits, and the other options.",
       intro: "You start a long task, you get up… and Claude Code has been waiting for your OK for twenty minutes. Your phone can save you.",
       blocks: [
         {
-          h2: "With Quiera, over your Wi-Fi",
+          h2: "With Topglint, over your Wi-Fi",
           steps: [
-            "In Quiera, Settings › AI agents › “Answer from your phone” › Show the QR code.",
+            "In Topglint, Settings › AI agents › “Answer from your phone” › Show the QR code.",
             "Scan it with the phone's camera, on the same Wi-Fi as the PC.",
             "Keep the page open: Claude's requests show up there live, with Allow and Deny.",
           ],
@@ -352,7 +352,7 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "voir-quota-claude-code",
       title: "Voir son quota Claude Code (limite de 5 h et hebdomadaire)",
-      description: "Trois façons de savoir où tu en es de tes limites Claude Code : la commande /usage, la ligne d'état, et un cercle permanent sur l'écran avec Quiera.",
+      description: "Trois façons de savoir où tu en es de tes limites Claude Code : la commande /usage, la ligne d'état, et un cercle permanent sur l'écran avec Topglint.",
       intro: "Les abonnements Claude (Pro, Max…) limitent l'usage sur une fenêtre de 5 heures et sur la semaine. Le savoir avant d'être bloqué change tout.",
       blocks: [
         {
@@ -366,16 +366,16 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "En permanence, avec Quiera",
+          h2: "En permanence, avec Topglint",
           p: [
-            "[Quiera](https://quiera.eu) lit ces mêmes valeurs et les garde en mémoire entre deux démarrages : un cercle en haut de l'onglet Agents montre la limite la plus pleine, orange à 75 %, rouge à 90 %, avec l'heure de remise à zéro et une estimation (« plein dans ~40 min ») d'après ton rythme. Le cercle passe dans la pilule quand la limite approche.",
+            "[Topglint](/) lit ces mêmes valeurs et les garde en mémoire entre deux démarrages : un cercle en haut de l'onglet Agents montre la limite la plus pleine, orange à 75 %, rouge à 90 %, avec l'heure de remise à zéro et une estimation (« plein dans ~40 min ») d'après ton rythme. Le cercle passe dans la pilule quand la limite approche.",
           ],
         },
       ],
     },
     en: {
       title: "Check your Claude Code usage (5-hour and weekly limits)",
-      description: "Three ways to know where you stand on your Claude Code limits: the /usage command, the status line, and an always-on ring with Quiera.",
+      description: "Three ways to know where you stand on your Claude Code limits: the /usage command, the status line, and an always-on ring with Topglint.",
       intro: "Claude plans (Pro, Max…) limit usage over a 5-hour window and over the week. Knowing before you're blocked changes everything.",
       blocks: [
         {
@@ -389,9 +389,9 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Always on, with Quiera",
+          h2: "Always on, with Topglint",
           p: [
-            "[Quiera](https://quiera.eu/en/) reads these same values and keeps them between restarts: a ring at the top of the Agents tab shows the fullest limit, orange at 75%, red at 90%, with the reset time and an estimate (“full in ~40 min”) from your pace. The ring moves into the pill when a limit gets close.",
+            "[Topglint](/en/) reads these same values and keeps them between restarts: a ring at the top of the Agents tab shows the fullest limit, orange at 75%, red at 90%, with the reset time and an estimate (“full in ~40 min”) from your pace. The ring moves into the pill when a limit gets close.",
           ],
         },
       ],
@@ -405,7 +405,7 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "voir-quota-codex",
       title: "Voir son quota Codex",
-      description: "Où trouver la part utilisée de tes limites OpenAI Codex : la commande /status, les fichiers de session, et le cercle de Quiera sous Windows.",
+      description: "Où trouver la part utilisée de tes limites OpenAI Codex : la commande /status, les fichiers de session, et le cercle de Topglint sous Windows.",
       intro: "Codex compte ton usage sur des fenêtres qui dépendent de ton offre ChatGPT. Voici comment voir où tu en es.",
       blocks: [
         {
@@ -419,16 +419,16 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: [
-            "[Quiera](https://quiera.eu) lit ce dernier relevé toutes les minutes (seulement les chiffres) et l'affiche en cercle dans l'onglet Agents, à côté de celui de Claude, avec la remise à zéro au survol.",
+            "[Topglint](/) lit ce dernier relevé toutes les minutes (seulement les chiffres) et l'affiche en cercle dans l'onglet Agents, à côté de celui de Claude, avec la remise à zéro au survol.",
           ],
         },
       ],
     },
     en: {
       title: "Check your Codex usage",
-      description: "Where to find how much of your OpenAI Codex limits is used: the /status command, the session files, and Quiera's ring on Windows.",
+      description: "Where to find how much of your OpenAI Codex limits is used: the /status command, the session files, and Topglint's ring on Windows.",
       intro: "Codex counts your usage over windows that depend on your ChatGPT plan. Here is how to see where you stand.",
       blocks: [
         {
@@ -442,9 +442,9 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           p: [
-            "[Quiera](https://quiera.eu/en/) reads that latest reading every minute (only the numbers) and shows it as a ring in the Agents tab, next to Claude's, with the reset time on hover.",
+            "[Topglint](/en/) reads that latest reading every minute (only the numbers) and shows it as a ring in the Agents tab, next to Claude's, with the reset time on hover.",
           ],
         },
       ],
@@ -478,7 +478,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Les utiliser ensemble",
           p: [
-            "Beaucoup de développeurs gardent les deux, et basculent quand une limite est atteinte. [Quiera](https://quiera.eu) suit les deux dans le même onglet : sessions, demandes à autoriser, et le quota de chacun côte à côte.",
+            "Beaucoup de développeurs gardent les deux, et basculent quand une limite est atteinte. [Topglint](/) suit les deux dans le même onglet : sessions, demandes à autoriser, et le quota de chacun côte à côte.",
           ],
         },
       ],
@@ -505,7 +505,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Using both",
           p: [
-            "Many developers keep both, and switch when a limit is reached. [Quiera](https://quiera.eu/en/) follows both in the same tab: sessions, requests to allow, and each one's usage side by side.",
+            "Many developers keep both, and switch when a limit is reached. [Topglint](/en/) follows both in the same tab: sessions, requests to allow, and each one's usage side by side.",
           ],
         },
       ],
@@ -542,7 +542,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Garder un œil dessus",
           p: [
-            "Sur abonnement, ce qui compte est la part utilisée des limites. [Quiera](https://quiera.eu) l'affiche en permanence sous Windows, avec une estimation du moment où tu seras bloqué à ton rythme.",
+            "Sur abonnement, ce qui compte est la part utilisée des limites. [Topglint](/) l'affiche en permanence sous Windows, avec une estimation du moment où tu seras bloqué à ton rythme.",
           ],
         },
       ],
@@ -568,7 +568,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Keeping an eye on it",
           p: [
-            "On a plan, what matters is how much of the limits is used. [Quiera](https://quiera.eu/en/) shows it at all times on Windows, with an estimate of when you'll be blocked at your pace.",
+            "On a plan, what matters is how much of the limits is used. [Topglint](/en/) shows it at all times on Windows, with an estimate of when you'll be blocked at your pace.",
           ],
         },
       ],
@@ -603,7 +603,7 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "Suivre son usage",
-          p: ["[Quiera](https://quiera.eu) affiche la part utilisée de ta fenêtre Codex en cercle, sous Windows, lue dans les fichiers de Codex."],
+          p: ["[Topglint](/) affiche la part utilisée de ta fenêtre Codex en cercle, sous Windows, lue dans les fichiers de Codex."],
         },
       ],
     },
@@ -628,7 +628,7 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "Tracking your usage",
-          p: ["[Quiera](https://quiera.eu/en/) shows how much of your Codex window is used as a ring, on Windows, read from Codex's own files."],
+          p: ["[Topglint](/en/) shows how much of your Codex window is used as a ring, on Windows, read from Codex's own files."],
         },
       ],
     },
@@ -661,7 +661,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Voir venir le blocage",
           p: [
-            "[Quiera](https://quiera.eu) calcule ton rythme à partir des relevés successifs et prévient « plein dans ~40 min » avant la remise à zéro. Le cercle passe à l'orange à 75 %, au rouge à 90 %.",
+            "[Topglint](/) calcule ton rythme à partir des relevés successifs et prévient « plein dans ~40 min » avant la remise à zéro. Le cercle passe à l'orange à 75 %, au rouge à 90 %.",
           ],
         },
       ],
@@ -688,7 +688,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "See the block coming",
           p: [
-            "[Quiera](https://quiera.eu/en/) works out your pace from successive readings and warns “full in ~40 min” before the reset. The ring turns orange at 75%, red at 90%.",
+            "[Topglint](/en/) works out your pace from successive readings and warns “full in ~40 min” before the reset. The ring turns orange at 75%, red at 90%.",
           ],
         },
       ],
@@ -717,7 +717,7 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "Les suivre en continu",
-          p: ["[Quiera](https://quiera.eu) lit les fenêtres de Codex dans ses fichiers de session et les affiche en cercle, avec l'heure de remise à zéro et le rythme de consommation."],
+          p: ["[Topglint](/) lit les fenêtres de Codex dans ses fichiers de session et les affiche en cercle, avec l'heure de remise à zéro et le rythme de consommation."],
         },
       ],
     },
@@ -738,7 +738,7 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "Following them all the time",
-          p: ["[Quiera](https://quiera.eu/en/) reads Codex's windows from its session files and shows them as a ring, with the reset time and your pace."],
+          p: ["[Topglint](/en/) reads Codex's windows from its session files and shows them as a ring, with the reset time and your pace."],
         },
       ],
     },
@@ -751,7 +751,7 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "reinitialisation-quota-codex",
       title: "Quand mon quota Codex se remet-il à zéro ?",
-      description: "Savoir quand ta limite OpenAI Codex repart à zéro : /status, le champ resets_at, et l'affichage permanent de Quiera.",
+      description: "Savoir quand ta limite OpenAI Codex repart à zéro : /status, le champ resets_at, et l'affichage permanent de Topglint.",
       intro: "Bloqué par Codex ? L'heure exacte de remise à zéro est connue : il suffit de savoir où la lire.",
       blocks: [
         {
@@ -764,13 +764,13 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "D'un coup d'œil",
-          p: ["Dans [Quiera](https://quiera.eu), survole le cercle de Codex : « repart à zéro dans 3 h ». Une fois la fenêtre passée, le cercle se vide tout seul."],
+          p: ["Dans [Topglint](/), survole le cercle de Codex : « repart à zéro dans 3 h ». Une fois la fenêtre passée, le cercle se vide tout seul."],
         },
       ],
     },
     en: {
       title: "When does my Codex usage reset?",
-      description: "Know when your OpenAI Codex limit resets: /status, the resets_at field, and Quiera's always-on display.",
+      description: "Know when your OpenAI Codex limit resets: /status, the resets_at field, and Topglint's always-on display.",
       intro: "Blocked by Codex? The exact reset time is known: you only need to know where to read it.",
       blocks: [
         {
@@ -783,7 +783,7 @@ const AGENT_GUIDES: Guide[] = [
         },
         {
           h2: "At a glance",
-          p: ["In [Quiera](https://quiera.eu/en/), hover Codex's ring: “resets in 3h”. Once the window has passed, the ring empties by itself."],
+          p: ["In [Topglint](/en/), hover Codex's ring: “resets in 3h”. Once the window has passed, the ring empties by itself."],
         },
       ],
     },
@@ -816,9 +816,9 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: [
-            "L'onglet Agents de [Quiera](https://quiera.eu) liste toutes les sessions, Claude Code et Codex, dans l'ordre où elles ont démarré ; celle qui t'attend passe en orange avec un son. Au survol, ses derniers fichiers et pages s'ouvrent d'un clic ; un clic sur la session ramène son terminal ou VS Code.",
+            "L'onglet Agents de [Topglint](/) liste toutes les sessions, Claude Code et Codex, dans l'ordre où elles ont démarré ; celle qui t'attend passe en orange avec un son. Au survol, ses derniers fichiers et pages s'ouvrent d'un clic ; un clic sur la session ramène son terminal ou VS Code.",
           ],
         },
       ],
@@ -845,9 +845,9 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           p: [
-            "[Quiera](https://quiera.eu/en/)'s Agents tab lists every session, Claude Code and Codex, in the order they started; the one waiting for you turns orange with a sound. On hover, its latest files and pages open in one click; clicking the session brings back its terminal or VS Code.",
+            "[Topglint](/en/)'s Agents tab lists every session, Claude Code and Codex, in the order they started; the one waiting for you turns orange with a sound. On hover, its latest files and pages open in one click; clicking the session brings back its terminal or VS Code.",
           ],
         },
       ],
@@ -861,8 +861,8 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "autoriser-claude-code-sans-terminal",
       title: "Autoriser Claude Code depuis l'île, sans revenir au terminal",
-      description: "Comment fonctionnent les autorisations de Claude Code à distance (hook PermissionRequest), et comment Quiera les affiche sous Windows avec le code de la modification.",
-      intro: "Sur Mac, des apps permettent d'autoriser Claude Code depuis l'encoche. Sous Windows, Quiera le fait depuis sa Dynamic Island.",
+      description: "Comment fonctionnent les autorisations de Claude Code à distance (hook PermissionRequest), et comment Topglint les affiche sous Windows avec le code de la modification.",
+      intro: "Sur Mac, des apps permettent d'autoriser Claude Code depuis l'encoche. Sous Windows, Topglint le fait depuis sa Dynamic Island.",
       blocks: [
         {
           h2: "Le mécanisme",
@@ -871,7 +871,7 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Ce que montre Quiera",
+          h2: "Ce que montre Topglint",
           list: [
             "La **commande exacte**, ou le **code modifié** (lignes retirées en rouge, ajoutées en vert), ou le **plan** à valider.",
             "**Refuser**, **Terminal**, **Toujours** (quand Claude le propose) et **Autoriser**.",
@@ -882,15 +882,15 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "Et si tu préfères le terminal ?",
           p: [
-            "Le bouton Terminal renvoie la question dans le terminal ou VS Code, si tu préfères y répondre ; si personne ne répond pendant 30 minutes, elle y retourne aussi. [Télécharger Quiera](" + DOWNLOAD + ") · [documentation](" + DOCS + ").",
+            "Le bouton Terminal renvoie la question dans le terminal ou VS Code, si tu préfères y répondre ; si personne ne répond pendant 30 minutes, elle y retourne aussi. [Télécharger Topglint](" + DOWNLOAD + ") · [documentation](" + DOCS + ").",
           ],
         },
       ],
     },
     en: {
       title: "Approve Claude Code from the island, without going back to the terminal",
-      description: "How remote approvals work in Claude Code (the PermissionRequest hook), and how Quiera shows them on Windows with the change's code.",
-      intro: "On Mac, apps let you approve Claude Code from the notch. On Windows, Quiera does it from its Dynamic Island.",
+      description: "How remote approvals work in Claude Code (the PermissionRequest hook), and how Topglint shows them on Windows with the change's code.",
+      intro: "On Mac, apps let you approve Claude Code from the notch. On Windows, Topglint does it from its Dynamic Island.",
       blocks: [
         {
           h2: "The mechanism",
@@ -899,7 +899,7 @@ const AGENT_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "What Quiera shows",
+          h2: "What Topglint shows",
           list: [
             "The **exact command**, or the **changed code** (removed lines in red, added in green), or the **plan** to approve.",
             "**Deny**, **Terminal**, **Always** (when Claude offers it) and **Allow**.",
@@ -910,7 +910,7 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "And if you'd rather use the terminal?",
           p: [
-            "The Terminal button sends the question back to the terminal or VS Code, if you'd rather answer there; if nobody answers for 30 minutes, it goes back there too. [Download Quiera](" + DOWNLOAD + ") · [docs](" + DOCS + ").",
+            "The Terminal button sends the question back to the terminal or VS Code, if you'd rather answer there; if nobody answers for 30 minutes, it goes back there too. [Download Topglint](" + DOWNLOAD + ") · [docs](" + DOCS + ").",
           ],
         },
       ],
@@ -925,7 +925,7 @@ const AGENT_GUIDES: Guide[] = [
       slug: "alternative-ccusage",
       title: "Une alternative à ccusage sous Windows",
       description: "ccusage calcule la consommation de Claude Code à partir de ses fichiers locaux. Pour voir en direct ses limites d'abonnement sous Windows, voici l'alternative.",
-      intro: "ccusage est un outil en ligne de commande apprécié pour analyser l'usage de Claude Code. Il ne répond pas à la même question que Quiera.",
+      intro: "ccusage est un outil en ligne de commande apprécié pour analyser l'usage de Claude Code. Il ne répond pas à la même question que Topglint.",
       blocks: [
         {
           h2: "Ce que fait ccusage",
@@ -936,9 +936,9 @@ const AGENT_GUIDES: Guide[] = [
           p: ["Sur abonnement, ce qui te bloque, c'est la part utilisée de la limite de 5 h et de la semaine. Celle-ci vient du serveur d'Anthropic, et ccusage ne l'affiche pas en direct."],
         },
         {
-          h2: "Quiera, pour les limites en direct",
+          h2: "Topglint, pour les limites en direct",
           p: [
-            "[Quiera](https://quiera.eu) affiche les vraies limites de ton abonnement (transmises par Claude Code), en permanence, avec le rythme et l'heure de remise à zéro, et celles de Codex à côté. Les deux outils se complètent : ccusage pour les rapports, Quiera pour le direct.",
+            "[Topglint](/) affiche les vraies limites de ton abonnement (transmises par Claude Code), en permanence, avec le rythme et l'heure de remise à zéro, et celles de Codex à côté. Les deux outils se complètent : ccusage pour les rapports, Topglint pour le direct.",
           ],
         },
       ],
@@ -946,7 +946,7 @@ const AGENT_GUIDES: Guide[] = [
     en: {
       title: "A ccusage alternative on Windows",
       description: "ccusage works out Claude Code's consumption from its local files. To see your plan's limits live on Windows, here's the alternative.",
-      intro: "ccusage is a well-liked command-line tool to analyse Claude Code usage. It doesn't answer the same question as Quiera.",
+      intro: "ccusage is a well-liked command-line tool to analyse Claude Code usage. It doesn't answer the same question as Topglint.",
       blocks: [
         {
           h2: "What ccusage does",
@@ -957,9 +957,9 @@ const AGENT_GUIDES: Guide[] = [
           p: ["On a plan, what blocks you is how much of the 5-hour and weekly limits is used. That comes from Anthropic's server, and ccusage doesn't show it live."],
         },
         {
-          h2: "Quiera, for live limits",
+          h2: "Topglint, for live limits",
           p: [
-            "[Quiera](https://quiera.eu/en/) shows your plan's real limits (passed on by Claude Code), at all times, with the pace and the reset time, and Codex's next to them. The two complement each other: ccusage for reports, Quiera for live.",
+            "[Topglint](/en/) shows your plan's real limits (passed on by Claude Code), at all times, with the pace and the reset time, and Codex's next to them. The two complement each other: ccusage for reports, Topglint for live.",
           ],
         },
       ],
@@ -973,7 +973,7 @@ const AGENT_GUIDES: Guide[] = [
     fr: {
       slug: "alternative-codexbar",
       title: "Une alternative à CodexBar pour Windows",
-      description: "CodexBar affiche les limites de Codex, Claude et d'autres IA dans la barre de menus du Mac. Sous Windows, Quiera les met dans une Dynamic Island.",
+      description: "CodexBar affiche les limites de Codex, Claude et d'autres IA dans la barre de menus du Mac. Sous Windows, Topglint les met dans une Dynamic Island.",
       intro: "CodexBar est une app de barre de menus pour macOS qui affiche les limites de plusieurs IA. Elle n'existe pas sous Windows.",
       blocks: [
         {
@@ -983,18 +983,18 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "L'équivalent sous Windows",
           p: [
-            "[Quiera](https://quiera.eu) affiche les limites de Claude et de Codex en cercles, dans l'onglet Agents de sa Dynamic Island en haut de l'écran : pourcentage, remise à zéro, rythme, alerte à 75 % et 90 %. En plus, il suit les sessions de ces agents et te laisse répondre à leurs demandes.",
+            "[Topglint](/) affiche les limites de Claude et de Codex en cercles, dans l'onglet Agents de sa Dynamic Island en haut de l'écran : pourcentage, remise à zéro, rythme, alerte à 75 % et 90 %. En plus, il suit les sessions de ces agents et te laisse répondre à leurs demandes.",
           ],
         },
         {
           h2: "Ce qui manque encore",
-          p: ["Quiera suit Claude Code et Codex ; les autres fournisseurs couverts par CodexBar (Cursor, Gemini…) ne le sont pas encore."],
+          p: ["Topglint suit Claude Code et Codex ; les autres fournisseurs couverts par CodexBar (Cursor, Gemini…) ne le sont pas encore."],
         },
       ],
     },
     en: {
       title: "A CodexBar alternative for Windows",
-      description: "CodexBar shows the limits of Codex, Claude and other AIs in the Mac's menu bar. On Windows, Quiera puts them in a Dynamic Island.",
+      description: "CodexBar shows the limits of Codex, Claude and other AIs in the Mac's menu bar. On Windows, Topglint puts them in a Dynamic Island.",
       intro: "CodexBar is a macOS menu bar app that shows several AIs' limits. It doesn't exist on Windows.",
       blocks: [
         {
@@ -1004,12 +1004,12 @@ const AGENT_GUIDES: Guide[] = [
         {
           h2: "The Windows equivalent",
           p: [
-            "[Quiera](https://quiera.eu/en/) shows Claude's and Codex's limits as rings, in the Agents tab of its Dynamic Island at the top of the screen: percentage, reset, pace, warning at 75% and 90%. On top of that, it follows those agents' sessions and lets you answer their requests.",
+            "[Topglint](/en/) shows Claude's and Codex's limits as rings, in the Agents tab of its Dynamic Island at the top of the screen: percentage, reset, pace, warning at 75% and 90%. On top of that, it follows those agents' sessions and lets you answer their requests.",
           ],
         },
         {
           h2: "What's still missing",
-          p: ["Quiera follows Claude Code and Codex; the other providers CodexBar covers (Cursor, Gemini…) aren't there yet."],
+          p: ["Topglint follows Claude Code and Codex; the other providers CodexBar covers (Cursor, Gemini…) aren't there yet."],
         },
       ],
     },

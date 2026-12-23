@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Confidentialité · Quiera</title>
-    <meta name="description" content="Ce que Quiera garde sur votre PC, les seules choses qui passent par Internet, et ce que font ses fonctions pour les agents IA." />
-    <link rel="canonical" href="https://quiera.eu/confidentialite/" />
-    <link rel="alternate" hreflang="fr" href="https://quiera.eu/confidentialite/" />
-    <link rel="alternate" hreflang="en" href="https://quiera.eu/en/privacy/" />
+    <title>Confidentialité · Topglint</title>
+    <meta name="description" content="Ce que Topglint garde sur votre PC, les seules choses qui passent par Internet, et ce que font ses fonctions pour les agents IA." />
+    <link rel="canonical" href="/confidentialite/" />
+    <link rel="alternate" hreflang="fr" href="/confidentialite/" />
+    <link rel="alternate" hreflang="en" href="/en/privacy/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/legal.css" />
     <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
     <header class="top">
-      <a class="brand" href="/"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><g fill="#7136ff"><circle cx="32.2" cy="26.9" r="16.6"/><circle cx="17.7" cy="36.5" r="13.7"/><circle cx="46.3" cy="36.5" r="13.7"/><ellipse cx="32" cy="42" rx="17" ry="13.3"/></g><g fill="#fff"><rect x="21.9" y="26.8" width="7.8" height="14" rx="3.9" transform="rotate(-9 25.8 33.8)"/><rect x="34.6" y="23.7" width="7.8" height="14" rx="3.9" transform="rotate(-9 38.5 30.7)"/></g></svg><span>quiera</span></a>
+      <a class="brand" href="/"><img src="/favicon.svg" width="26" height="26" alt=""><span>Topglint</span></a>
       <nav>
         <a href="/guides/">Guides</a>
         <a href="/en/privacy/" hreflang="en" lang="en">English</a>
@@ -24,24 +24,20 @@
       <h1>Confidentialité</h1>
       <p class="updated">Mise à jour : 8 novembre 2026</p>
 
-      <p class="lead">Quiera fonctionne sur votre PC. Pas de compte, pas de publicité, pas de télémétrie : aucune statistique d'utilisation n'est envoyée, et rien ne passe par un serveur de Quiera.</p>
+      <p class="lead">Topglint fonctionne sur votre PC. Pas de compte, pas de publicité, pas de télémétrie : aucune statistique d'utilisation n'est envoyée, et rien ne passe par un serveur de Topglint.</p>
 
       <h2>Ce qui passe par Internet</h2>
       <ul>
         <li>
-          <strong>Les paroles synchronisées.</strong> Pour trouver les paroles du morceau en cours, Quiera envoie son titre, son artiste,
+          <strong>Les paroles synchronisées.</strong> Pour trouver les paroles du morceau en cours, Topglint envoie son titre, son artiste,
           son album et sa durée à <a href="https://lrclib.net">LRCLIB</a>, une base de paroles ouverte. Les paroles mot à mot de NetEase sont
           une option, désactivée par défaut ; activée, la même recherche part aussi vers NetEase. Pour couper : Réglages › Musique ›
           Paroles synchronisées.
         </li>
         <li>
-          <strong>Les mises à jour.</strong> Au démarrage, puis toutes les 6 heures, Quiera lit la liste des versions publiées sur GitHub.
-          Aucune donnée personnelle n'est envoyée ; comme pour toute page web, GitHub voit l'adresse IP de la requête
-          (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">politique de GitHub</a>). Pour
-          couper : Réglages › À propos › Rechercher automatiquement.
-        </li>
+          <strong>Les mises à jour.</strong> Consultez les versions sur GitHub depuis Settings › About › View releases.</li>
         <li>
-          <strong>Votre agenda, si vous l'ajoutez.</strong> Quand vous collez le lien iCal d'un agenda (Google, Outlook, iCloud…), Quiera
+          <strong>Votre agenda, si vous l'ajoutez.</strong> Quand vous collez le lien iCal d'un agenda (Google, Outlook, iCloud…), Topglint
           le télécharge directement à cette adresse, puis tous les quarts d'heure. Le lien reste sur votre PC, dans les réglages, et
           n'est jamais écrit dans le journal ; les événements sont gardés en mémoire. Pour couper : Réglages › Agenda, retirez le lien.
         </li>
@@ -53,14 +49,14 @@
 
       <h2>Ce qui reste sur votre PC</h2>
       <ul>
-        <li>Les notifications et l'historique du presse-papiers : gardés en mémoire seulement, effacés à la fermeture de Quiera.</li>
+        <li>Les notifications et l'historique du presse-papiers : gardés en mémoire seulement, effacés à la fermeture de Topglint.</li>
         <li>Le Shelf : les chemins de vos fichiers (jamais copiés), enregistrés seulement si vous gardez le Shelf entre deux sessions.</li>
         <li>L'index des fichiers du lanceur : les noms des fichiers, en mémoire.</li>
         <li>Le miroir : l'image de la webcam s'affiche dans l'île seulement pendant que l'onglet est ouvert. Elle n'est ni enregistrée ni envoyée.</li>
         <li>Les batteries des appareils Bluetooth : lues auprès de Windows, affichées, jamais envoyées.</li>
-        <li>Les réglages, dans le dossier de Quiera (<code>%APPDATA%\app.quiera</code>).</li>
+        <li>Les réglages, dans le dossier de Topglint (<code>%APPDATA%\io.github.mrwinrock.topglint</code>).</li>
         <li>
-          Le journal (<code>%LOCALAPPDATA%\app.quiera\logs</code>) : des événements techniques, jamais le titre d'un morceau, le contenu
+          Le journal (<code>%LOCALAPPDATA%\io.github.mrwinrock.topglint\logs</code>) : des événements techniques, jamais le titre d'un morceau, le contenu
           d'une notification, de ce que vous copiez ou de ce que font vos agents IA.
         </li>
       </ul>
@@ -69,36 +65,36 @@
       <p>Ces fonctions sont désactivées tant que vous ne les activez pas dans Réglages › Agents IA.</p>
       <ul>
         <li>
-          <strong>Configuration.</strong> Quiera ajoute des « hooks » à <code>~/.claude/settings.json</code> ou
-          <code>~/.codex/hooks.json</code>, après une copie de sauvegarde (<code>.quiera-backup</code>), et une ligne d'état à Claude Code
+          <strong>Configuration.</strong> Topglint ajoute des « hooks » à <code>~/.claude/settings.json</code> ou
+          <code>~/.codex/hooks.json</code>, après une copie de sauvegarde (<code>.topglint-backup</code>), et une ligne d'état à Claude Code
           si vous n'en avez pas. Les désactiver retire ces ajouts sans toucher à vos réglages.
         </li>
         <li>
-          <strong>Ce que l'île reçoit.</strong> À chaque étape, l'agent transmet à Quiera, sur votre PC seulement : le dossier du projet,
+          <strong>Ce que l'île reçoit.</strong> À chaque étape, l'agent transmet à Topglint, sur votre PC seulement : le dossier du projet,
           l'outil utilisé, le fichier, la page ou la commande concernés, et, pour une demande, le code modifié, le plan ou la question.
           Jamais vos messages à l'agent. Ces informations restent en mémoire, s'affichent dans l'île et disparaissent à la fermeture.
         </li>
         <li>
           <strong>Quotas.</strong> Les pourcentages d'utilisation sont lus dans la ligne d'état de Claude Code et dans les fichiers de
-          session de Codex (<code>~/.codex/sessions</code>), dont Quiera ne garde que les chiffres. Les derniers sont enregistrés dans
-          <code>agents-usage.json</code>, dans le dossier de Quiera.
+          session de Codex (<code>~/.codex/sessions</code>), dont Topglint ne garde que les chiffres. Les derniers sont enregistrés dans
+          <code>agents-usage.json</code>, dans le dossier de Topglint.
         </li>
         <li>
           <strong>Le téléphone.</strong> Si vous affichez le QR code, une page est servie par votre PC sur votre réseau local, à une adresse
           secrète valable 8 heures : elle montre les demandes en cours. Rien ne passe par Internet. « Délier le téléphone » la coupe.
         </li>
         <li>
-          Claude Code et Codex échangent eux-mêmes avec Anthropic et OpenAI, selon leurs propres règles ; Quiera n'y ajoute rien.
+          Claude Code et Codex échangent eux-mêmes avec Anthropic et OpenAI, selon leurs propres règles ; Topglint n'y ajoute rien.
         </li>
       </ul>
 
       <h2>Envoyer au téléphone</h2>
       <p>
         Quand vous le demandez, les fichiers passent directement du PC au téléphone par votre réseau local, à un lien qui ne marche que 10
-        minutes. Rien ne passe par Internet ni par un serveur de Quiera.
+        minutes. Rien ne passe par Internet ni par un serveur de Topglint.
       </p>
 
-      <h2>Le site quiera.eu</h2>
+      <h2>Le site Topglint</h2>
       <p>
         Le site est hébergé par Vercel, qui traite les adresses IP des visiteurs pour servir les pages et les protéger. Les visites sont
         comptées par <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a>, sans cookie : seules des
@@ -108,13 +104,13 @@
 
       <h2>Vos droits</h2>
       <p>
-        L'éditeur ne détient aucune donnée personnelle vous concernant. Pour une question, <a href="https://github.com/quierapro/quiera-island/issues">ouvrez une issue sur
+        L'éditeur ne détient aucune donnée personnelle vous concernant. Pour une question, <a href="https://github.com/MrWinRock/topglint/issues">ouvrez une issue sur
         GitHub</a>. Vous pouvez aussi adresser une réclamation à la <a href="https://www.cnil.fr">CNIL</a>.
       </p>
     </main>
     <footer>
       <nav><a href="/mentions-legales/">Mentions légales</a> · <a href="/conditions-utilisation/">Conditions d'utilisation</a> · <a href="/confidentialite/" aria-current="page">Confidentialité</a> · <a href="/code-signing/">Compilation des versions</a></nav>
-      <span>© 2026 Quiera · <a href="https://github.com/quierapro/quiera-island">GitHub</a></span>
+      <span>© 2026 Topglint · <a href="https://github.com/MrWinRock/topglint">GitHub</a></span>
     </footer>
   </body>
 </html>

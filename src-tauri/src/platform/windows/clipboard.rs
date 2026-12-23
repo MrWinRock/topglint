@@ -35,7 +35,7 @@ const SETTLE_TIMER: usize = 1;
 const SETTLE_MS: u32 = 120;
 
 static HANDLER: OnceLock<Mutex<Handler>> = OnceLock::new();
-/// The clipboard's sequence number after Quiera's own write: that change is
+/// The clipboard's sequence number after Topglint's own write: that change is
 /// not a new copy.
 static OWN_WRITE: AtomicU32 = AtomicU32::new(0);
 /// The last sequence number read, so one change is reported once.
@@ -46,7 +46,7 @@ pub fn start_clipboard_watch(handler: impl Fn(ClipContent) + Send + 'static) {
         return;
     }
     let spawned = std::thread::Builder::new()
-        .name("quiera-clipboard".into())
+        .name("topglint-clipboard".into())
         .spawn(|| {
             // SAFETY: the window and its loop live on this thread.
             if let Err(e) = unsafe { run_window() } {
@@ -61,7 +61,7 @@ pub fn start_clipboard_watch(handler: impl Fn(ClipContent) + Send + 'static) {
 unsafe fn run_window() -> windows::core::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let class = w!("QuieraClipboard");
+        let class = w!("TopglintClipboard");
         RegisterClassW(&WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
@@ -71,7 +71,7 @@ unsafe fn run_window() -> windows::core::Result<()> {
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             class,
-            w!("Quiera clipboard"),
+            w!("Topglint clipboard"),
             WS_POPUP,
             0,
             0,

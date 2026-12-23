@@ -3,7 +3,7 @@
 //! - power: `WM_POWERBROADCAST` on a hidden top-level window;
 //! - Caps Lock: its toggle state, read every 150 ms on that window's thread
 //!   (one cheap call; Windows sends no event for it without a keyboard hook,
-//!   which Quiera does not install);
+//!   which Topglint does not install);
 //! - default audio output and volume: Core Audio callbacks, handled on an
 //!   audio thread. A Bluetooth device's battery comes from the device
 //!   properties Windows keeps for it.
@@ -51,11 +51,11 @@ type Handler = Arc<dyn Fn(SystemPeek) + Send + Sync>;
 pub fn start_peek_watch(handler: impl Fn(SystemPeek) + Send + Sync + 'static) {
     let handler: Handler = Arc::new(handler);
     let for_window = handler.clone();
-    spawn("quiera-peeks", move || {
+    spawn("topglint-peeks", move || {
         // SAFETY: window and timer on this thread, which runs their loop.
         unsafe { run_window(for_window) }
     });
-    spawn("quiera-audio-peeks", move || run_audio(handler));
+    spawn("topglint-audio-peeks", move || run_audio(handler));
 }
 
 fn spawn(name: &str, f: impl FnOnce() -> windows::core::Result<()> + Send + 'static) {
@@ -108,7 +108,7 @@ fn caps_on() -> bool {
 unsafe fn run_window(handler: Handler) -> windows::core::Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
-        let class = w!("QuieraPeeks");
+        let class = w!("TopglintPeeks");
         RegisterClassW(&WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: instance.into(),
@@ -119,7 +119,7 @@ unsafe fn run_window(handler: Handler) -> windows::core::Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
-            w!("Quiera peeks"),
+            w!("Topglint peeks"),
             WS_POPUP,
             0,
             0,

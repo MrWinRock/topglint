@@ -1,27 +1,27 @@
 {
-    "version": "0.1.6",
+    "version": "0.4.0",
     "description": "A Dynamic Island for Windows: music with synced lyrics, a launcher, notifications, quick controls and your AI agents.",
-    "homepage": "https://quiera.eu",
+    "homepage": "https://github.com/MrWinRock/topglint",
     "license": "GPL-3.0-or-later",
-    "notes": "Quiera needs the Microsoft Edge WebView2 runtime, included in Windows 11.",
+    "notes": "Topglint needs the Microsoft Edge WebView2 runtime, included in Windows 11.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/quierapro/quiera-island/releases/download/v0.1.6/Quiera-Setup-x64.exe#/dl.7z",
-            "hash": "bf49edf095e492bf16b520a8ba0e1eb9effa0da47655dd34cb2784c7d80cd031"
+            "url": "https://github.com/MrWinRock/topglint/releases/download/v0.4.0/Topglint-Setup-x64.exe#/dl.7z",
+            "hash": "@SHA256@"
         }
     },
     "pre_install": "Remove-Item -LiteralPath (Join-Path $dir '$PLUGINSDIR') -Recurse -Force -ErrorAction SilentlyContinue",
     "shortcuts": [
         [
-            "quiera.exe",
-            "Quiera"
+            "topglint.exe",
+            "Topglint"
         ]
     ],
     "checkver": "github",
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/quierapro/quiera-island/releases/download/v$version/Quiera-Setup-x64.exe#/dl.7z",
+                "url": "https://github.com/MrWinRock/topglint/releases/download/v$version/Topglint-Setup-x64.exe#/dl.7z",
                 "hash": {
                     "url": "$url.sha256"
                 }

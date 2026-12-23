@@ -1,5 +1,5 @@
 name: Idea / Idée
-description: Something Quiera could do. / Une chose que Quiera pourrait faire.
+description: Something Topglint could do. / Une chose que Topglint pourrait faire.
 labels: [idea]
 body:
   - type: textarea

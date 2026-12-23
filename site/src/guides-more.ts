@@ -1,11 +1,11 @@
 /**
- * The guides beyond AI agents: what Quiera does for everyone, and what people
+ * The guides beyond AI agents: what Topglint does for everyone, and what people
  * look for on Windows around it. Same shape as src/guides.ts.
  */
 import type { Guide } from "./guides";
 
-const Q = "[Quiera](https://quiera.eu)";
-const QEN = "[Quiera](https://quiera.eu/en/)";
+const Q = "[Topglint](/)";
+const QEN = "[Topglint](/en/)";
 
 export const MORE_GUIDES: Guide[] = [
   /* ------------------------------------------------------------ Dynamic Island */
@@ -30,9 +30,9 @@ export const MORE_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Installer Quiera",
+          h2: "Installer Topglint",
           steps: [
-            "Télécharge l'installateur sur [quiera.eu](https://quiera.eu).",
+            "Télécharge l'installateur sur [Topglint](/).",
             "Lance-le : si Windows affiche « Windows a protégé votre ordinateur », clique sur « Informations complémentaires », puis « Exécuter quand même » (l'installateur n'est pas encore signé).",
             "L'île apparaît en haut de l'écran. Survole-la pour l'ouvrir ; Alt+Espace ouvre le lanceur.",
           ],
@@ -60,9 +60,9 @@ export const MORE_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Install Quiera",
+          h2: "Install Topglint",
           steps: [
-            "Download the installer from [quiera.eu](https://quiera.eu/en/).",
+            "Download the installer from [Topglint](/en/).",
             "Run it: if Windows says “Windows protected your PC”, click “More info”, then “Run anyway” (the installer isn't signed yet).",
             "The island appears at the top of the screen. Hover it to open it; Alt+Space opens the launcher.",
           ],
@@ -84,7 +84,7 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "meilleures-dynamic-island-windows",
       title: "Les meilleures Dynamic Island pour Windows (comparatif 2026)",
-      description: "DynamicWin, Notchify, Isle, Tomte, WinIsland, Dynamic Edge, Quiera : les applis qui ajoutent une Dynamic Island à Windows, ce que fait chacune, et laquelle choisir.",
+      description: "DynamicWin, Notchify, Isle, Tomte, WinIsland, Dynamic Edge, Topglint : les applis qui ajoutent une Dynamic Island à Windows, ce que fait chacune, et laquelle choisir.",
       intro: "Depuis l'arrivée de la Dynamic Island sur iPhone, une dizaine d'applis l'ont adaptée à Windows. Voici les principales, d'après les pages de leurs auteurs et la presse (relevé en novembre 2026).",
       blocks: [
         {
@@ -99,7 +99,7 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "Les applis",
           list: [
-            "**[Quiera](https://quiera.eu)** (gratuit, open source) : musique avec paroles synchronisées mot à mot, lanceur façon Spotlight, notifications, agenda avec bouton Rejoindre, minuteur, contrôles du son, du Wi-Fi et du Bluetooth, Shelf de fichiers avec envoi au téléphone, presse-papiers, miroir de webcam et agents IA (Claude Code, Codex).",
+            "**[Topglint](/)** (gratuit, open source) : musique avec paroles synchronisées mot à mot, lanceur façon Spotlight, notifications, agenda avec bouton Rejoindre, minuteur, contrôles du son, du Wi-Fi et du Bluetooth, Shelf de fichiers avec envoi au téléphone, presse-papiers, miroir de webcam et agents IA (Claude Code, Codex).",
             "**DynamicWin** (open source) : une île inspirée de l'iPhone avec des widgets et un tiroir de fichiers.",
             "**Notchify** : une encoche façon Mac en haut de l'écran, présentée par Windows Central.",
             "**Isle** : une pilule pour les notifications, la musique et l'état du système, sur le Microsoft Store.",
@@ -111,14 +111,14 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "Laquelle choisir ?",
           p: [
-            "Pour une île qui ne fait que la musique, WinIsland suffit. Pour une île complète, qui remplace plusieurs petits outils (paroles, lanceur, presse-papiers, minuteur, agenda) sans abonnement ni compte, [Quiera](https://quiera.eu) réunit tout gratuitement, avec un code public. Le plus simple reste d'en essayer deux : une île se désinstalle comme n'importe quelle appli.",
+            "Pour une île qui ne fait que la musique, WinIsland suffit. Pour une île complète, qui remplace plusieurs petits outils (paroles, lanceur, presse-papiers, minuteur, agenda) sans abonnement ni compte, [Topglint](/) réunit tout gratuitement, avec un code public. Le plus simple reste d'en essayer deux : une île se désinstalle comme n'importe quelle appli.",
           ],
         },
       ],
     },
     en: {
       title: "The best Dynamic Island apps for Windows (2026 comparison)",
-      description: "DynamicWin, Notchify, Isle, Tomte, WinIsland, Dynamic Edge, Quiera: the apps that add a Dynamic Island to Windows, what each does, and which to pick.",
+      description: "DynamicWin, Notchify, Isle, Tomte, WinIsland, Dynamic Edge, Topglint: the apps that add a Dynamic Island to Windows, what each does, and which to pick.",
       intro: "Since the Dynamic Island came to iPhone, a dozen apps have brought it to Windows. Here are the main ones, from their makers' pages and the press (read in November 2026).",
       blocks: [
         {
@@ -133,7 +133,7 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "The apps",
           list: [
-            "**[Quiera](https://quiera.eu/en/)** (free, open source): music with word-by-word synced lyrics, a Spotlight-style launcher, notifications, calendar with a Join button, timer, sound, Wi-Fi and Bluetooth controls, a file Shelf with send-to-phone, clipboard, webcam mirror and AI agents (Claude Code, Codex).",
+            "**[Topglint](/en/)** (free, open source): music with word-by-word synced lyrics, a Spotlight-style launcher, notifications, calendar with a Join button, timer, sound, Wi-Fi and Bluetooth controls, a file Shelf with send-to-phone, clipboard, webcam mirror and AI agents (Claude Code, Codex).",
             "**DynamicWin** (open source): an iPhone-inspired island with widgets and a file tray.",
             "**Notchify**: a Mac-style notch at the top of the screen, covered by Windows Central.",
             "**Isle**: a pill for notifications, music and system status, on the Microsoft Store.",
@@ -145,7 +145,7 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "Which one to pick?",
           p: [
-            "For an island that only does music, WinIsland is enough. For a full island that replaces several small tools (lyrics, launcher, clipboard, timer, calendar) with no subscription or account, [Quiera](https://quiera.eu/en/) has it all for free, with public code. The easiest is to try two: an island uninstalls like any app.",
+            "For an island that only does music, WinIsland is enough. For a full island that replaces several small tools (lyrics, launcher, clipboard, timer, calendar) with no subscription or account, [Topglint](/en/) has it all for free, with public code. The easiest is to try two: an island uninstalls like any app.",
           ],
         },
       ],
@@ -159,7 +159,7 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "dynamic-island-gratuite-windows-11",
       title: "Une Dynamic Island gratuite pour Windows 11",
-      description: "Les Dynamic Islands gratuites pour Windows 11 : ce qu'elles font, ce qui distingue Quiera (gratuite et open source), et comment choisir.",
+      description: "Les Dynamic Islands gratuites pour Windows 11 : ce qu'elles font, ce qui distingue Topglint (gratuite et open source), et comment choisir.",
       intro: "Beaucoup d'îles pour Windows sont payantes ou limitées. Voici ce qu'on peut avoir gratuitement.",
       blocks: [
         {
@@ -172,7 +172,7 @@ export const MORE_GUIDES: Guide[] = [
           ],
         },
         {
-          h2: "Quiera",
+          h2: "Topglint",
           p: [
             Q + " est gratuite et libre (licence GPL-3.0) : musique et paroles synchronisées, lanceur, notifications, contrôles du son et du Wi-Fi, Shelf de fichiers, presse-papiers, agenda avec bouton Rejoindre, minuteur, miroir de webcam, et un onglet pour les agents IA (Claude Code, Codex). Pas de compte, pas de publicité, pas de statistiques.",
           ],
@@ -187,7 +187,7 @@ export const MORE_GUIDES: Guide[] = [
     },
     en: {
       title: "A free Dynamic Island for Windows 11",
-      description: "Free Dynamic Islands for Windows 11: what they do, what sets Quiera apart (free and open source), and how to choose.",
+      description: "Free Dynamic Islands for Windows 11: what they do, what sets Topglint apart (free and open source), and how to choose.",
       intro: "Many islands for Windows are paid or limited. Here's what you can get for free.",
       blocks: [
         {
@@ -195,7 +195,7 @@ export const MORE_GUIDES: Guide[] = [
           list: ["**Truly free**, no features locked behind a subscription.", "**Open source**: the code is public, you can check what it does.", "**Light** and **out of the way in games**.", "**No account, no telemetry**."],
         },
         {
-          h2: "Quiera",
+          h2: "Topglint",
           p: [
             QEN + " is free and open source (GPL-3.0): music and synced lyrics, launcher, notifications, sound and Wi-Fi controls, a file Shelf, clipboard, calendar with a Join button, timer, webcam mirror, and a tab for AI agents (Claude Code, Codex). No account, no ads, no statistics.",
           ],
@@ -256,8 +256,8 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "cacher-dynamic-island-jeux",
       title: "Cacher la Dynamic Island pendant un jeu (et la rappeler)",
-      description: "Comment Quiera se cache en plein écran, et comment l'afficher ou la masquer à tout moment avec un raccourci, même en jeu.",
-      intro: "Une île ne doit jamais gêner un jeu ou un film. Voici comment Quiera s'efface, et comment la rappeler.",
+      description: "Comment Topglint se cache en plein écran, et comment l'afficher ou la masquer à tout moment avec un raccourci, même en jeu.",
+      intro: "Une île ne doit jamais gêner un jeu ou un film. Voici comment Topglint s'efface, et comment la rappeler.",
       blocks: [
         {
           h2: "En plein écran, elle se cache seule",
@@ -277,8 +277,8 @@ export const MORE_GUIDES: Guide[] = [
     },
     en: {
       title: "Hide the Dynamic Island during a game (and bring it back)",
-      description: "How Quiera hides in fullscreen, and how to show or hide it at any time with a shortcut, even in a game.",
-      intro: "An island should never get in the way of a game or a film. Here's how Quiera steps aside, and how to call it back.",
+      description: "How Topglint hides in fullscreen, and how to show or hide it at any time with a shortcut, even in a game.",
+      intro: "An island should never get in the way of a game or a film. Here's how Topglint steps aside, and how to call it back.",
       blocks: [
         {
           h2: "In fullscreen, it hides by itself",
@@ -303,7 +303,7 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "personnaliser-onglets-dynamic-island",
       title: "Personnaliser les onglets de la Dynamic Island",
-      description: "Choisir l'ordre des onglets de Quiera, masquer ceux dont tu ne te sers pas, et ouvrir les réglages depuis l'île.",
+      description: "Choisir l'ordre des onglets de Topglint, masquer ceux dont tu ne te sers pas, et ouvrir les réglages depuis l'île.",
       intro: "L'île ouverte a une rangée d'onglets : musique, minuteur, agenda, agents, contrôles, miroir, notifications, Shelf, presse-papiers. Tu les arranges à ton goût.",
       blocks: [
         {
@@ -322,7 +322,7 @@ export const MORE_GUIDES: Guide[] = [
     },
     en: {
       title: "Customize the Dynamic Island's tabs",
-      description: "Choose the order of Quiera's tabs, hide the ones you don't use, and open the settings from the island.",
+      description: "Choose the order of Topglint's tabs, hide the ones you don't use, and open the settings from the island.",
       intro: "The open island has a row of tabs: music, timer, calendar, agents, controls, mirror, notifications, Shelf, clipboard. Arrange them your way.",
       blocks: [
         {
@@ -355,14 +355,14 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Dans l'appli de bureau, le bouton micro (« Paroles ») en bas à droite affiche les paroles qui défilent, quand Spotify les a pour ce morceau."],
         },
         {
-          h2: "En haut de l'écran, avec Quiera",
+          h2: "En haut de l'écran, avec Topglint",
           p: [
             Q + " affiche le mot chanté directement dans la pilule, par-dessus tout, et les lignes complètes quand tu ouvres le lecteur. Ça marche avec Spotify, mais aussi Deezer, YouTube dans le navigateur ou Apple Music : toute appli qui annonce sa lecture à Windows.",
           ],
         },
         {
           h2: "D'où viennent les paroles",
-          p: ["Quiera les cherche dans LRCLIB, une base ouverte de paroles synchronisées, à partir du titre, de l'artiste, de l'album et de la durée. Si elles arrivent en avance ou en retard, un décalage se règle dans Réglages › Musique."],
+          p: ["Topglint les cherche dans LRCLIB, une base ouverte de paroles synchronisées, à partir du titre, de l'artiste, de l'album et de la durée. Si elles arrivent en avance ou en retard, un décalage se règle dans Réglages › Musique."],
         },
       ],
     },
@@ -376,12 +376,12 @@ export const MORE_GUIDES: Guide[] = [
           p: ["In the desktop app, the microphone button (“Lyrics”) at the bottom right shows scrolling lyrics, when Spotify has them for the track."],
         },
         {
-          h2: "At the top of the screen, with Quiera",
+          h2: "At the top of the screen, with Topglint",
           p: [QEN + " shows the word being sung right in the pill, over everything, and full lines when you open the player. It works with Spotify, but also Deezer, YouTube in the browser or Apple Music: any app that tells Windows what it plays."],
         },
         {
           h2: "Where the lyrics come from",
-          p: ["Quiera looks them up in LRCLIB, an open database of synced lyrics, from the title, artist, album and duration. If they come early or late, an offset is set in Settings › Music."],
+          p: ["Topglint looks them up in LRCLIB, an open database of synced lyrics, from the title, artist, album and duration. If they come early or late, an offset is set in Settings › Music."],
         },
       ],
     },
@@ -394,7 +394,7 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "paroles-mot-a-mot-karaoke-pc",
       title: "Des paroles mot à mot, façon karaoké, sur Windows",
-      description: "Voir chaque mot s'allumer au moment où il est chanté, sur PC : comment fonctionnent les paroles mot à mot et comment les activer dans Quiera.",
+      description: "Voir chaque mot s'allumer au moment où il est chanté, sur PC : comment fonctionnent les paroles mot à mot et comment les activer dans Topglint.",
       intro: "Les paroles « synchronisées » le sont souvent ligne par ligne. Le mot à mot suit la voix, mot après mot.",
       blocks: [
         {
@@ -402,7 +402,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Les fichiers de paroles les plus courants (LRC) donnent l'heure de chaque ligne. Certaines sources donnent aussi l'heure de chaque mot, ce qui permet l'effet karaoké."],
         },
         {
-          h2: "Dans Quiera",
+          h2: "Dans Topglint",
           p: [
             "La pilule de " + Q + " affiche le mot en cours ; le lecteur montre la ligne, mot à mot quand c'est possible. Une source mot à mot (NetEase) peut s'activer dans Réglages › Musique : elle est coupée par défaut car son service n'est pas officiel.",
           ],
@@ -411,7 +411,7 @@ export const MORE_GUIDES: Guide[] = [
     },
     en: {
       title: "Word-by-word, karaoke-style lyrics on Windows",
-      description: "See each word light up as it's sung, on PC: how word-by-word lyrics work and how to turn them on in Quiera.",
+      description: "See each word light up as it's sung, on PC: how word-by-word lyrics work and how to turn them on in Topglint.",
       intro: "“Synced” lyrics are often synced line by line. Word by word follows the voice, one word after another.",
       blocks: [
         {
@@ -419,7 +419,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["The most common lyrics files (LRC) give the time of each line. Some sources also give the time of each word, which makes the karaoke effect possible."],
         },
         {
-          h2: "In Quiera",
+          h2: "In Topglint",
           p: [QEN + "'s pill shows the current word; the player shows the line, word by word when possible. A word-by-word source (NetEase) can be turned on in Settings › Music: it's off by default as its service isn't official."],
         },
       ],
@@ -441,7 +441,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Les touches multimédia et les boutons de volume affichent un petit panneau avec le morceau en cours, quelques secondes seulement."],
         },
         {
-          h2: "En permanence, avec Quiera",
+          h2: "En permanence, avec Topglint",
           p: [
             "Quand la musique joue, la pilule de " + Q + " montre le mot chanté et une onde ; à chaque changement de morceau, un aperçu montre la pochette, le titre et l'artiste. Survole l'île : le lecteur s'ouvre avec la progression, les boutons, l'aléatoire et la répétition.",
           ],
@@ -458,7 +458,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Media keys and volume buttons show a small panel with the current track, for a few seconds only."],
         },
         {
-          h2: "All the time, with Quiera",
+          h2: "All the time, with Topglint",
           p: [
             "While music plays, " + QEN + "'s pill shows the word being sung and a wave; at each new track, a peek shows the artwork, title and artist. Hover the island: the player opens with progress, buttons, shuffle and repeat.",
           ],
@@ -519,7 +519,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Quand plusieurs applis jouent, les touches multimédia de Windows ne contrôlent qu'une source, et pas toujours celle que tu veux.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: [
             "Quand plusieurs sources jouent, des points apparaissent sous le lecteur de " + Q + ". Clique sur un point pour passer à cette source : le lecteur et les boutons la contrôlent alors.",
           ],
@@ -532,7 +532,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "When several apps play, Windows' media keys control only one source, and not always the one you want.",
       blocks: [
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           p: ["When several sources play, dots appear under " + QEN + "'s player. Click a dot to switch to that source: the player and its buttons then control it."],
         },
       ],
@@ -552,7 +552,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Sur Mac, Cmd+Espace ouvre Spotlight. Sur Windows, la recherche du menu Démarrer est plus lente et mêle souvent des résultats web.",
       blocks: [
         {
-          h2: "Le lanceur de Quiera",
+          h2: "Le lanceur de Topglint",
           p: ["Appuie sur **Alt+Espace** : une barre de recherche s'ouvre dans l'île. Tape quelques lettres, puis Entrée."],
           list: [
             "**Applis** : « spo » pour Spotify.",
@@ -576,7 +576,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "On Mac, Cmd+Space opens Spotlight. On Windows, the Start menu search is slower and often mixes in web results.",
       blocks: [
         {
-          h2: "Quiera's launcher",
+          h2: "Topglint's launcher",
           p: ["Press **Alt+Space**: a search bar opens in the island. Type a few letters, then Enter."],
           list: [
             "**Apps**: “spo” for Spotify.",
@@ -603,41 +603,41 @@ export const MORE_GUIDES: Guide[] = [
     fr: {
       slug: "alternative-powertoys-run",
       title: "Une alternative à PowerToys Run",
-      description: "PowerToys Run (et sa Command Palette) ou le lanceur de Quiera : les différences, et quand préférer l'un ou l'autre.",
-      intro: "PowerToys Run, l'outil de Microsoft, ouvre un lanceur avec Alt+Espace ; Microsoft le fait évoluer vers la Command Palette. Quiera propose aussi un lanceur, intégré à son île.",
+      description: "PowerToys Run (et sa Command Palette) ou le lanceur de Topglint : les différences, et quand préférer l'un ou l'autre.",
+      intro: "PowerToys Run, l'outil de Microsoft, ouvre un lanceur avec Alt+Espace ; Microsoft le fait évoluer vers la Command Palette. Topglint propose aussi un lanceur, intégré à son île.",
       blocks: [
         {
           h2: "PowerToys Run et la Command Palette",
           p: ["Très complets, avec de nombreuses extensions (unités, fenêtres ouvertes, commandes système…). Ils font partie de PowerToys, une suite de nombreux outils."],
         },
         {
-          h2: "Le lanceur de Quiera",
+          h2: "Le lanceur de Topglint",
           p: [
             "Plus simple, il vit dans l'île : applis, fichiers de tous les disques, filtres par type, calculs, minuteurs, lancement d'agents IA et recherche web. Pas besoin d'installer une suite entière si tu veux surtout une Dynamic Island et un lanceur. " + Q + " est gratuit.",
           ],
         },
         {
           h2: "Les deux ensemble ?",
-          p: ["Ils utilisent tous deux Alt+Espace par défaut : change le raccourci de l'un des deux (Réglages › Lanceur dans Quiera)."],
+          p: ["Ils utilisent tous deux Alt+Espace par défaut : change le raccourci de l'un des deux (Réglages › Lanceur dans Topglint)."],
         },
       ],
     },
     en: {
       title: "A PowerToys Run alternative",
-      description: "PowerToys Run (and its Command Palette) or Quiera's launcher: the differences, and when to prefer one or the other.",
-      intro: "PowerToys Run, Microsoft's tool, opens a launcher with Alt+Space; Microsoft is moving it toward the Command Palette. Quiera has a launcher too, built into its island.",
+      description: "PowerToys Run (and its Command Palette) or Topglint's launcher: the differences, and when to prefer one or the other.",
+      intro: "PowerToys Run, Microsoft's tool, opens a launcher with Alt+Space; Microsoft is moving it toward the Command Palette. Topglint has a launcher too, built into its island.",
       blocks: [
         {
           h2: "PowerToys Run and the Command Palette",
           p: ["Very complete, with many extensions (units, open windows, system commands…). They're part of PowerToys, a suite of many tools."],
         },
         {
-          h2: "Quiera's launcher",
+          h2: "Topglint's launcher",
           p: ["Simpler, it lives in the island: apps, files from all drives, type filters, calculations, timers, starting AI agents and web search. No need for a whole suite if you mostly want a Dynamic Island and a launcher. " + QEN + " is free."],
         },
         {
           h2: "Both together?",
-          p: ["Both use Alt+Space by default: change one of their shortcuts (Settings › Launcher in Quiera)."],
+          p: ["Both use Alt+Space by default: change one of their shortcuts (Settings › Launcher in Topglint)."],
         },
       ],
     },
@@ -658,7 +658,7 @@ export const MORE_GUIDES: Guide[] = [
           list: ["La recherche du menu Démarrer trouve les fichiers des dossiers indexés (Documents, Bureau…).", "Dans l'Explorateur, la barre de recherche cherche dans le dossier ouvert, plus lentement ailleurs."],
         },
         {
-          h2: "Avec le lanceur de Quiera",
+          h2: "Avec le lanceur de Topglint",
           p: [
             "Alt+Espace puis quelques lettres du nom : " + Q + " cherche dans un index des noms de fichiers de **tous tes disques**, construit au démarrage. Ajoute « images », « vidéos », « musique » ou « documents » pour filtrer. Entrée ouvre le fichier, Ctrl+Entrée ouvre son dossier.",
           ],
@@ -675,7 +675,7 @@ export const MORE_GUIDES: Guide[] = [
           list: ["Start menu search finds files in indexed folders (Documents, Desktop…).", "In File Explorer, the search box searches the open folder, more slowly elsewhere."],
         },
         {
-          h2: "With Quiera's launcher",
+          h2: "With Topglint's launcher",
           p: ["Alt+Space then a few letters of the name: " + QEN + " searches an index of file names from **all your drives**, built at start. Add “images”, “videos”, “music” or “documents” to filter. Enter opens the file, Ctrl+Enter its folder."],
         },
       ],
@@ -693,7 +693,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Ouvrir la Calculatrice pour une seule opération, c'est long. On peut taper le calcul directement.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           steps: ["Alt+Espace.", "Tape l'opération : « (18+6)/4 », « 12*4+2 », « 2^10 ».", "Le résultat s'affiche aussitôt ; Entrée le copie dans le presse-papiers."],
           p: [Q + " affiche le résultat dans le format de ta langue (virgule décimale en français)."],
         },
@@ -705,7 +705,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Opening Calculator for a single operation takes too long. You can type the calculation directly.",
       blocks: [
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           steps: ["Alt+Space.", "Type the operation: “(18+6)/4”, “12*4+2”, “2^10”.", "The result shows at once; Enter copies it to the clipboard."],
           p: [QEN + " shows the result in your language's format."],
         },
@@ -728,7 +728,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Elle a un onglet Minuteur, mais sa fenêtre disparaît derrière les autres."],
         },
         {
-          h2: "Le minuteur de Quiera",
+          h2: "Le minuteur de Topglint",
           list: [
             "Alt+Espace puis « 5 min », « 1h30 », « 90s » : Entrée le lance.",
             "Ou l'onglet Minuteur de l'île, avec des roues pour choisir la durée.",
@@ -744,7 +744,7 @@ export const MORE_GUIDES: Guide[] = [
       blocks: [
         { h2: "Windows' Clock app", p: ["It has a Timer tab, but its window disappears behind the others."] },
         {
-          h2: "Quiera's timer",
+          h2: "Topglint's timer",
           list: ["Alt+Space then “5 min”, “1h30”, “90s”: Enter starts it.", "Or the island's Timer tab, with wheels to pick the time.", "The countdown stays in the pill, over everything; the island rings at the end."],
         },
       ],
@@ -762,7 +762,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "La méthode Pomodoro : 25 minutes de travail concentré, puis une courte pause. Le plus dur est de garder le minuteur en vue.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           steps: ["Alt+Espace, tape « pomodoro », Entrée : 25 minutes démarrent.", "Le temps restant reste dans la pilule en haut de l'écran.", "À la fin, l'île sonne ; relance une session ou prends ta pause."],
         },
         {
@@ -776,7 +776,7 @@ export const MORE_GUIDES: Guide[] = [
       description: "Work in 25-minute sessions on PC with a timer always in sight.",
       intro: "The Pomodoro technique: 25 minutes of focused work, then a short break. The hard part is keeping the timer in view.",
       blocks: [
-        { h2: "With Quiera", steps: ["Alt+Space, type “pomodoro”, Enter: 25 minutes start.", "The time left stays in the pill at the top of the screen.", "At the end, the island rings; start another session or take your break."] },
+        { h2: "With Topglint", steps: ["Alt+Space, type “pomodoro”, Enter: 25 minutes start.", "The time left stays in the pill at the top of the screen.", "At the end, the island rings; start another session or take your break."] },
         { h2: "With Windows", p: ["The Clock app also has “focus sessions”, linked to To Do and Spotify."] },
       ],
     },
@@ -914,7 +914,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Glisser un fichier d'une fenêtre à une autre qui est cachée, c'est pénible. Sur Mac, Dropover et Yoink offrent une étagère temporaire.",
       blocks: [
         {
-          h2: "Le Shelf de Quiera",
+          h2: "Le Shelf de Topglint",
           steps: [
             "Glisse un ou plusieurs fichiers vers le haut de l'écran : l'île s'ouvre sur le Shelf et les garde.",
             "Change de fenêtre tranquillement.",
@@ -930,7 +930,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Dragging a file to a window that's hidden is a pain. On Mac, Dropover and Yoink give you a temporary shelf.",
       blocks: [
         {
-          h2: "Quiera's Shelf",
+          h2: "Topglint's Shelf",
           steps: ["Drag one or more files to the top of the screen: the island opens on the Shelf and keeps them.", "Switch windows calmly.", "Drag the file from the Shelf to where it goes."],
           p: [QEN + " doesn't copy your files: the Shelf keeps their paths. Settings › Clipboard and Shelf can keep it between sessions."],
         },
@@ -951,7 +951,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Les rappels d'agenda arrivent dans un onglet du navigateur… quand il est ouvert. Mieux vaut voir la prochaine réunion d'un coup d'œil.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           steps: [
             "Récupère le lien iCal secret de ton agenda (Google, Outlook ou iCloud).",
             "Colle-le dans Réglages › Agenda de " + Q + ".",
@@ -967,7 +967,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Calendar reminders show up in a browser tab… when it's open. Better to see your next meeting at a glance.",
       blocks: [
         {
-          h2: "With Quiera",
+          h2: "With Topglint",
           steps: ["Get your calendar's secret iCal link (Google, Outlook or iCloud).", "Paste it in " + QEN + "'s Settings › Calendar.", "A few minutes before each meeting (5, 10 or 15, your pick), the island announces it; the Calendar tab lists upcoming events."],
           p: ["The link stays on your PC and is never written in the logs; the calendar is read again every 15 minutes."],
         },
@@ -986,7 +986,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "La réunion commence, et il faut retrouver l'invitation pour cliquer sur le lien. Ça peut être immédiat.",
       blocks: [
         {
-          h2: "Le bouton Rejoindre de Quiera",
+          h2: "Le bouton Rejoindre de Topglint",
           p: [
             "Quand une réunion approche, " + Q + " l'annonce avec un bouton **Rejoindre** : il ouvre directement Teams, Google Meet, Zoom ou Webex, d'après le lien trouvé dans l'événement. Le bouton est aussi dans l'onglet Agenda.",
           ],
@@ -1003,7 +1003,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "The meeting starts, and you have to find the invite to click the link. It can be instant.",
       blocks: [
         {
-          h2: "Quiera's Join button",
+          h2: "Topglint's Join button",
           p: ["When a meeting is near, " + QEN + " announces it with a **Join** button: it opens Teams, Google Meet, Zoom or Webex directly, from the link found in the event. The button is also in the Calendar tab."],
         },
         { h2: "Before you go", p: ["The island's Mirror tab shows your webcam, for a look before you join."] },
@@ -1019,7 +1019,7 @@ export const MORE_GUIDES: Guide[] = [
       slug: "lien-ical-google-agenda",
       title: "Trouver le lien iCal secret de Google Agenda",
       description: "Où trouver « l'adresse secrète au format iCal » d'un agenda Google, pour l'afficher dans une autre appli, et comment la garder privée.",
-      intro: "Pour afficher ton agenda Google dans une autre appli (comme Quiera), il faut son adresse secrète iCal.",
+      intro: "Pour afficher ton agenda Google dans une autre appli (comme Topglint), il faut son adresse secrète iCal.",
       blocks: [
         {
           h2: "Les étapes",
@@ -1038,7 +1038,7 @@ export const MORE_GUIDES: Guide[] = [
     en: {
       title: "Find Google Calendar's secret iCal link",
       description: "Where to find a Google calendar's “secret address in iCal format”, to show it in another app, and how to keep it private.",
-      intro: "To show your Google calendar in another app (like Quiera), you need its secret iCal address.",
+      intro: "To show your Google calendar in another app (like Topglint), you need its secret iCal address.",
       blocks: [
         {
           h2: "The steps",
@@ -1072,7 +1072,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Dans certaines entreprises, la publication est désactivée par l'administrateur."],
         },
         {
-          h2: "Dans Quiera",
+          h2: "Dans Topglint",
           p: ["Colle ce lien dans Réglages › Agenda de " + Q + " : tes réunions Teams apparaissent avec un bouton Rejoindre."],
         },
       ],
@@ -1087,7 +1087,7 @@ export const MORE_GUIDES: Guide[] = [
           steps: ["Settings › Calendar › Shared calendars.", "Under “Publish a calendar”, pick the calendar and “Can view all details”, then Publish.", "Copy the **ICS** link (not the HTML one)."],
           p: ["In some companies, publishing is turned off by the administrator."],
         },
-        { h2: "In Quiera", p: ["Paste this link in " + QEN + "'s Settings › Calendar: your Teams meetings show up with a Join button."] },
+        { h2: "In Topglint", p: ["Paste this link in " + QEN + "'s Settings › Calendar: your Teams meetings show up with a Join button."] },
       ],
     },
   },
@@ -1107,7 +1107,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["L'appli **Caméra** montre ton image ; Paramètres › Bluetooth et appareils › Caméras permet aussi de régler luminosité et contraste."],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: ["L'onglet **Miroir** de " + Q + " affiche ta webcam dans l'île, comme un miroir. L'image n'est ni enregistrée ni envoyée, et la caméra se coupe quand tu changes d'onglet."],
         },
         {
@@ -1122,7 +1122,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Framing, light, hair: better see yourself before joining.",
       blocks: [
         { h2: "With Windows", p: ["The **Camera** app shows your picture; Settings › Bluetooth & devices › Cameras also lets you adjust brightness and contrast."] },
-        { h2: "With Quiera", p: [QEN + "'s **Mirror** tab shows your webcam in the island, like a mirror. The picture is neither recorded nor sent, and the camera turns off when you switch tabs."] },
+        { h2: "With Topglint", p: [QEN + "'s **Mirror** tab shows your webcam in the island, like a mirror. The picture is neither recorded nor sent, and the camera turns off when you switch tabs."] },
         { h2: "If the camera doesn't show", p: ["Check Settings › Privacy & security › Camera › “Let desktop apps access your camera”."] },
       ],
     },
@@ -1145,7 +1145,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Clique sur l'icône du son dans la barre des tâches, puis sur la flèche à côté du volume : la liste des sorties s'affiche. **Win+Ctrl+V** ouvre directement ce panneau."],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: ["L'onglet Contrôles de " + Q + " montre la sortie actuelle ; un clic dessus liste les autres et bascule en un geste, avec le volume général juste à côté."],
         },
       ],
@@ -1156,7 +1156,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "The headphones are plugged in but sound still comes from the speakers. Switching output should take a second.",
       blocks: [
         { h2: "With Windows 11", p: ["Click the sound icon in the taskbar, then the arrow next to the volume: the outputs list shows. **Win+Ctrl+V** opens that panel directly."] },
-        { h2: "With Quiera", p: [QEN + "'s Controls tab shows the current output; a click lists the others and switches in one move, with the main volume right next to it."] },
+        { h2: "With Topglint", p: [QEN + "'s Controls tab shows the current output; a click lists the others and switches in one move, with the main volume right next to it."] },
       ],
     },
   },
@@ -1207,9 +1207,9 @@ export const MORE_GUIDES: Guide[] = [
           p: ["Paramètres › Bluetooth et appareils : le pourcentage s'affiche à côté des appareils qui le transmettent."],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: [
-            "Quand un appareil se connecte, " + Q + " affiche un aperçu avec son nom et sa batterie, et prévient quand elle tombe à 15 % ou moins. Quiera lit le niveau que Windows connaît : un appareil qui ne le transmet pas à Windows n'aura pas de pourcentage.",
+            "Quand un appareil se connecte, " + Q + " affiche un aperçu avec son nom et sa batterie, et prévient quand elle tombe à 15 % ou moins. Topglint lit le niveau que Windows connaît : un appareil qui ne le transmet pas à Windows n'aura pas de pourcentage.",
           ],
         },
       ],
@@ -1221,8 +1221,8 @@ export const MORE_GUIDES: Guide[] = [
       blocks: [
         { h2: "In Windows", p: ["Settings › Bluetooth & devices: the percentage shows next to devices that report it."] },
         {
-          h2: "With Quiera",
-          p: ["When a device connects, " + QEN + " shows a peek with its name and battery, and warns you when it drops to 15% or less. Quiera reads the level Windows knows: a device that doesn't report it to Windows won't have a percentage."],
+          h2: "With Topglint",
+          p: ["When a device connects, " + QEN + " shows a peek with its name and battery, and warns you when it drops to 15% or less. Topglint reads the level Windows knows: a device that doesn't report it to Windows won't have a percentage."],
         },
       ],
     },
@@ -1278,7 +1278,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Beaucoup de claviers n'ont pas de voyant Verr. Maj, et Windows n'affiche rien par défaut.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: ["À chaque appui sur Verr. Maj, " + Q + " affiche un court aperçu « Verr. Maj » activé ou désactivé, en haut de l'écran. Il se coupe dans Réglages › Aperçus, comme ceux du volume, du chargeur et des appareils audio."],
         },
       ],
@@ -1288,7 +1288,7 @@ export const MORE_GUIDES: Guide[] = [
       description: "Know whether Caps Lock is on without looking at the keyboard: an on-screen indicator on PC.",
       intro: "Many keyboards have no Caps Lock light, and Windows shows nothing by default.",
       blocks: [
-        { h2: "With Quiera", p: ["Each time you press Caps Lock, " + QEN + " shows a short “Caps Lock” on or off peek at the top of the screen. It can be turned off in Settings › Peeks, like the volume, charger and audio device ones."] },
+        { h2: "With Topglint", p: ["Each time you press Caps Lock, " + QEN + " shows a short “Caps Lock” on or off peek at the top of the screen. It can be turned off in Settings › Peeks, like the volume, charger and audio device ones."] },
       ],
     },
   },
@@ -1304,9 +1304,9 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Les notifications de Windows surgissent en bas à droite et disparaissent. Elles peuvent passer en haut, plus discrètes.",
       blocks: [
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           steps: [
-            "Active « Notifications dans l'île » dans Réglages › Notifications : Windows demande alors ton accord pour que Quiera les lise.",
+            "Active « Notifications dans l'île » dans Réglages › Notifications : Windows demande alors ton accord pour que Topglint les lise.",
             "Chaque notification passe quelques secondes sur l'île, puis reste dans l'onglet Notifications.",
             "Un clic ouvre l'appli concernée ; la croix la retire.",
           ],
@@ -1320,8 +1320,8 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Windows' notifications pop up at the bottom right and vanish. They can move to the top, more discreetly.",
       blocks: [
         {
-          h2: "With Quiera",
-          steps: ["Turn on “Notifications in the island” in Settings › Notifications: Windows then asks you to let Quiera read them.", "Each notification passes over the island for a few seconds, then stays in the Notifications tab.", "A click opens the app; the cross dismisses it."],
+          h2: "With Topglint",
+          steps: ["Turn on “Notifications in the island” in Settings › Notifications: Windows then asks you to let Topglint read them.", "Each notification passes over the island for a few seconds, then stays in the Notifications tab.", "A click opens the app; the cross dismisses it."],
           p: ["Windows' Do Not Disturb is respected. Replying from the island isn't possible: Windows doesn't allow it for third-party apps."],
         },
       ],
@@ -1343,7 +1343,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["**Win+A** ouvre les paramètres rapides : les boutons Wi-Fi et Bluetooth s'y trouvent. Un clic sur la flèche à côté liste les réseaux ou les appareils."],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: ["L'onglet Contrôles de " + Q + " a deux boutons, Wi-Fi et Bluetooth, à côté du volume et de la sortie audio : un clic les active ou les coupe."],
         },
       ],
@@ -1354,7 +1354,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "Turning Bluetooth off to save battery, restarting a stuck Wi-Fi: it should take one click.",
       blocks: [
         { h2: "With Windows 11", p: ["**Win+A** opens quick settings: the Wi-Fi and Bluetooth buttons are there. The arrow next to them lists networks or devices."] },
-        { h2: "With Quiera", p: [QEN + "'s Controls tab has two buttons, Wi-Fi and Bluetooth, next to the volume and audio output: a click turns them on or off."] },
+        { h2: "With Topglint", p: [QEN + "'s Controls tab has two buttons, Wi-Fi and Bluetooth, next to the volume and audio output: a click turns them on or off."] },
       ],
     },
   },
@@ -1374,7 +1374,7 @@ export const MORE_GUIDES: Guide[] = [
           p: ["L'icône de batterie de la barre des tâches affiche une prise quand le PC est sur secteur ; Paramètres › Système › Alimentation et batterie donne le détail."],
         },
         {
-          h2: "Avec Quiera",
+          h2: "Avec Topglint",
           p: ["À chaque branchement ou débranchement, " + Q + " affiche un court aperçu « En charge » ou « Sur batterie » avec le pourcentage. Il se coupe dans Réglages › Aperçus."],
         },
       ],
@@ -1385,7 +1385,7 @@ export const MORE_GUIDES: Guide[] = [
       intro: "The cable is in… but is the PC charging? A loose plug and the battery drains silently.",
       blocks: [
         { h2: "In Windows", p: ["The taskbar battery icon shows a plug when the PC is on mains power; Settings › System › Power & battery gives the details."] },
-        { h2: "With Quiera", p: ["Each time you plug in or unplug, " + QEN + " shows a short “Charging” or “On battery” peek with the percentage. It can be turned off in Settings › Peeks."] },
+        { h2: "With Topglint", p: ["Each time you plug in or unplug, " + QEN + " shows a short “Charging” or “On battery” peek with the percentage. It can be turned off in Settings › Peeks."] },
       ],
     },
   },
@@ -1415,7 +1415,7 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "L'exécuter quand même",
           steps: ["Clique sur « Informations complémentaires ».", "Vérifie le nom du programme et l'éditeur affichés.", "Clique sur « Exécuter quand même »."],
-          p: ["L'installateur de " + Q + " n'est pas encore signé : ce message est attendu. Il se télécharge depuis quiera.eu ou la page Releases de GitHub, où son code est public."],
+          p: ["L'installateur de " + Q + " n'est pas encore signé : ce message est attendu. Il se télécharge depuis Topglint ou la page Releases de GitHub, où son code est public."],
         },
       ],
     },
@@ -1436,7 +1436,7 @@ export const MORE_GUIDES: Guide[] = [
         {
           h2: "Run it anyway",
           steps: ["Click “More info”.", "Check the program name and publisher shown.", "Click “Run anyway”."],
-          p: [QEN + "'s installer isn't signed yet: this message is expected. Download it from quiera.eu or the GitHub Releases page, where its code is public."],
+          p: [QEN + "'s installer isn't signed yet: this message is expected. Download it from Topglint or the GitHub Releases page, where its code is public."],
         },
       ],
     },
