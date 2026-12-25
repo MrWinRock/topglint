@@ -45,7 +45,6 @@ function isPinnableMetric(tab: PanelTab): tab is Metric {
 
 function pollMetricFor(tab: PanelTab): Metric {
   if (tab === "memory" || tab === "gpu") return tab;
-  // Keep top CPU processes populated when viewing CPU, Drives, Network, or Battery.
   return "cpu";
 }
 
@@ -63,13 +62,7 @@ function useMonitor(metric: Metric, panel: boolean, active: boolean) {
   return useSyncExternalStore(monitor.subscribe, monitor.get);
 }
 
-function bytes(value: number, lang: Lang, rate = false) {
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  const index = Math.min(4, Math.floor(Math.log(Math.max(1, value)) / Math.log(1024)));
-  const amount = (value / 1024 ** index).toLocaleString(localeOf(lang), { maximumFractionDigits: index ? 1 : 0 });
-  return `${amount} ${units[index]}${rate ? "/s" : ""}`;
-}
-
+/** Consistent readable byte units across all performance views (KB / MB / GB / TB). */
 function compactBytes(value: number, lang: Lang, rate = false) {
   const units = ["B", "KB", "MB", "GB", "TB"];
   const index = Math.min(4, Math.floor(Math.log(Math.max(1, value)) / Math.log(1024)));
@@ -103,8 +96,8 @@ function formatDuration(secs: number) {
 
 function reading(s: PerformanceSnapshot | null, metric: Metric, lang: Lang, missing: string) {
   if (!s) return missing;
-  if (metric === "network") return s.received == null ? missing : "↓ " + bytes(s.received, lang, true);
-  if (metric === "memory") return s.memoryUsed == null ? missing : bytes(s.memoryUsed, lang);
+  if (metric === "network") return s.received == null ? missing : "↓ " + compactBytes(s.received, lang, true);
+  if (metric === "memory") return s.memoryUsed == null ? missing : compactBytes(s.memoryUsed, lang);
   const value = s[metric];
   return value == null ? missing : Math.round(value).toLocaleString(localeOf(lang), { style: "unit", unit: "percent" });
 }
@@ -158,7 +151,6 @@ export function chartPath(history: Sample[], key: Series, end: number, max: numb
     const x = 400 * (1 - (end - at) / HISTORY_MS);
     const y = 39 - 38 * Math.min(1, Math.max(0, value / max));
     path.push(`${session === previous ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`);
-    // A short stroke also makes an isolated first observation visible.
     if (session !== previous) path.push("h-0.1");
     previous = session;
   }
@@ -231,9 +223,9 @@ function seriesMax(history: Sample[], tab: PanelTab): number {
 function MiniSparkline({ history, tab }: { history: Sample[]; tab: PanelTab }) {
   const end = Math.max(Date.now(), history.at(-1)?.at ?? 0);
   const max = seriesMax(history, tab);
-  const { line, area } = buildChartGeometry(history, tab, end, max, 100, 16, 1.5);
+  const { line, area } = buildChartGeometry(history, tab, end, max, 100, 14, 1.5);
   return (
-    <svg className="perf-spark" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="perf-spark" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
       {area && <path className="perf-spark-area" d={area} />}
       {line && <path className="perf-spark-line" d={line} />}
     </svg>
@@ -247,18 +239,16 @@ interface RingSegment {
 
 function GaugeRing({
   size,
-  stroke = 4.5,
+  stroke = 4,
   segments,
   center,
   caption,
-  sub,
 }: {
   size: number;
   stroke?: number;
   segments: RingSegment[];
   center: string;
   caption?: string;
-  sub?: string;
 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -268,13 +258,7 @@ function GaugeRing({
     <div className="perf-gauge">
       <div className="perf-gauge-ring" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-          <circle
-            className="perf-gauge-track"
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            strokeWidth={stroke}
-          />
+          <circle className="perf-gauge-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
           {segments.map((seg, i) => {
             const clamped = Math.max(0, Math.min(100 - offset, seg.value));
             const dash = (clamped / 100) * c;
@@ -298,8 +282,7 @@ function GaugeRing({
           })}
         </svg>
         <div className="perf-gauge-center">
-          <strong className={size >= 60 ? "perf-gauge-val--lg" : "perf-gauge-val"}>{center}</strong>
-          {sub && <span className="perf-gauge-sub">{sub}</span>}
+          <strong className={size >= 56 ? "perf-gauge-val--lg" : "perf-gauge-val"}>{center}</strong>
         </div>
       </div>
       {caption && <span className="perf-gauge-caption">{caption}</span>}
@@ -307,15 +290,8 @@ function GaugeRing({
   );
 }
 
-function SectionHeading({ label, extra }: { label: string; extra?: string }) {
-  return (
-    <div className="perf-divider">
-      <span className="perf-divider-line" />
-      <span className="perf-divider-label">{label}</span>
-      {extra && <span className="perf-divider-extra">{extra}</span>}
-      <span className="perf-divider-line" />
-    </div>
-  );
+function SectionHeading({ label }: { label: string }) {
+  return <div className="perf-section-head">{label}</div>;
 }
 
 function DetailRow({ color, label, value }: { color: string; label: string; value: string }) {
@@ -334,12 +310,12 @@ function UsageHistory({ history, tab, lang }: { history: Sample[]; tab: PanelTab
   const gradId = useId();
   const end = Math.max(Date.now(), history.at(-1)?.at ?? 0);
   const max = seriesMax(history, tab);
-  const primary = buildChartGeometry(history, tab, end, max, 260, 92, 3);
+  const primary = buildChartGeometry(history, tab, end, max, 260, 86, 3);
   const secondary =
     tab === "network"
-      ? buildChartGeometry(history, "sent", end, max, 260, 92, 3)
+      ? buildChartGeometry(history, "sent", end, max, 260, 86, 3)
       : tab === "drives"
-        ? buildChartGeometry(history, "diskWrite", end, max, 260, 92, 3)
+        ? buildChartGeometry(history, "diskWrite", end, max, 260, 86, 3)
         : null;
   const scaleLabel =
     tab === "network" || tab === "drives" ? compactBytes(max, lang, true) : "100%";
@@ -347,14 +323,14 @@ function UsageHistory({ history, tab, lang }: { history: Sample[]; tab: PanelTab
   return (
     <div className="perf-graph-box">
       <span className="perf-graph-scale">{scaleLabel}</span>
-      <svg className="perf-history-svg" viewBox="0 0 260 92" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="perf-history-svg" viewBox="0 0 260 86" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1e96ff" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#0a84ff" stopOpacity="0.45" />
+            <stop offset="0%" stopColor="var(--accent-brand)" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
-        <path className="perf-grid-line" d="M0 23H260 M0 46H260 M0 69H260" />
+        <path className="perf-grid-line" d="M0 28H260 M0 57H260" />
         {primary.area && <path fill={`url(#${gradId})`} d={primary.area} />}
         {primary.line && <path className="perf-history-stroke" d={primary.line} />}
         {secondary?.line && <path className="perf-history-secondary" d={secondary.line} />}
@@ -430,29 +406,6 @@ function HorizontalBars({
   );
 }
 
-const PROCESS_COLORS = [
-  "#0a84ff",
-  "#30d158",
-  "#5e5ce6",
-  "#ff9f0a",
-  "#64d2ff",
-  "#ff375f",
-  "#bf5af2",
-  "#32d79c",
-];
-
-function processColor(name: string): string {
-  const lower = name.toLowerCase();
-  if (lower.includes("spotify")) return "#1db954";
-  if (lower.includes("edge") || lower.includes("chrome") || lower.includes("code")) return "#0a84ff";
-  if (lower.includes("discord")) return "#5865f2";
-  if (lower.includes("explorer")) return "#f2b84b";
-  if (lower.includes("firefox")) return "#ff7139";
-  let hash = 0;
-  for (let i = 0; i < lower.length; i++) hash = (hash * 31 + lower.charCodeAt(i)) | 0;
-  return PROCESS_COLORS[Math.abs(hash) % PROCESS_COLORS.length];
-}
-
 function cleanProcessName(name: string): string {
   return name.replace(/\.exe$/i, "");
 }
@@ -468,30 +421,26 @@ function ProcessIcon({ name, icon }: { name: string; icon?: string | null }) {
         className="perf-proc-icon"
         src={icon}
         alt=""
-        width={15}
-        height={15}
+        width={14}
+        height={14}
         draggable={false}
         onError={() => setFailed(true)}
       />
     );
   }
-  return (
-    <span className="perf-proc-badge" style={{ background: processColor(name) }}>
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
+  return <span className="perf-proc-badge">{name.slice(0, 1).toUpperCase()}</span>;
 }
 
 function tempColor(c: number): string {
-  if (c >= 85) return "#ff453a";
-  if (c >= 70) return "#ff9f0a";
-  return "#30d158";
+  if (c >= 85) return "var(--danger)";
+  if (c >= 70) return "var(--warning)";
+  return "var(--success)";
 }
 
 function batteryColor(pct: number): string {
-  if (pct <= 15) return "#ff453a";
-  if (pct <= 30) return "#ff9f0a";
-  return "#30d158";
+  if (pct <= 15) return "var(--danger)";
+  if (pct <= 30) return "var(--warning)";
+  return "var(--success)";
 }
 
 function LeftColumn({
@@ -534,52 +483,52 @@ function LeftColumn({
         <div className="perf-gauges">
           {temp != null ? (
             <GaugeRing
-              size={46}
-              stroke={4}
+              size={44}
+              stroke={3.5}
               segments={[{ value: Math.min(100, temp), color: tempColor(temp) }]}
-              center={`${Math.round(temp)}°C`}
+              center={`${Math.round(temp)}°`}
               caption={t.temperature}
             />
           ) : (
             <GaugeRing
-              size={46}
-              stroke={4}
-              segments={[{ value: total, color: "#30d158" }]}
+              size={44}
+              stroke={3.5}
+              segments={[{ value: total, color: "var(--info)" }]}
               center={cores.length ? String(cores.length) : "—"}
               caption={t.cores}
             />
           )}
           <GaugeRing
-            size={64}
-            stroke={5.5}
+            size={60}
+            stroke={4.5}
             segments={[
-              { value: sys, color: "#ff453a" },
-              { value: user, color: "#0a84ff" },
+              { value: sys, color: "var(--danger)" },
+              { value: user, color: "var(--accent-brand)" },
             ]}
             center={s?.cpu == null ? "—" : formatPct(Math.round(total), lang)}
           />
           <GaugeRing
-            size={46}
-            stroke={4}
-            segments={[{ value: ghzPct, color: "#0a84ff" }]}
-            center={ghz != null ? ghz.toFixed(2) : "—"}
+            size={44}
+            stroke={3.5}
+            segments={[{ value: ghzPct, color: "var(--accent-brand)" }]}
+            center={ghz != null ? ghz.toFixed(1) : "—"}
             caption={t.ghz}
           />
         </div>
         <SectionHeading label={t.details} />
         <div className="perf-details">
-          <DetailRow color="#ff453a" label={t.system} value={s?.cpuSystem == null ? missing : formatPct(Math.round(sys), lang)} />
-          <DetailRow color="#0a84ff" label={t.user} value={s?.cpuUser == null ? missing : formatPct(Math.round(user), lang)} />
-          <DetailRow color="#55555d" label={t.idle} value={s?.cpuIdle == null ? missing : formatPct(Math.round(idle), lang)} />
+          <DetailRow color="var(--danger)" label={t.system} value={s?.cpuSystem == null ? missing : formatPct(Math.round(sys), lang)} />
+          <DetailRow color="var(--accent-brand)" label={t.user} value={s?.cpuUser == null ? missing : formatPct(Math.round(user), lang)} />
+          <DetailRow color="var(--text-3)" label={t.idle} value={s?.cpuIdle == null ? missing : formatPct(Math.round(idle), lang)} />
           {hasHybrid ? (
             <>
-              <DetailRow color="#4cc9f0" label={t.effCores} value={effAvg == null ? "—" : formatPct(Math.round(effAvg), lang)} />
-              <DetailRow color="#6c5ce7" label={t.perfCores} value={perfAvg == null ? "—" : formatPct(Math.round(perfAvg), lang)} />
+              <DetailRow color="var(--info)" label={t.effCores} value={effAvg == null ? "—" : formatPct(Math.round(effAvg), lang)} />
+              <DetailRow color="var(--highlight)" label={t.perfCores} value={perfAvg == null ? "—" : formatPct(Math.round(perfAvg), lang)} />
             </>
           ) : (
             <>
-              <DetailRow color="#6c5ce7" label={t.processesCount} value={s?.processCount != null ? s.processCount.toLocaleString(localeOf(lang)) : "—"} />
-              <DetailRow color="#4cc9f0" label={t.uptime} value={s?.uptimeSecs != null ? formatDuration(s.uptimeSecs) : "—"} />
+              <DetailRow color="var(--info)" label={t.processesCount} value={s?.processCount != null ? s.processCount.toLocaleString(localeOf(lang)) : "—"} />
+              <DetailRow color="var(--text-3)" label={t.uptime} value={s?.uptimeSecs != null ? formatDuration(s.uptimeSecs) : "—"} />
             </>
           )}
         </div>
@@ -593,22 +542,22 @@ function LeftColumn({
     const vramTotal = s?.gpuVramTotal ?? null;
     const vramPct = vramUsed != null && vramTotal ? (100 * vramUsed) / vramTotal : 0;
     const engines = s?.gpuEngines ?? [];
-    const engineColors = ["#0a84ff", "#6c5ce7", "#4cc9f0", "#30d158"];
+    const engineColors = ["var(--accent-brand)", "var(--info)", "var(--success)"];
 
     return (
       <div className="perf-col-left">
         <div className="perf-gauges perf-gauges--pair">
           <GaugeRing
-            size={64}
-            stroke={5.5}
-            segments={[{ value: gpuPct, color: "#0a84ff" }]}
+            size={60}
+            stroke={4.5}
+            segments={[{ value: gpuPct, color: "var(--accent-brand)" }]}
             center={s?.gpu == null ? "—" : formatPct(Math.round(gpuPct), lang)}
             caption={t.gpu}
           />
           <GaugeRing
-            size={52}
-            stroke={4.5}
-            segments={[{ value: vramPct, color: "#6c5ce7" }]}
+            size={48}
+            stroke={4}
+            segments={[{ value: vramPct, color: "var(--info)" }]}
             center={vramUsed != null && vramTotal ? formatPct(Math.round(vramPct), lang) : "—"}
             caption={t.vram}
           />
@@ -617,7 +566,7 @@ function LeftColumn({
         <div className="perf-details">
           {s?.adapter && <div className="perf-adapter-name" title={s.adapter}>{s.adapter}</div>}
           <DetailRow
-            color="#6c5ce7"
+            color="var(--info)"
             label={t.vram}
             value={vramUsed != null && vramTotal ? `${compactBytes(vramUsed, lang)} / ${compactBytes(vramTotal, lang)}` : missing}
           />
@@ -646,27 +595,27 @@ function LeftColumn({
       <div className="perf-col-left">
         <div className="perf-gauges perf-gauges--pair">
           <GaugeRing
-            size={64}
-            stroke={5.5}
-            segments={[{ value: pct, color: "#0a84ff" }]}
+            size={60}
+            stroke={4.5}
+            segments={[{ value: pct, color: "var(--accent-brand)" }]}
             center={used != null && total ? formatPct(Math.round(pct), lang) : "—"}
             caption={total ? compactBytes(total, lang) : t.memory}
           />
           <GaugeRing
-            size={52}
-            stroke={4.5}
-            segments={[{ value: commitPct, color: "#4cc9f0" }]}
+            size={48}
+            stroke={4}
+            segments={[{ value: commitPct, color: "var(--info)" }]}
             center={committed != null && commitLimit ? formatPct(Math.round(commitPct), lang) : "—"}
             caption={t.committed}
           />
         </div>
         <SectionHeading label={t.details} />
         <div className="perf-details">
-          <DetailRow color="#0a84ff" label={t.inUse} value={used != null ? bytes(used, lang) : missing} />
-          <DetailRow color="#55555d" label={t.available} value={s?.memoryAvailable != null ? bytes(s.memoryAvailable, lang) : "—"} />
-          <DetailRow color="#4cc9f0" label={t.cached} value={s?.memoryCached != null ? bytes(s.memoryCached, lang) : "—"} />
-          <DetailRow color="#6c5ce7" label={t.paged} value={s?.memoryPaged != null ? bytes(s.memoryPaged, lang) : "—"} />
-          <DetailRow color="#ff9f0a" label={t.nonPaged} value={s?.memoryNonPaged != null ? bytes(s.memoryNonPaged, lang) : "—"} />
+          <DetailRow color="var(--accent-brand)" label={t.inUse} value={used != null ? compactBytes(used, lang) : missing} />
+          <DetailRow color="var(--text-3)" label={t.available} value={s?.memoryAvailable != null ? compactBytes(s.memoryAvailable, lang) : "—"} />
+          <DetailRow color="var(--info)" label={t.cached} value={s?.memoryCached != null ? compactBytes(s.memoryCached, lang) : "—"} />
+          <DetailRow color="var(--highlight)" label={t.paged} value={s?.memoryPaged != null ? compactBytes(s.memoryPaged, lang) : "—"} />
+          <DetailRow color="var(--warning)" label={t.nonPaged} value={s?.memoryNonPaged != null ? compactBytes(s.memoryNonPaged, lang) : "—"} />
         </div>
       </div>
     );
@@ -682,32 +631,31 @@ function LeftColumn({
       <div className="perf-col-left">
         <div className="perf-gauges perf-gauges--pair">
           <GaugeRing
-            size={64}
-            stroke={5.5}
-            segments={[{ value: active, color: "#4cc9f0" }]}
+            size={60}
+            stroke={4.5}
+            segments={[{ value: active, color: "var(--accent-brand)" }]}
             center={s?.diskActive == null ? "—" : formatPct(Math.round(active), lang)}
             caption={t.active}
           />
           <div className="perf-io-stack">
             <div className="perf-io-item">
               <span>{t.read}</span>
-              <strong style={{ color: "#4aa8ff" }}>{read == null ? "—" : compactBytes(read, lang, true)}</strong>
+              <strong>{read == null ? "—" : compactBytes(read, lang, true)}</strong>
             </div>
             <div className="perf-io-item">
               <span>{t.write}</span>
-              <strong style={{ color: "#32d79c" }}>{write == null ? "—" : compactBytes(write, lang, true)}</strong>
+              <strong style={{ color: "var(--success)" }}>{write == null ? "—" : compactBytes(write, lang, true)}</strong>
             </div>
           </div>
         </div>
         <SectionHeading label={t.details} />
         <div className="perf-details">
-          <DetailRow color="#0a84ff" label={t.read} value={read == null ? missing : bytes(read, lang, true)} />
-          <DetailRow color="#32d79c" label={t.write} value={write == null ? missing : bytes(write, lang, true)} />
-          <DetailRow color="#4cc9f0" label={t.active} value={s?.diskActive == null ? "—" : formatPct(Math.round(active), lang)} />
+          <DetailRow color="var(--accent-brand)" label={t.read} value={read == null ? missing : compactBytes(read, lang, true)} />
+          <DetailRow color="var(--success)" label={t.write} value={write == null ? missing : compactBytes(write, lang, true)} />
           {drives.slice(0, 2).map((d) => (
             <DetailRow
               key={d.name}
-              color="#6c5ce7"
+              color="var(--info)"
               label={d.name}
               value={`${compactBytes(d.used, lang)} / ${compactBytes(d.total, lang)}`}
             />
@@ -725,19 +673,19 @@ function LeftColumn({
         <div className="perf-net-hero">
           <div className="perf-net-stat">
             <span>↓ {t.receive}</span>
-            <strong style={{ color: "#4aa8ff" }}>{rx == null ? missing : compactBytes(rx, lang, true)}</strong>
+            <strong>{rx == null ? missing : compactBytes(rx, lang, true)}</strong>
           </div>
           <div className="perf-net-stat">
             <span>↑ {t.send}</span>
-            <strong style={{ color: "#32d79c" }}>{tx == null ? missing : compactBytes(tx, lang, true)}</strong>
+            <strong style={{ color: "var(--success)" }}>{tx == null ? missing : compactBytes(tx, lang, true)}</strong>
           </div>
         </div>
         <SectionHeading label={t.details} />
         <div className="perf-details">
-          <DetailRow color="#0a84ff" label={t.interface} value={s?.networkName ?? "—"} />
-          <DetailRow color="#6c5ce7" label={t.linkSpeed} value={s?.networkLinkBps != null ? linkSpeed(s.networkLinkBps, lang) : "—"} />
-          <DetailRow color="#4cc9f0" label={t.totalReceived} value={s?.networkTotalReceived != null ? compactBytes(s.networkTotalReceived, lang) : "—"} />
-          <DetailRow color="#32d79c" label={t.totalSent} value={s?.networkTotalSent != null ? compactBytes(s.networkTotalSent, lang) : "—"} />
+          <DetailRow color="var(--accent-brand)" label={t.interface} value={s?.networkName ?? "—"} />
+          <DetailRow color="var(--info)" label={t.linkSpeed} value={s?.networkLinkBps != null ? linkSpeed(s.networkLinkBps, lang) : "—"} />
+          <DetailRow color="var(--text-2)" label={t.totalReceived} value={s?.networkTotalReceived != null ? compactBytes(s.networkTotalReceived, lang) : "—"} />
+          <DetailRow color="var(--success)" label={t.totalSent} value={s?.networkTotalSent != null ? compactBytes(s.networkTotalSent, lang) : "—"} />
         </div>
       </div>
     );
@@ -757,8 +705,8 @@ function LeftColumn({
     <div className="perf-col-left">
       <div className="perf-gauges perf-gauges--single">
         <GaugeRing
-          size={70}
-          stroke={6}
+          size={64}
+          stroke={5}
           segments={[{ value: pct, color: batteryColor(pct) }]}
           center={bat ? formatPct(pct, lang) : "—"}
           caption={statusText}
@@ -767,16 +715,8 @@ function LeftColumn({
       <SectionHeading label={t.details} />
       <div className="perf-details">
         <DetailRow color={batteryColor(pct)} label={t.status} value={statusText} />
-        <DetailRow
-          color="#4cc9f0"
-          label={t.remaining}
-          value={bat?.remainingSecs != null ? formatDuration(bat.remainingSecs) : "—"}
-        />
-        <DetailRow
-          color="#6c5ce7"
-          label={t.uptime}
-          value={s?.uptimeSecs != null ? formatDuration(s.uptimeSecs) : "—"}
-        />
+        <DetailRow color="var(--info)" label={t.remaining} value={bat?.remainingSecs != null ? formatDuration(bat.remainingSecs) : "—"} />
+        <DetailRow color="var(--text-3)" label={t.uptime} value={s?.uptimeSecs != null ? formatDuration(s.uptimeSecs) : "—"} />
       </div>
     </div>
   );
@@ -813,8 +753,8 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
               <strong>{total ? `${compactBytes(used, lang)} / ${compactBytes(total, lang)}` : "—"}</strong>
             </div>
             <div className="perf-hbar-track perf-hbar-track--multi">
-              <div className="perf-hbar-fill" style={{ width: `${usedPct.toFixed(1)}%`, background: "#0a84ff" }} />
-              <div className="perf-hbar-fill" style={{ width: `${cachedPct.toFixed(1)}%`, background: "#4cc9f0" }} />
+              <div className="perf-hbar-fill" style={{ width: `${usedPct.toFixed(1)}%`, background: "var(--accent-brand)" }} />
+              <div className="perf-hbar-fill" style={{ width: `${cachedPct.toFixed(1)}%`, background: "var(--info)" }} />
             </div>
           </div>
           <div className="perf-hbar-row">
@@ -823,7 +763,7 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
               <strong>{commitLimit ? `${compactBytes(committed, lang)} / ${compactBytes(commitLimit, lang)}` : "—"}</strong>
             </div>
             <div className="perf-hbar-track">
-              <div className="perf-hbar-fill" style={{ width: `${Math.min(100, commitPct).toFixed(1)}%`, background: "#6c5ce7" }} />
+              <div className="perf-hbar-fill" style={{ width: `${Math.min(100, commitPct).toFixed(1)}%`, background: "var(--highlight)" }} />
             </div>
           </div>
         </div>
@@ -833,7 +773,7 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
 
   if (tab === "gpu") {
     const engines = s?.gpuEngines ?? [];
-    const colors = ["#0a84ff", "#6c5ce7", "#4cc9f0", "#30d158"];
+    const colors = ["var(--accent-brand)", "var(--info)", "var(--success)"];
     const items = engines.length
       ? engines.slice(0, 3).map((e, i) => ({
           label: e.name,
@@ -849,7 +789,7 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
                 ? `${compactBytes(s.gpuVramUsed, lang)} / ${compactBytes(s.gpuVramTotal, lang)}`
                 : "—",
             pct: s?.gpuVramUsed != null && s?.gpuVramTotal ? (100 * s.gpuVramUsed) / s.gpuVramTotal : 0,
-            color: "#6c5ce7",
+            color: "var(--info)",
           },
         ];
     return (
@@ -868,17 +808,13 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
         label: d.name,
         valueText: `${compactBytes(d.used, lang)} / ${compactBytes(d.total, lang)}`,
         pct,
-        color: pct > 88 ? "#ff453a" : pct > 75 ? "#ff9f0a" : "#0a84ff",
+        color: pct > 88 ? "var(--danger)" : pct > 75 ? "var(--warning)" : "var(--accent-brand)",
       };
     });
     return (
       <>
         <SectionHeading label={t.volumes} />
-        {items.length ? (
-          <HorizontalBars items={items} />
-        ) : (
-          <div className="perf-hbars-box perf-hbars-box--empty">—</div>
-        )}
+        {items.length ? <HorizontalBars items={items} /> : <div className="perf-hbars-box perf-hbars-box--empty">—</div>}
       </>
     );
   }
@@ -892,8 +828,8 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
         <SectionHeading label={t.throughput} />
         <HorizontalBars
           items={[
-            { label: `↓ ${t.receive}`, valueText: compactBytes(rx, lang, true), pct: (100 * rx) / peak, color: "#0a84ff" },
-            { label: `↑ ${t.send}`, valueText: compactBytes(tx, lang, true), pct: (100 * tx) / peak, color: "#32d79c" },
+            { label: `↓ ${t.receive}`, valueText: compactBytes(rx, lang, true), pct: (100 * rx) / peak, color: "var(--accent-brand)" },
+            { label: `↑ ${t.send}`, valueText: compactBytes(tx, lang, true), pct: (100 * tx) / peak, color: "var(--success)" },
           ]}
         />
       </>
@@ -960,6 +896,7 @@ export function PerformanceView({ active = true }: { active?: boolean }) {
         {visibleTabs.map((key, index) => (
           <button
             key={key}
+            type="button"
             ref={(el) => {
               resourceButtons.current[index] = el;
             }}
@@ -1003,7 +940,7 @@ export function PerformanceView({ active = true }: { active?: boolean }) {
           <div className="perf-procs">
             {showProcesses && s ? (
               <ol>
-                {s.processes.slice(0, 7).map((p) => {
+                {s.processes.slice(0, 6).map((p) => {
                   const display = cleanProcessName(p.name);
                   const valText =
                     processMetric === "memory"
@@ -1026,11 +963,12 @@ export function PerformanceView({ active = true }: { active?: boolean }) {
           </div>
           <div className="perf-actions">
             {pinnable && (
-              <button aria-pressed={pinned} onClick={togglePin} title={pinned ? t.unpin : t.pin}>
+              <button type="button" aria-pressed={pinned} onClick={togglePin} title={pinned ? t.unpin : t.pin}>
                 {pinned ? t.unpin : t.pin}
               </button>
             )}
             <button
+              type="button"
               title={t.openTaskManager}
               onClick={() => {
                 setError(null);

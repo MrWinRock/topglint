@@ -8,7 +8,7 @@ interface State {
   failures: number;
 }
 
-/** Restarts, at most: a view that keeps crashing is left out. */
+/** Restarts automatically up to this many times; afterward lets the user retry. */
 const MAX_RESTARTS = 5;
 
 /**
@@ -35,7 +35,44 @@ export class Recover extends Component<{ where: string; children: ReactNode }, S
   }
 
   render() {
-    if (this.state.broken) return null;
+    if (this.state.broken) {
+      if (this.state.failures < MAX_RESTARTS) return null;
+      return (
+        <div
+          role="alert"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            padding: "8px 14px",
+            borderRadius: 10,
+            border: "1px solid rgba(214, 230, 255, 0.28)",
+            background: "#0b1230",
+            color: "#f7fafc",
+            font: '600 12px/16px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+          }}
+        >
+          <span>Topglint ran into a problem.</span>
+          <button
+            type="button"
+            onClick={() => this.setState({ broken: false, failures: 0 })}
+            style={{
+              height: 24,
+              padding: "0 10px",
+              border: 0,
+              borderRadius: 6,
+              background: "#38bdf8",
+              color: "#061022",
+              font: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            Reload
+          </button>
+        </div>
+      );
+    }
     return (
       <div key={this.state.failures} style={{ display: "contents" }}>
         {this.props.children}

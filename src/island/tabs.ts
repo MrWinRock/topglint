@@ -1,33 +1,27 @@
-/**
- * The island's tabs, in one place: which exist, when each is offered, and
- * how the settings arrange them. A plugin's tab will join this list.
- */
 import type { Tab } from "../machine/island-machine";
 
 export interface TabDef {
   id: Tab;
-  /** "always": offered even empty; "content": once it holds something. */
-  when: "always" | "content";
   /** Home is where the island opens: it cannot be hidden. */
   hideable: boolean;
 }
 
 /** In their default order. */
 export const TABS: readonly TabDef[] = [
-  { id: "home", when: "always", hideable: false },
-  { id: "timer", when: "always", hideable: true },
-  { id: "calendar", when: "always", hideable: true },
-  { id: "weather", when: "always", hideable: true },
-  { id: "tools", when: "always", hideable: true },
-  { id: "agents", when: "content", hideable: true },
-  { id: "progress", when: "content", hideable: true },
-  { id: "controls", when: "always", hideable: true },
-  { id: "devices", when: "always", hideable: true },
-  { id: "performance", when: "always", hideable: true },
-  { id: "mirror", when: "always", hideable: true },
-  { id: "notifications", when: "content", hideable: true },
-  { id: "shelf", when: "content", hideable: true },
-  { id: "clipboard", when: "content", hideable: true },
+  { id: "home", hideable: false },
+  { id: "timer", hideable: true },
+  { id: "calendar", hideable: true },
+  { id: "weather", hideable: true },
+  { id: "tools", hideable: true },
+  { id: "agents", hideable: true },
+  { id: "progress", hideable: true },
+  { id: "controls", hideable: true },
+  { id: "devices", hideable: true },
+  { id: "performance", hideable: true },
+  { id: "mirror", hideable: true },
+  { id: "notifications", hideable: true },
+  { id: "shelf", hideable: true },
+  { id: "clipboard", hideable: true },
 ];
 
 /**
@@ -43,18 +37,24 @@ export function orderTabs(order: readonly string[]): TabDef[] {
   return [...TABS].sort((a, b) => rank(a) - rank(b));
 }
 
-/**
- * Whether a tab is in the bar: not hidden in the settings, and offered by its
- * rule (`count`: what it holds). The tab on screen always is, so that what
- * the island opened on (a notification, the timer) keeps its tab.
- */
-export function tabShown(def: TabDef, current: Tab, count: number, hidden: readonly string[]): boolean {
-  if (def.id === current) return true;
-  if (def.hideable && hidden.includes(def.id)) return false;
-  return def.when === "always" || count > 0;
+
+/** Activity changes badges, never the order or presence of enabled tools. */
+export function visibleTabs(order: readonly string[], hidden: readonly string[], current: Tab = "home") {
+  return orderTabs(order).filter(({ id, hideable }) => !hideable || id === current || !hidden.includes(id));
+}
+
+export const SHORTCUT_COUNT = 4;
+
+/** Keep Home and the first three enabled tools in the quick-access row. */
+export function shortcuts(tabs: TabDef[], current: Tab = "home") {
+  const row = tabs.slice(0, SHORTCUT_COUNT);
+  const selected = tabs.find(t => t.id === current);
+  if (selected && !row.includes(selected)) row[row.length - 1] = selected;
+  return row;
 }
 
 export function tabDestination(key: string, index: number, count: number): number | null {
+  if (count <= 0) return null;
   switch (key) {
     case "ArrowLeft": return (index + count - 1) % count;
     case "ArrowRight": return (index + 1) % count;

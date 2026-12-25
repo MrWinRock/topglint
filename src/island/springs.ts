@@ -1,4 +1,4 @@
-/** Timing for the shell. Only the vertical entrance uses a spring. */
+/** Timing for the shell. Critically damped springs avoid rubbery bounce. */
 
 export interface Spring {
   type: "spring";
@@ -8,27 +8,30 @@ export interface Spring {
   restDelta?: number;
 }
 
-const spring = (stiffness: number, damping: number, mass?: number): Spring => ({
+const spring = (stiffness: number, damping: number, mass?: number, restDelta = 0.01): Spring => ({
   type: "spring",
   stiffness,
   damping,
   ...(mass === undefined ? {} : { mass }),
-  restDelta: 0.01,
+  restDelta,
 });
 
 export const SPRINGS = {
+  /** Vertical birth/hide entrance. */
   y: spring(550, 45, 0.8),
+  /** Continuous silhouette morph (width, height, corner radii). Critically damped (ζ ≈ 1.01). */
+  shell: spring(520, 46, 1, 0.15),
+  /** Navigation stroke and active pill glide (ζ ≈ 1.00). */
+  indicator: spring(580, 48, 1, 0.05),
 } as const;
 
-/** Durations in seconds. */
+/** Durations in seconds. Exit runs faster than entrance. */
 export const DURATIONS = {
-  resize: 0.24,
-  /** The flares fading in when the birth bubble meets the edge. */
-  flares: 0.3,
-  fill: 0.3,
-  contentIn: 0.22,
-  contentInDelay: 0.06,
-  contentOut: 0.09,
+  resize: 0.22,
+  fill: 0.24,
+  contentIn: 0.18,
+  contentInDelay: 0.04,
+  contentOut: 0.08,
 } as const;
 
 /** The birth bubble meets the screen edge this long after it starts rising. */

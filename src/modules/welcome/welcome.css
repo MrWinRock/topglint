@@ -6,27 +6,28 @@
   align-items: center;
   gap: 8px;
   height: 100%;
-  padding: 0 16px;
+  padding: 0 14px;
   white-space: nowrap;
 }
 
 .welcome-pill-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: #7136ff;
-  box-shadow: 0 0 10px rgba(113, 54, 255, 0.8);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-brand);
 }
 
 .welcome-pill-text {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-1);
 }
 
 .welcome-pill-hint {
-  font-size: 12px;
-  font-weight: 600;
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 500;
   color: var(--text-3);
 }
 
@@ -37,7 +38,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 4px 18px 14px;
+  padding: 10px 18px 14px;
 }
 
 .welcome-body {
@@ -52,11 +53,12 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  corner-shape: squircle;
-  color: #fff;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--highlight);
 }
 
 .welcome-text {
@@ -68,22 +70,15 @@
 
 .welcome-title {
   font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-1);
 }
 
 .welcome-desc {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--text-sm);
+  line-height: 17px;
   color: var(--text-2);
-}
-
-.welcome-desc kbd {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #26262b;
-  color: var(--text-1);
-  font: 700 11px var(--font-ui);
 }
 
 .welcome-foot {
@@ -91,24 +86,26 @@
   align-items: center;
   justify-content: space-between;
   height: 28px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .welcome-dots {
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 
 .welcome-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.2);
-  transition: width 0.25s ease, background-color 0.25s ease;
+  width: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fill-active);
+  transition: width 0.2s var(--ease-out), background-color 0.2s ease;
 }
 
 .welcome-dots .welcome-dot--on {
-  width: 16px;
-  background: #fff;
+  width: 18px;
+  background: var(--accent-brand);
 }
 
 .welcome-actions {
@@ -117,38 +114,44 @@
 }
 
 .welcome-btn {
-  height: 28px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 10px;
-  background: #1c1c20;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
   color: var(--text-1);
-  font: 600 12px var(--font-ui);
+  font: 600 var(--text-xs) / 1 var(--font-ui);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 
 .welcome-btn:hover {
-  background: #26262b;
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
 
 .welcome-btn--quiet {
   background: transparent;
+  border-color: transparent;
   color: var(--text-3);
 }
 
 .welcome-btn--quiet:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-2);
+  background: var(--fill-hover);
+  border-color: transparent;
+  color: var(--text-1);
 }
 
 .welcome-btn--main {
-  background: #fff;
-  color: #000;
+  background: var(--action-light), var(--accent-brand);
+  border-color: transparent;
+  color: #111320;
+  box-shadow: var(--raised-edge);
+  border-radius: var(--radius-pill);
 }
 
 .welcome-btn--main:hover {
-  background: #e6e6e6;
+  background: #e4e4ec;
 }
 
 .welcome-chips {
@@ -158,32 +161,33 @@
 }
 
 .welcome-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 22px;
   padding: 0 9px;
-  border: 0;
-  border-radius: 11px;
-  background: #1c1c20;
-  color: var(--text-3);
-  font: 600 11px var(--font-ui);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font: 600 var(--text-xs) / 1 var(--font-ui);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 
 .welcome-chip-dot {
   width: 6px;
   height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.25);
-  transition: background-color 0.15s ease;
+  border-radius: 50%;
+  background: var(--text-3);
 }
 
 .welcome-chip--on {
+  border-color: var(--success-border);
+  background: var(--success-soft);
   color: var(--text-1);
 }
 
 .welcome-chip--on .welcome-chip-dot {
-  background: #32d74b;
+  background: var(--success);
 }

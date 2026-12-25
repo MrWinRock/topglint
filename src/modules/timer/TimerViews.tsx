@@ -11,9 +11,9 @@ import "./timer.css";
 /** The closed island while a timer runs. */
 export const TIMER_ACTIVITY_SIZE: Size = [156, 34, 17];
 
-/** The open panel's content: the wheels to pick a duration, or the countdown. */
+/** The open panel's content: presets + wheels to pick a duration, or the live countdown. */
 export function timerPanelSize(timer: Timer | null): Size {
-  return timer ? [380, 92, 28] : [380, 124, 28];
+  return timer ? [400, 108, 26] : [420, 154, 26];
 }
 
 export function TimerIcon({ size = 18 }: { size?: number }) {
@@ -27,7 +27,7 @@ export function TimerIcon({ size = 18 }: { size?: number }) {
 
 function PauseGlyph() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <rect x="6" y="4.5" width="4.2" height="15" rx="1.4" />
       <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" />
     </svg>
@@ -36,7 +36,7 @@ function PauseGlyph() {
 
 function PlayGlyph() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M7.5 5.2v13.6c0 .9 1 1.4 1.7.9l10-6.8a1.1 1.1 0 0 0 0-1.8l-10-6.8c-.7-.5-1.7 0-1.7.9Z" />
     </svg>
   );
@@ -44,7 +44,7 @@ function PlayGlyph() {
 
 function CloseGlyph() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
       <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
     </svg>
   );
@@ -52,14 +52,13 @@ function CloseGlyph() {
 
 function RepeatGlyph() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9" />
     </svg>
   );
 }
 
-/** The time, re-rendering as each second of the countdown passes. */
-function useTimerNow(timer: Timer | null): number {
+export function useTimerNow(timer: Timer | null): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (timer?.phase !== "running") {
@@ -70,7 +69,6 @@ function useTimerNow(timer: Timer | null): number {
     const tick = () => {
       const at = Date.now();
       setNow(at);
-      // Just after the next whole second of what is left.
       handle = setTimeout(tick, ((timer.endsAt - at) % 1000) + 5);
     };
     tick();
@@ -79,7 +77,6 @@ function useTimerNow(timer: Timer | null): number {
   return now;
 }
 
-/** A ring that empties as the time runs out. */
 function Ring({ progress, size }: { progress: number; size: number }) {
   const r = size / 2 - 2;
   const length = 2 * Math.PI * r;
@@ -99,7 +96,7 @@ function Ring({ progress, size }: { progress: number; size: number }) {
   );
 }
 
-/** The closed island while a timer runs: the ring, and what is left. */
+/** Closed island while a timer runs: source ring left, tabular countdown right. */
 export function TimerActivity() {
   const t = useT().timer;
   const timer = useTimer();
@@ -109,7 +106,7 @@ export function TimerActivity() {
     return (
       <div className="timer-activity timer-activity--ringing">
         <span className="timer-bell">
-          <TimerIcon size={16} />
+          <TimerIcon size={15} />
         </span>
         <span className="timer-activity-time">{t.done}</span>
       </div>
@@ -117,25 +114,24 @@ export function TimerActivity() {
   }
   return (
     <div className={`timer-activity ${timer.phase === "paused" ? "timer-activity--paused" : ""}`}>
-      <Ring progress={progressAt(timer, now)} size={18} />
+      <Ring progress={progressAt(timer, now)} size={16} />
       <span className="timer-activity-time">{formatCountdown(leftAt(timer, now))}</span>
     </div>
   );
 }
 
-/** Height of one row of a wheel (matches `timer.css`). */
-const ROW = 30;
+const ROW = 28;
 const LAST_KEY = "topglint.timer.last";
-/** The wheel's glide: quick, with no bounce past the row. */
-const GLIDE = { type: "spring", stiffness: 380, damping: 36, mass: 0.8 } as const;
-/** A trackpad sends small deltas: this much makes one row. */
+const GLIDE = { type: "spring", stiffness: 420, damping: 38, mass: 0.75 } as const;
 const WHEEL_STEP = 50;
 
-/**
- * A wheel of numbers, as on a phone, moved by a spring on the GPU: one
- * notch of the mouse wheel is one row, a drag throws it, a click on a row
- * brings it to the middle. The middle row is the value.
- */
+const PRESETS = [
+  { label: "5m", ms: 5 * 60_000, pomodoro: false },
+  { label: "10m", ms: 10 * 60_000, pomodoro: false },
+  { label: "15m", ms: 15 * 60_000, pomodoro: false },
+  { label: "25m", ms: 25 * 60_000, pomodoro: true },
+] as const;
+
 function Wheel({ value, max, unit, label, onChange }: { value: number; max: number; unit: string; label: string; onChange(v: number): void }) {
   const ref = useRef<HTMLDivElement>(null);
   const y = useMotionValue(-value * ROW);
@@ -155,14 +151,12 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
   const goRef = useRef(go);
   goRef.current = go;
 
-  // React's wheel listener is passive: taking the wheel needs a real one.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let pending = 0;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      // A mouse notch is one row; a trackpad's small deltas add up to one.
       pending += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : Math.sign(e.deltaY) * WHEEL_STEP;
       const rows = Math.trunc(pending / WHEEL_STEP) || (Math.abs(e.deltaY) >= WHEEL_STEP ? Math.sign(e.deltaY) : 0);
       if (!rows) return;
@@ -187,8 +181,13 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
       aria-valuenow={shown}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
-        if (e.key === "ArrowUp") go(target.current - 1);
-        else if (e.key === "ArrowDown") go(target.current + 1);
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          go(target.current - 1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          go(target.current + 1);
+        }
       }}
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -201,7 +200,6 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
         if (!d) return;
         const dy = e.clientY - d.startY;
         if (Math.abs(dy) > 3) d.moved = true;
-        // Past the ends it resists, as on a phone.
         const raw = d.from + dy;
         const low = -max * ROW;
         y.set(raw > 0 ? raw / 3 : raw < low ? low + (raw - low) / 3 : raw);
@@ -211,12 +209,10 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
         drag.current = null;
         if (!d) return;
         if (!d.moved) {
-          // A click: the row under the pointer comes to the middle.
           const box = e.currentTarget.getBoundingClientRect();
           go(target.current + Math.round((e.clientY - (box.top + box.height / 2)) / ROW));
           return;
         }
-        // Thrown: it lands where its speed would carry it.
         const landing = y.get() + y.getVelocity() * 0.12;
         go(Math.round(-landing / ROW));
       }}
@@ -228,7 +224,7 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
       <motion.div className="timer-wheel-rows" style={{ y }}>
         {Array.from({ length: max + 1 }, (_, i) => (
           <div key={i} className={`timer-wheel-row ${i === shown ? "timer-wheel-row--on" : ""}`}>
-            {i}
+            {String(i).padStart(2, "0")}
           </div>
         ))}
       </motion.div>
@@ -246,7 +242,18 @@ function readLast(): number {
   }
 }
 
-/** No timer yet: hours, minutes and seconds on wheels, and Start. */
+function launchTimer(ms: number, pomodoro: boolean) {
+  if (!ms) return;
+  try {
+    localStorage.setItem(LAST_KEY, String(ms));
+  } catch {
+    // ignore storage errors
+  }
+  primeChime();
+  startTimer(ms, pomodoro);
+}
+
+/** Precision picker with tactile wheels plus 1-click quick presets. */
 function TimerPicker() {
   const t = useT().timer;
   const [initial] = useState(readLast);
@@ -254,34 +261,49 @@ function TimerPicker() {
   const [m, setM] = useState(Math.floor((initial % 3_600_000) / 60_000));
   const [s, setS] = useState(Math.floor((initial % 60_000) / 1000));
   const ms = ((h * 60 + m) * 60 + s) * 1000;
-  const start = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!ms) return;
-    try {
-      localStorage.setItem(LAST_KEY, String(ms));
-    } catch {
-      // Not remembered: the wheels start at 5 minutes next time.
-    }
-    // The chime is allowed from this click on.
-    primeChime();
-    startTimer(ms, false);
-  };
+
   return (
-    <div className="timer-picker">
-      <div className="timer-wheels">
-        <span className="timer-wheels-band" aria-hidden="true" />
-        <Wheel value={h} max={23} unit="h" label={t.hours} onChange={setH} />
-        <Wheel value={m} max={59} unit="min" label={t.minutes} onChange={setM} />
-        <Wheel value={s} max={59} unit="s" label={t.seconds} onChange={setS} />
+    <div className="timer-picker" onClick={(e) => e.stopPropagation()}>
+      <div className="timer-picker-main">
+        <div className="timer-wheels">
+          <span className="timer-wheels-band" aria-hidden="true" />
+          <Wheel value={h} max={23} unit="h" label={t.hours} onChange={setH} />
+          <Wheel value={m} max={59} unit="m" label={t.minutes} onChange={setM} />
+          <Wheel value={s} max={59} unit="s" label={t.seconds} onChange={setS} />
+        </div>
+        <button
+          type="button"
+          className="timer-start-btn"
+          disabled={!ms}
+          onClick={(e) => {
+            e.stopPropagation();
+            launchTimer(ms, false);
+          }}
+        >
+          <PlayGlyph />
+          <span>{t.start}</span>
+        </button>
       </div>
-      <button className="timer-round timer-round--start" disabled={!ms} onClick={start}>
-        {t.start}
-      </button>
+      <div className="timer-presets">
+        {PRESETS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            className="timer-preset"
+            onClick={(e) => {
+              e.stopPropagation();
+              launchTimer(p.ms, p.pomodoro);
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** The timer's tab: the wheels, or the countdown with its two round buttons. */
+/** Live countdown view: tabular display time, hairline progress bar, and crisp actions. */
 export function TimerPanel() {
   const t = useT().timer;
   const timer = useTimer();
@@ -292,25 +314,33 @@ export function TimerPanel() {
     action();
   };
   const ringing = timer.phase === "ringing";
+  const paused = timer.phase === "paused";
   const name = timer.pomodoro ? t.pomodoro : t.title;
+  const progress = Math.min(1, Math.max(0, progressAt(timer, now)));
   const [mainLabel, mainAction, mainGlyph] = ringing
     ? [t.restart, restartTimer, <RepeatGlyph />]
-    : timer.phase === "paused"
+    : paused
       ? [t.resume, resumeTimer, <PlayGlyph />]
       : [t.pause, pauseTimer, <PauseGlyph />];
+
   return (
-    <div className={`timer-live ${ringing ? "timer-live--ringing" : ""} ${timer.phase === "paused" ? "timer-live--paused" : ""}`}>
-      <div className="timer-live-buttons">
-        <button className="timer-circle timer-circle--gray" aria-label={t.stop} title={t.stop} onClick={press(stopTimer)}>
-          <CloseGlyph />
-        </button>
-        <button className="timer-circle timer-circle--orange" aria-label={mainLabel} title={mainLabel} onClick={press(mainAction)}>
-          {mainGlyph}
-        </button>
+    <div className={`timer-live ${ringing ? "timer-live--ringing" : ""} ${paused ? "timer-live--paused" : ""}`} onClick={(e) => e.stopPropagation()}>
+      <div className="timer-live-top">
+        <div className="timer-live-text">
+          <span className="timer-live-name">{paused ? `${name} · ${t.paused}` : name}</span>
+          <span className="timer-live-time">{ringing ? t.done : formatCountdown(leftAt(timer, now))}</span>
+        </div>
+        <div className="timer-live-buttons">
+          <button type="button" className="timer-action timer-action--ghost" aria-label={t.stop} title={t.stop} onClick={press(stopTimer)}>
+            <CloseGlyph />
+          </button>
+          <button type="button" className="timer-action timer-action--primary" aria-label={mainLabel} title={mainLabel} onClick={press(mainAction)}>
+            {mainGlyph}
+          </button>
+        </div>
       </div>
-      <div className="timer-live-text">
-        <span className="timer-live-name">{timer.phase === "paused" ? `${name} · ${t.paused}` : name}</span>
-        <span className="timer-live-time">{ringing ? t.done : formatCountdown(leftAt(timer, now))}</span>
+      <div className="timer-progress-track" aria-hidden="true">
+        <div className="timer-progress-fill" style={{ width: `${((1 - progress) * 100).toFixed(1)}%` }} />
       </div>
     </div>
   );

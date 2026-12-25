@@ -16,4 +16,10 @@ describe("springs", () => {
   it("returns the spring itself at normal speed", () => {
     expect(slowed(SPRINGS.y, 1)).toBe(SPRINGS.y);
   });
+
+  it("keeps shell and indicator springs critically damped (no bounce)", () => {
+    expect(dampingRatio(SPRINGS.shell)).toBeGreaterThanOrEqual(1);
+    expect(dampingRatio(SPRINGS.indicator)).toBeGreaterThanOrEqual(0.99);
+    expect(dampingRatio(slowed(SPRINGS.shell, 4))).toBeCloseTo(dampingRatio(SPRINGS.shell), 10);
+  });
 });

@@ -1,3 +1,4 @@
+import { themes } from "./theme";
 import type { Messages } from "../i18n";
 import { normalize } from "../modules/launcher/search";
 
@@ -8,8 +9,27 @@ export function matchesSection(messages: Messages, id: Section, query: string) {
   const { settings, workflow, tabs } = messages;
   const name = settings.sections[id];
   const extra: Partial<Record<Section, string[]>> = {
-    appearance: ["fps", "refresh rate", "transparency", "midnight ocean forest ember graphite"],
-    tabs: [...Object.values(tabs), "battery", "translate", "currency", "math", "weather"],
+    appearance: [
+      "fps",
+      "refresh rate",
+      "transparency",
+      ...Object.values(themes).map(({ name }) => name),
+      "enamel",
+      "cobalt",
+      "indigo",
+      "pine",
+      "terracotta",
+      "slate",
+      "midnight ocean forest ember graphite",
+    ],
+    tabs: [
+      ...Object.values(tabs).filter((value): value is string => typeof value === "string"),
+      "battery",
+      "translate",
+      "currency",
+      "math",
+      "weather",
+    ],
     weather: ["temperature", "celsius", "fahrenheit", "city", "forecast"],
     peeks: ["battery", "mouse", "keyboard", "controller", "earbuds", "bluetooth"],
     general: [workflow.screenAnchor, workflow.followScreen],

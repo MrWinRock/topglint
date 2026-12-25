@@ -76,11 +76,12 @@ export function PhoneShare({ items, onBack }: { items: ShelfItem[]; onBack(): vo
         </span>
         <div className="phone-actions">
           {expired || (state && "error" in state) ? (
-            <button className="phone-btn phone-btn--main" onClick={() => setAttempt((n) => n + 1)}>
+            <button type="button" className="phone-btn phone-btn--main" onClick={() => setAttempt((n) => n + 1)}>
               {t.newCode}
             </button>
           ) : (
             <button
+              type="button"
               className="phone-btn"
               onClick={() => {
                 setShareError(null);
@@ -91,7 +92,7 @@ export function PhoneShare({ items, onBack }: { items: ShelfItem[]; onBack(): vo
               {t.shareWindows}
             </button>
           )}
-          <button className="phone-btn" onClick={onBack}>
+          <button type="button" className="phone-btn" onClick={onBack}>
             {t.back}
           </button>
         </div>

@@ -7,8 +7,8 @@
 // animation and the seekable progress bar.
 // Changes: driven by Topglint's media store and module sizes; own glyphs
 // instead of SF Symbols; commands sent at once instead of after the skip
-// animation; progress drawn per frame with a transform; new layout with
-// synced lyrics, shuffle and repeat; accent colour from the cover.
+// animation; progress drawn per frame with a transform; Quiet Intelligence
+// layout with synced lyrics, keyboard-accessible seek, and stable controls.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -43,7 +43,6 @@ export function mediaSize(
   lyrics: "word" | "phrase" | null,
 ): Size | undefined {
   const hasLyrics = lyrics !== null;
-  // One real word at a time needs little room; an estimated half-phrase more.
   if (surface === "activity") {
     if (lyrics === "word") return [236, 34, 17];
     if (lyrics === "phrase") return [320, 34, 17];
@@ -51,7 +50,7 @@ export function mediaSize(
   }
   if (surface === "expanded") {
     if (!state) return undefined;
-    return hasLyrics ? [650, 176, 30] : [400, 176, 30];
+    return hasLyrics ? [650, 176, 28] : [420, 176, 28];
   }
   return undefined;
 }
@@ -78,7 +77,7 @@ function usePlaybackClock(state: MediaState): MotionValue<number> {
   return clock;
 }
 
-/** Cover art with Bloom's flip between tracks; a note when there is none. */
+/** Cover art with smooth flip between tracks; crisp note fallback when absent. */
 function Art({ url, size, radius }: { url: string | null; size: number; radius: number }) {
   return (
     <div className="media-art" style={{ width: size, height: size, borderRadius: radius }}>
@@ -92,7 +91,7 @@ function Art({ url, size, radius }: { url: string | null; size: number; radius: 
             initial={{ rotateY: 90, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             exit={{ rotateY: -90, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           />
         ) : (
           <motion.div
@@ -101,9 +100,9 @@ function Art({ url, size, radius }: { url: string | null; size: number; radius: 
             initial={{ rotateY: 90, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             exit={{ rotateY: -90, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            <NoteIcon size={Math.round(size * 0.45)} />
+            <NoteIcon size={Math.round(size * 0.42)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -111,8 +110,8 @@ function Art({ url, size, radius }: { url: string | null; size: number; radius: 
   );
 }
 
-/** Activity bars. Decorative for now: they move with playback, not with the sound. */
-function Bars({ playing, height = 12 }: { playing: boolean; height?: number }) {
+/** Compact playback bars. Stepped keyframes keep GPU cost minimal. */
+function Bars({ playing, height = 11 }: { playing: boolean; height?: number }) {
   return (
     <span className={`media-bars ${playing ? "media-bars--playing" : ""}`} style={{ height }} aria-hidden="true">
       <i />
@@ -127,10 +126,6 @@ function accentStyle(accent: string): CSSProperties {
   return { "--accent": accent } as CSSProperties;
 }
 
-/**
- * Follows the line and the number of words sung, rendering only when one of
- * them changes (not every frame).
- */
 function useSungWords(lines: LyricLine[], clock: MotionValue<number>): { index: number; sung: number } {
   const initial = () => {
     const index = activeLine(lines, clock.get());
@@ -149,7 +144,6 @@ function useSungWords(lines: LyricLine[], clock: MotionValue<number>): { index: 
   return at;
 }
 
-/** The word being sung, one after another (compact pill). */
 function CurrentWord({ lines, state }: { lines: LyricLine[]; state: MediaState }) {
   const clock = usePlaybackClock(state);
   const { index, sung } = useSungWords(lines, clock);
@@ -162,10 +156,10 @@ function CurrentWord({ lines, state }: { lines: LyricLine[]; state: MediaState }
           <motion.span
             key={`${index}:${sung}`}
             className="media-word-text"
-            initial={{ y: 7, opacity: 0, filter: "blur(2px)" }}
-            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-            exit={{ y: -7, opacity: 0, filter: "blur(2px)" }}
-            transition={{ duration: 0.18, ease: [0.33, 1, 0.68, 1] }}
+            initial={{ y: 6, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -6, opacity: 0 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           >
             {word}
           </motion.span>
@@ -175,18 +169,23 @@ function CurrentWord({ lines, state }: { lines: LyricLine[]; state: MediaState }
   );
 }
 
-/** Compact pill while music plays: cover, the word being sung, bars. */
+/** Compact pill while music plays: artwork, synced lyric or title, subtle bars. */
 export function MediaActivity() {
   const { state, accent } = useMedia();
   const lines = useLyrics(state);
   return (
     <div className="media-activity" style={accentStyle(accent)}>
       <Art url={state?.artwork ?? null} size={20} radius={6} />
-      {state && lines && <CurrentWord key={trackKey(state)} lines={lines} state={state} />}
+      {state && lines ? (
+        <CurrentWord key={trackKey(state)} lines={lines} state={state} />
+      ) : state?.title ? (
+        <span className="media-activity-title">{state.title}</span>
+      ) : null}
       <Bars playing={state?.playing ?? false} />
     </div>
   );
 }
+
 /** A new track: cover, title and artist for a moment. */
 export function MediaPeek() {
   const t = useT().media;
@@ -203,7 +202,6 @@ export function MediaPeek() {
   );
 }
 
-/** Previous / next with Bloom's push animation: the glyph slides out, a twin slides in. */
 function SkipButton({ back, disabled, onPress }: { back: boolean; disabled: boolean; onPress(): void }) {
   const t = useT().media;
   const [scope, animateIn] = useAnimate();
@@ -211,27 +209,29 @@ function SkipButton({ back, disabled, onPress }: { back: boolean; disabled: bool
   const press = () => {
     if (disabled) return;
     onPress();
-    const ease = [0.4, 0, 0.2, 1] as const;
-    animateIn(".skip-front", { x: [0, 26 * dir] }, { duration: 0.18, ease });
-    animateIn(".skip-back", { x: [-26 * dir, 0] }, { duration: 0.18, ease });
+    const ease = [0.22, 1, 0.36, 1] as const;
+    animateIn(".skip-front", { x: [0, 24 * dir] }, { duration: 0.16, ease });
+    animateIn(".skip-back", { x: [-24 * dir, 0] }, { duration: 0.16, ease });
   };
   return (
     <motion.button
+      type="button"
       className="media-btn"
       disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();
         press();
       }}
-      whileTap={disabled ? undefined : { scale: 0.9 }}
+      whileTap={disabled ? undefined : { scale: 0.92 }}
       aria-label={back ? t.previous : t.next}
+      title={back ? t.previous : t.next}
     >
       <span ref={scope} className="skip-wrap">
-        <span className="skip-layer skip-back" style={{ transform: `translateX(${-26 * dir}px)` }}>
-          <SkipIcon size={22} back={back} />
+        <span className="skip-layer skip-back" style={{ transform: `translateX(${-24 * dir}px)` }}>
+          <SkipIcon size={18} back={back} />
         </span>
         <span className="skip-layer skip-front">
-          <SkipIcon size={22} back={back} />
+          <SkipIcon size={18} back={back} />
         </span>
       </span>
     </motion.button>
@@ -242,6 +242,7 @@ function PlayButton({ state }: { state: MediaState }) {
   const t = useT().media;
   return (
     <motion.button
+      type="button"
       className="media-btn media-btn--play"
       disabled={!state.canPlayPause}
       onClick={(e) => {
@@ -249,19 +250,20 @@ function PlayButton({ state }: { state: MediaState }) {
         setOptimisticPlaying(!state.playing);
         media.playPause().catch(ignore);
       }}
-      whileTap={{ scale: 0.92 }}
+      whileTap={{ scale: 0.94 }}
       aria-label={state.playing ? t.pause : t.play}
+      title={state.playing ? t.pause : t.play}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={state.playing ? "pause" : "play"}
           className="media-btn-glyph"
-          initial={{ opacity: 0, scale: 0.7 }}
+          initial={{ opacity: 0, scale: 0.78 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.7 }}
-          transition={{ duration: 0.12 }}
+          exit={{ opacity: 0, scale: 0.78 }}
+          transition={{ duration: 0.1 }}
         >
-          {state.playing ? <PauseIcon size={28} /> : <PlayIcon size={28} />}
+          {state.playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
         </motion.span>
       </AnimatePresence>
     </motion.button>
@@ -276,6 +278,7 @@ function ShuffleButton({ state }: { state: MediaState }) {
   const disabled = !state.canShuffle;
   return (
     <motion.button
+      type="button"
       className={`media-btn media-btn--small ${on ? "media-btn--on" : ""}`}
       disabled={disabled}
       onClick={(e) => {
@@ -285,12 +288,12 @@ function ShuffleButton({ state }: { state: MediaState }) {
         setOptimisticShuffle(next);
         media.setShuffle(next).catch(ignore);
       }}
-      whileTap={disabled ? undefined : { scale: 0.9 }}
+      whileTap={disabled ? undefined : { scale: 0.92 }}
       aria-label={t.shuffle}
       aria-pressed={on}
       title={t.shuffle}
     >
-      <ShuffleIcon size={18} />
+      <ShuffleIcon size={16} />
     </motion.button>
   );
 }
@@ -303,6 +306,7 @@ function RepeatButton({ state }: { state: MediaState }) {
   const label = mode === "track" ? t.repeatOne : mode === "list" ? t.repeatAll : t.repeat;
   return (
     <motion.button
+      type="button"
       className={`media-btn media-btn--small ${active ? "media-btn--on" : ""}`}
       disabled={disabled}
       onClick={(e) => {
@@ -312,20 +316,16 @@ function RepeatButton({ state }: { state: MediaState }) {
         setOptimisticRepeat(next);
         media.setRepeat(next).catch(ignore);
       }}
-      whileTap={disabled ? undefined : { scale: 0.9 }}
+      whileTap={disabled ? undefined : { scale: 0.92 }}
       aria-label={label}
       aria-pressed={active}
       title={label}
     >
-      <RepeatIcon size={18} one={mode === "track"} />
+      <RepeatIcon size={16} one={mode === "track"} />
     </motion.button>
   );
 }
 
-/**
- * Elapsed time, bar and time left. The bar follows the clock with a
- * transform (no layout); the times re-render only when a second changes.
- */
 function Progress({ state, clock }: { state: MediaState; clock: MotionValue<number> }) {
   const t = useT().media;
   const duration = state.durationMs ?? 0;
@@ -349,7 +349,7 @@ function Progress({ state, clock }: { state: MediaState; clock: MotionValue<numb
     <div className="media-progress">
       <span className="media-time">{formatTime(shown)}</span>
       <div className="media-track">
-        <motion.div className="media-fill" style={{ scaleX: dragging !== null ? dragging / duration : fraction }} />
+        <motion.div className="media-fill" style={{ scaleX: dragging !== null && duration > 0 ? dragging / duration : fraction }} />
         {state.canSeek && (
           <input
             type="range"
@@ -375,16 +375,13 @@ function Progress({ state, clock }: { state: MediaState; clock: MotionValue<numb
   );
 }
 
-/** Height of one lyrics row and of the window (five rows). */
 const ROW = 27;
 const LYRICS_HEIGHT = ROW * 5;
-/** Rows above the current line: the one sung just before stays in view. */
 const ROWS_ABOVE = 1;
-const LYRIC_FONT = { size: 15, min: 10, weight: 800 };
+const LYRIC_FONT = { size: 14.5, min: 11, weight: 700 };
 
 let measureCanvas: HTMLCanvasElement | null = null;
 
-/** Each line's font size for a column `width` px wide. */
 function useFittedSizes(lines: LyricLine[], width: number): number[] {
   const [sizes, setSizes] = useState<number[]>([]);
   useEffect(() => {
@@ -401,11 +398,6 @@ function useFittedSizes(lines: LyricLine[], width: number): number[] {
   return sizes;
 }
 
-/**
- * Synced lyrics, one phrase per row. In the current line each word turns
- * white when it is sung; the other lines are dimmer and softer the further
- * they are. Clicking a line jumps there.
- */
 function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionValue<number>; canSeek: boolean }) {
   const { index, sung } = useSungWords(lines, clock);
   const box = useRef<HTMLDivElement>(null);
@@ -425,7 +417,7 @@ function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionVa
       y.set(target);
       return;
     }
-    const controls = animate(y, target, { type: "spring", stiffness: 240, damping: 30 });
+    const controls = animate(y, target, { type: "spring", stiffness: 260, damping: 32 });
     return () => controls.stop();
   }, [index, y]);
 
@@ -433,8 +425,10 @@ function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionVa
     <div ref={box} className="lyrics" style={{ height: LYRICS_HEIGHT }}>
       <motion.div className="lyrics-track" style={{ y }}>
         {lines.map((line, i) => (
-          <div
+          <button
             key={i}
+            type="button"
+            disabled={!canSeek}
             className={`lyric ${canSeek ? "lyric--seek" : ""}`}
             data-distance={Math.min(3, Math.abs(i - index))}
             style={{ height: ROW, fontSize: sizes[i] ?? LYRIC_FONT.size }}
@@ -450,27 +444,22 @@ function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionVa
                   </span>
                 ))
               : line.text || "♪"}
-          </div>
+          </button>
         ))}
       </motion.div>
     </div>
   );
 }
 
-/** The open panel: player on the left, synced lyrics on the right. */
 export function MediaExpanded() {
   const { state, accent } = useMedia();
   if (!state) return null;
   return <Player state={state} accent={accent} />;
 }
 
-/** Swipes closer together than this count as one. */
 const SWIPE_PAUSE_MS = 450;
 
-/**
- * Dots for the apps playing or paused, as an iPhone's page dots: the one
- * shown is a little bar, the ones playing are brighter. A dot shows its app.
- */
+/** Compact source switcher strip when multiple apps have active audio sessions. */
 function Sources({ state }: { state: MediaState }) {
   const t = useT().media;
   if (state.sources.length < 2) return null;
@@ -479,23 +468,24 @@ function Sources({ state }: { state: MediaState }) {
       {state.sources.map((s, i) => (
         <button
           key={s.id}
+          type="button"
           role="tab"
           aria-selected={s.id === state.source}
           aria-label={t.source(i + 1, state.sources.length)}
+          title={t.source(i + 1, state.sources.length)}
           className={`media-source ${s.id === state.source ? "media-source--on" : ""} ${s.playing ? "media-source--playing" : ""}`}
           onClick={(e) => {
             e.stopPropagation();
             if (s.id !== state.source) media.select(s.id).catch(ignore);
           }}
         >
-          <span className="media-source-dot" />
+          <span className="media-source-bar" />
         </button>
       ))}
     </div>
   );
 }
 
-/** A sideways swipe (trackpad, tilted wheel) goes to the next or previous source. */
 function useSourceSwipe(state: MediaState) {
   const last = useRef(0);
   return (e: React.WheelEvent) => {
@@ -515,17 +505,17 @@ function Player({ state, accent }: { state: MediaState; accent: string }) {
   const clock = usePlaybackClock(state);
   const lines = useLyrics(state);
   const swipe = useSourceSwipe(state);
-  // Keep the player column pinned left while the next track's lyrics are still loading
-  // so Previous/Next controls don't jump horizontally under the pointer.
   const hadLyricsRef = useRef(false);
   if (lines && lines.length > 0) hadLyricsRef.current = true;
   else if (lines === null) hadLyricsRef.current = false;
   const reserveLyrics = Boolean(lines) || (lines === undefined && hadLyricsRef.current);
+
   return (
     <div className={`media-expanded ${reserveLyrics ? "media-expanded--wide" : ""}`} style={accentStyle(accent)} onWheel={swipe}>
+      {!reserveLyrics && <Art url={state.artwork} size={140} radius={19} />}
       <div className="media-player">
         <div className="media-head">
-          <Art url={state.artwork} size={60} radius={14} />
+          {reserveLyrics && <Art url={state.artwork} size={60} radius={12} />}
           <div className="media-text">
             <Marquee text={state.title || t.unknownTitle} className="media-title media-title--lg" />
             <span className="media-artist">{state.artist}</span>

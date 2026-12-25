@@ -13,12 +13,14 @@ import {
   type AgentsStatus,
   type AgentUsage,
   type AgentUsageWindow,
+  type ConnectedAgent,
 } from "../../ipc/agents";
 import { openSettings } from "../../ipc/settings";
 import type { Size } from "../../island/geometry";
 import { localeOf, useLang, useT, type Lang } from "../../i18n";
 import { updateSettings, useSettings } from "../../settings/store";
-import { RING_IN_PILL_FROM, describe, fullest, groupProjects, minutesSince, needsYou, requestDetail, requestLine, span, stepKind, stepText, usageTone } from "./format";
+import { TgEmptyState, TgSwitch } from "../../ui/primitives";
+import { showClaudeConnection, RING_IN_PILL_FROM, describe, fullest, groupProjects, minutesSince, needsYou, requestDetail, requestLine, span, stepKind, stepText, usageTone } from "./format";
 import { useAgentsNow, useRefreshState, reloadUsage } from "./store";
 import "./agents.css";
 
@@ -28,8 +30,8 @@ const ignore = () => {};
 export const AGENTS_ACTIVITY_SIZE: Size = [320, 34, 17];
 /** The peek when one finishes, or starts to wait. */
 export const AGENTS_PEEK_SIZE: Size = [380, 52, 24];
-/** A permission asked: what, and the answers. */
-export const AGENTS_REQUEST_SIZE: Size = [460, 122, 28];
+/** A permission asked: room for unobstructed command preview and clear actions. */
+export const AGENTS_REQUEST_SIZE: Size = [480, 148, 28];
 /** Claude Code found running: listen to it? */
 export const AGENTS_OFFER_SIZE: Size = [430, 56, 26];
 /** How long "Allow" is held for a risky command. */
@@ -37,7 +39,6 @@ const HOLD_MS = 900;
 
 type T = ReturnType<typeof useT>["agents"];
 
-/** A four-pointed spark: an AI at work. */
 export function AgentsIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
@@ -47,7 +48,7 @@ export function AgentsIcon({ size = 18 }: { size?: number }) {
 }
 
 const glyph = (d: ReactNode, size = 14) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {d}
   </svg>
 );
@@ -56,7 +57,6 @@ const TerminalIcon = () => glyph(<path d="m5 7 5 5-5 5M12 17h7" />);
 const OpenIcon = () => glyph(<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />, 13);
 const KeyboardIcon = () => glyph(<path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8" />);
 
-/** Each kind of step's icon: a file, a page, a search, a command. */
 const STEP_ICONS: Record<ReturnType<typeof stepKind>, ReactNode> = {
   file: glyph(
     <>
@@ -80,23 +80,19 @@ const STEP_ICONS: Record<ReturnType<typeof stepKind>, ReactNode> = {
   other: glyph(<path d="M12 4c.5 3.8 2.6 5.9 6.5 6.5-3.9.6-6 2.7-6.5 6.5-.5-3.8-2.6-5.9-6.5-6.5 3.9-.6 6-2.7 6.5-6.5Z" />),
 };
 
-/** The state's colour, as a class. */
 const tone = (s: AgentSession) => `agent--${needsYou(s) ? "waiting" : s.state}`;
 
-/** Brings the session's window back, if it can. */
 const focus = (s: AgentSession) => {
   if (s.canFocus) focusAgent(s.id).catch(ignore);
 };
 
-/** A click inside the island that must not also open it. */
 const press = (run: () => void) => (e: React.MouseEvent) => {
   e.stopPropagation();
   run();
 };
 
-/** How much of a usage limit is used: a ring that fills, calm, then orange, then red. */
 export function UsageRing({ used, size = 18 }: { used: number; size?: number }) {
-  const stroke = size >= 18 ? 2.6 : 2.2;
+  const stroke = size >= 18 ? 2.4 : 2;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const filled = Math.min(100, Math.max(0, used)) / 100;
@@ -118,7 +114,6 @@ export function UsageRing({ used, size = 18 }: { used: number; size?: number }) 
   );
 }
 
-/** Every limit of an AI, one line each, for its tooltip. */
 function usageDetails(u: AgentUsage, t: T, now: number): string {
   const lines = u.windows.map((w) => {
     const parts = [t.usage(Math.round(w.used), t.window(w.minutes))];
@@ -131,7 +126,7 @@ function usageDetails(u: AgentUsage, t: T, now: number): string {
   return lines.join("\n");
 }
 
-/** The closed island: what the lead session does, since when; a ring only when its AI's limit nears. */
+/** Closed island pill: icon left, concise activity middle, tabular count/duration right. */
 export function AgentsActivity({ session, more, usage }: { session: AgentSession; more: number; usage?: AgentUsage }) {
   const t = useT().agents;
   const now = useAgentsNow();
@@ -156,7 +151,7 @@ export function AgentsActivity({ session, more, usage }: { session: AgentSession
 function ProviderIcon({ agent, size = 15 }: { agent: string; size?: number }) {
   if (agent === "claude") {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <path d="M12 2.5v19M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M6.2 3.8l11.6 16.4M17.8 3.8 6.2 20.2" />
       </svg>
     );
@@ -204,7 +199,7 @@ function UsageCard({ usage, now, lang }: { usage: AgentUsage; now: number; lang:
       <div className="usage-card-head">
         <span className="usage-card-title">
           <span className="usage-card-icon">
-            <ProviderIcon agent={usage.agent} size={15} />
+            <ProviderIcon agent={usage.agent} size={14} />
           </span>
           <strong>{t.providerName(usage.agent)}</strong>
           {usage.plan && <span className="usage-card-plan">{usage.plan}</span>}
@@ -242,23 +237,24 @@ function UsageCard({ usage, now, lang }: { usage: AgentUsage; now: number; lang:
   );
 }
 
-/** Inline Services toggle panel for connecting/disconnecting Claude, Codex, and Antigravity. */
-function ServicesDrawer({ onClose }: { onClose(): void }) {
+/** Inline Services toggle drawer including Claude, Codex, Antigravity, and OpenCode. */
+function ServicesDrawer({ onClose, status, setStatus }: {
+  onClose(): void;
+  status: AgentsStatus | null;
+  setStatus(status: AgentsStatus): void;
+}) {
   const t = useT().agents;
-  const [status, setStatus] = useState<AgentsStatus | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    getAgentsStatus().then(setStatus).catch(ignore);
-  }, []);
 
-  const list: Array<{ id: "codex" | "claude" | "antigravity"; name: string }> = [
+  const list: Array<{ id: ConnectedAgent; name: string }> = [
     { id: "codex", name: t.providerName("codex") },
     { id: "claude", name: t.providerName("claude") },
     { id: "antigravity", name: t.providerName("antigravity") },
+    { id: "opencode", name: t.providerName("opencode") },
   ];
 
-  const toggle = (id: "codex" | "claude" | "antigravity", on: boolean) => {
+  const toggle = (id: ConnectedAgent, on: boolean) => {
     setBusy(id);
     connectAgent(id, on)
       .then(setStatus)
@@ -282,16 +278,13 @@ function ServicesDrawer({ onClose }: { onClose(): void }) {
               <span className="usage-service-state">
                 {missing ? t.serviceMissing : on ? t.serviceOn : t.serviceOff}
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={on}
-                disabled={missing || busy === svc.id}
-                className={`usage-switch usage-switch--sm ${on ? "usage-switch--on" : ""}`}
-                onClick={press(() => toggle(svc.id, !on))}
-              >
-                <span className="usage-switch-thumb" />
-              </button>
+              <TgSwitch
+                size="sm"
+                checked={on}
+                label={svc.name}
+                disabled={!status || missing || busy !== null}
+                onChange={(next) => toggle(svc.id, next)}
+              />
             </span>
           </div>
         );
@@ -299,7 +292,7 @@ function ServicesDrawer({ onClose }: { onClose(): void }) {
       <div className="usage-services-foot">
         <button
           type="button"
-          className="usage-pill-btn"
+          className="tg-btn tg-btn--ghost"
           onClick={press(() => {
             openSettings().catch(ignore);
             onClose();
@@ -312,7 +305,6 @@ function ServicesDrawer({ onClose }: { onClose(): void }) {
   );
 }
 
-/** The top of the agents tab: each AI's fullest limit, a ring and a percentage; the rest in its tooltip. */
 export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
   const t = useT().agents;
   const now = useAgentsNow();
@@ -326,7 +318,7 @@ export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
           <span key={u.agent} className="usage-agent" title={usageDetails(u, t, now)}>
             <span className="usage-name">{t.name(u.agent)}</span>
             <UsageRing used={w.used} size={16} />
-            <span className="usage-percent">{Math.round(w.used)} %</span>
+            <span className="usage-percent">{Math.round(w.used)}%</span>
             <span className="usage-length">{t.window(w.minutes)}</span>
             {soon.length > 0 && <span className="usage-soon">{t.fullIn(span(Math.min(...soon), t.dayUnit))}</span>}
           </span>
@@ -336,8 +328,7 @@ export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
   );
 }
 
-/** "Allow" held down for a moment: a risky command is never allowed by a slip. */
-function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
+function HoldButton({ label, disabled = false, onDone }: { label: string; disabled?: boolean; onDone(): void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const stop = () => {
@@ -346,7 +337,7 @@ function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
     setHolding(false);
   };
   const start = () => {
-    if (timer.current !== undefined) return;
+    if (disabled || timer.current !== undefined) return;
     setHolding(true);
     timer.current = window.setTimeout(() => {
       stop();
@@ -356,6 +347,8 @@ function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <button
+      type="button"
+      disabled={disabled}
       className={`agent-button agent-button--danger ${holding ? "agent-button--holding" : ""}`}
       style={{ "--hold": `${HOLD_MS}ms` } as React.CSSProperties}
       onClick={(e) => e.stopPropagation()}
@@ -380,29 +373,37 @@ function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
   );
 }
 
-/** The answers to a permission: deny, the terminal, always (when offered), allow. */
-function Answers({ session }: { session: AgentSession }) {
+/** Clear, safe approval bar: Deny (left, danger cue), Terminal, Always (outline), Allow (primary right). */
+function Answers({
+  session,
+  pending,
+  onAnswer,
+}: {
+  session: AgentSession;
+  pending: boolean;
+  onAnswer(decision: AgentDecision, always?: boolean): void;
+}) {
   const t = useT().agents;
   const request = session.request;
   if (!request) return null;
-  const answer = (decision: AgentDecision, always = false) => decideAgent(request.id, decision, undefined, always).catch(ignore);
   return (
     <div className="agent-answers">
-      <button className="agent-button" onClick={press(() => answer("deny"))}>
+      <button type="button" disabled={pending} className="agent-button agent-button--deny" onClick={press(() => onAnswer("deny"))}>
         {t.deny}
       </button>
-      <button className="agent-button agent-button--icon" title={t.terminalHint} aria-label={t.terminalHint} onClick={press(() => answer("terminal"))}>
+      <button type="button" disabled={pending} className="agent-button agent-button--icon" title={t.terminalHint} aria-label={t.terminalHint} onClick={press(() => onAnswer("terminal"))}>
         <TerminalIcon />
       </button>
+      <span className="agent-answers-spacer" />
       {request.always && !request.danger && (
-        <button className="agent-button" title={t.alwaysHint} onClick={press(() => answer("allow", true))}>
+        <button type="button" disabled={pending} className="agent-button agent-button--always" title={t.alwaysHint} onClick={press(() => onAnswer("allow", true))}>
           {t.always}
         </button>
       )}
       {request.danger ? (
-        <HoldButton label={t.hold} onDone={() => answer("allow")} />
+        <HoldButton disabled={pending} label={t.hold} onDone={() => onAnswer("allow")} />
       ) : (
-        <button className="agent-button agent-button--main" onClick={press(() => answer("allow"))}>
+        <button type="button" disabled={pending} className="agent-button agent-button--main" onClick={press(() => onAnswer("allow"))}>
           {t.allow}
         </button>
       )}
@@ -410,7 +411,6 @@ function Answers({ session }: { session: AgentSession }) {
   );
 }
 
-/** Who asks: the spark, the agent and its project, and what it wants. */
 function RequestHead({ session, aside, danger = false, onBack }: { session: AgentSession; aside: string; danger?: boolean; onBack?: () => void }) {
   const messages = useT();
   const t = messages.agents;
@@ -420,33 +420,80 @@ function RequestHead({ session, aside, danger = false, onBack }: { session: Agen
         <AgentsIcon size={15} />
       </span>
       <span className="agent-request-who">
-        {t.name(session.agent)} · {session.project}{session.worktree && ` / ${session.worktree}`}
+        <span className="agent-request-repo">{session.project}{session.worktree ? ` / ${session.worktree}` : ""}</span>
+        <span className="agent-request-provider">{t.name(session.agent)}</span>
       </span>
       <span className={`agent-request-verb ${danger ? "agent-request-verb--danger" : ""}`}>{aside}</span>
-      {onBack && <button className="agent-review-back" onClick={press(onBack)} aria-label={messages.workflow.backToAgents} title={messages.workflow.backToAgents}>
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="m9.5 4-4 4 4 4" /></svg>
-      </button>}
+      {onBack && (
+        <button type="button" className="agent-review-back" onClick={press(onBack)} aria-label={messages.workflow.backToAgents} title={messages.workflow.backToAgents}>
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="m9.5 4-4 4 4 4" /></svg>
+        </button>
+      )}
     </div>
   );
 }
 
-/** A permission asked while its user was away: what (the command, the change, the plan), and the answers. */
+/**
+ * Permission card: shows repository/worktree, unobstructed command or diff
+ * preview (never ellipsis-truncated), safe action hierarchy, and inline errors.
+ */
 export function AgentsRequest({ session, onBack }: { session: AgentSession; onBack?: () => void }) {
   const t = useT().agents;
   const request = session.request;
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setPending(false);
+    setError(false);
+  }, [request?.id]);
+
   if (!request) return null;
   const line = requestLine(request, t.request);
   const plan = request.tool === "ExitPlanMode" && request.detail;
-  const longDetail = !request.diff && !plan && requestDetail(request);
+  const fullCommand = !request.diff && !plan ? (requestDetail(request) ?? line.what) : null;
+
+  const submit = (decision: AgentDecision, always = false) => {
+    if (pending) return;
+    setPending(true);
+    setError(false);
+    decideAgent(request.id, decision, undefined, always)
+      .catch(() => {
+        setPending(false);
+        setError(true);
+      });
+  };
+
   return (
-    <div className={`agent-request ${request.danger ? "agent--danger" : "agent--waiting"}`}>
+    <div
+      className={`agent-request ${request.danger ? "agent--danger" : "agent--waiting"}`}
+      onKeyDown={(e) => {
+        if (pending || e.metaKey || e.ctrlKey || e.altKey) return;
+        const target = e.target as HTMLElement | null;
+        if (target?.tagName === "BUTTON" || target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") return;
+        const key = e.key.toLowerCase();
+        if (key === "d") {
+          e.preventDefault();
+          submit("deny");
+        } else if (key === "t") {
+          e.preventDefault();
+          submit("terminal");
+        } else if (e.key === "Enter" && !request.danger) {
+          e.preventDefault();
+          submit("allow");
+        }
+      }}
+    >
       <RequestHead session={session} aside={request.danger ? `${t.danger} · ${line.verb}` : line.verb} danger={request.danger} onBack={onBack} />
       {plan ? (
         <div className="agent-request-plan" onClick={(e) => e.stopPropagation()}>
           {request.detail}
         </div>
-      ) : longDetail ? (
-        <pre className="agent-request-plan agent-command-detail" tabIndex={0} onClick={(event) => event.stopPropagation()}>{longDetail}</pre>
+      ) : fullCommand ? (
+        <div className="agent-command-wrap" onClick={(e) => e.stopPropagation()}>
+          <pre className="agent-command-box" tabIndex={0}>{fullCommand}</pre>
+          {line.size && <span className="agent-request-size">{line.size}</span>}
+        </div>
       ) : (
         (line.what || line.size) && (
           <div className="agent-request-what" title={line.what ?? undefined}>
@@ -465,16 +512,13 @@ export function AgentsRequest({ session, onBack }: { session: AgentSession; onBa
           ))}
         </div>
       )}
-      <Answers session={session} />
+      {error && <div className="agent-request-error" role="alert">{t.actionFailed}</div>}
+      <Answers session={session} pending={pending} onAnswer={submit} />
     </div>
   );
 }
 
-/**
- * A question Claude asks: one at a time, its options to pick (several where
- * it allows), or a typed answer; then the answers go back to Claude as if
- * given in the terminal.
- */
+/** Multi-step question card with Back support and error recovery. */
 export function AgentsQuestion({ session, onBack }: { session: AgentSession; onBack?: () => void }) {
   const t = useT().agents;
   const request = session.request;
@@ -483,8 +527,10 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
   const [picked, setPicked] = useState<AgentPick[]>(() => questions.map(() => []));
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  // The island takes the keyboard while an answer is typed, and gives it back after.
+
   useEffect(() => {
     if (!typing) return;
     agentKeyboard(true).catch(ignore);
@@ -493,11 +539,20 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
       agentKeyboard(false).catch(ignore);
     };
   }, [typing]);
+
   if (!request || questions.length === 0) return null;
   const question = questions[Math.min(at, questions.length - 1)];
   const mine = Array.isArray(picked[at]) ? (picked[at] as number[]) : [];
   const last = at === questions.length - 1;
-  const send = (all: AgentPick[]) => decideAgent(request.id, "allow", all).catch(ignore);
+  const send = (all: AgentPick[]) => {
+    if (pending) return;
+    setPending(true);
+    setError(false);
+    decideAgent(request.id, "allow", all).catch(() => {
+      setPending(false);
+      setError(true);
+    });
+  };
   const answerWith = (answer: AgentPick) => {
     const next = picked.map((p, i) => (i === at ? answer : p));
     setPicked(next);
@@ -506,12 +561,13 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
   };
   const pick = (index: number) =>
     press(() => {
+      if (pending) return;
       if (!question.multiSelect) return answerWith([index]);
       setPicked(picked.map((p, i) => (i !== at ? p : mine.includes(index) ? mine.filter((x) => x !== index) : [...mine, index])));
     });
   const typed = () => {
     const value = text.trim();
-    if (!value) return;
+    if (!value || pending) return;
     setTyping(false);
     setText("");
     answerWith(value);
@@ -538,10 +594,14 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
             className="agent-type-input"
             value={text}
             placeholder={t.typeAnswer}
+            aria-label={t.typeAnswer}
             maxLength={2000}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Escape") setTyping(false);
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setTyping(false);
+              }
             }}
           />
         </form>
@@ -550,8 +610,10 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
           {question.options.map((o, i) => (
             <button
               key={o.label}
+              type="button"
               role={question.multiSelect ? "checkbox" : "radio"}
               aria-checked={mine.includes(i)}
+              disabled={pending}
               className={`agent-option ${mine.includes(i) ? "agent-option--on" : ""}`}
               title={o.description}
               onClick={pick(i)}
@@ -563,32 +625,66 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
           ))}
         </div>
       )}
+      {error && <div className="agent-request-error" role="alert">{t.actionFailed}</div>}
       <div className="agent-answers">
         {typing ? (
           <>
-            <button className="agent-button" onClick={press(() => setTyping(false))}>
+            <button type="button" className="agent-button" onClick={press(() => setTyping(false))}>
               {t.cancel}
             </button>
-            <button className="agent-button agent-button--main" disabled={!text.trim()} onClick={press(typed)}>
+            <span className="agent-answers-spacer" />
+            <button type="button" className="agent-button agent-button--main" disabled={pending || !text.trim()} onClick={press(typed)}>
               {last ? t.send : t.next}
             </button>
           </>
         ) : (
           <>
-            <button className="agent-button" onClick={press(() => decideAgent(request.id, "deny").catch(ignore))}>
+            {at > 0 && (
+              <button type="button" disabled={pending} className="agent-button" onClick={press(() => setAt(at - 1))}>
+                {t.back}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={pending}
+              className="agent-button agent-button--deny"
+              onClick={press(() => {
+                setPending(true);
+                decideAgent(request.id, "deny").catch(() => {
+                  setPending(false);
+                  setError(true);
+                });
+              })}
+            >
               {t.skip}
             </button>
-            <button className="agent-button" onClick={press(() => setTyping(true))}>
+            <button type="button" disabled={pending} className="agent-button" onClick={press(() => setTyping(true))}>
               <KeyboardIcon />
               {t.other}
             </button>
-            <button className="agent-button agent-button--icon" title={t.terminalHint} aria-label={t.terminalHint} onClick={press(() => decideAgent(request.id, "terminal").catch(ignore))}>
+            <button
+              type="button"
+              disabled={pending}
+              className="agent-button agent-button--icon"
+              title={t.terminalHint}
+              aria-label={t.terminalHint}
+              onClick={press(() => {
+                setPending(true);
+                decideAgent(request.id, "terminal").catch(() => {
+                  setPending(false);
+                  setError(true);
+                });
+              })}
+            >
               <TerminalIcon />
             </button>
             {question.multiSelect && (
-              <button className="agent-button agent-button--main" disabled={mine.length === 0} onClick={press(() => answerWith(mine))}>
-                {last ? t.send : t.next}
-              </button>
+              <>
+                <span className="agent-answers-spacer" />
+                <button type="button" className="agent-button agent-button--main" disabled={pending || mine.length === 0} onClick={press(() => answerWith(mine))}>
+                  {last ? t.send : t.next}
+                </button>
+              </>
             )}
           </>
         )}
@@ -597,17 +693,32 @@ export function AgentsQuestion({ session, onBack }: { session: AgentSession; onB
   );
 }
 
-/** A session that has just finished, or has just started to wait: a click brings its window back. */
 export function AgentsPeek({ session }: { session: AgentSession }) {
   const t = useT().agents;
   return (
-    <div className={`agent-peek ${tone(session)} ${session.canFocus ? "agent-peek--link" : ""}`} title={session.canFocus ? t.open : undefined} onClick={session.canFocus ? press(() => focus(session)) : undefined}>
+    <div
+      className={`agent-peek ${tone(session)} ${session.canFocus ? "agent-peek--link" : ""}`}
+      role={session.canFocus ? "button" : undefined}
+      tabIndex={session.canFocus ? 0 : undefined}
+      title={session.canFocus ? t.open : undefined}
+      onClick={session.canFocus ? press(() => focus(session)) : undefined}
+      onKeyDown={
+        session.canFocus
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                focus(session);
+              }
+            }
+          : undefined
+      }
+    >
       <span className="agent-peek-icon">
-        <AgentsIcon size={18} />
+        <AgentsIcon size={16} />
       </span>
       <span className="agent-peek-text">
         <span className="agent-peek-title">
-          {t.name(session.agent)} · {session.project}
+          {session.project}{session.worktree ? ` / ${session.worktree}` : ""} · {t.name(session.agent)}
         </span>
         <span className="agent-peek-state">{session.state === "question" ? t.asks : describe(session, t)}</span>
       </span>
@@ -620,13 +731,12 @@ export function AgentsPeek({ session }: { session: AgentSession }) {
   );
 }
 
-/** Claude Code found running: an offer to follow it, answered once. */
 export function AgentsOffer({ state, onConnect, onLater }: { state: "ask" | "done" | "failed"; onConnect(): void; onLater(): void }) {
   const t = useT().agents;
   return (
     <div className="agent-offer agent--working">
       <span className="agent-peek-icon">
-        <AgentsIcon size={18} />
+        <AgentsIcon size={16} />
       </span>
       <span className="agent-peek-text">
         <span className="agent-peek-title">{t.offerTitle}</span>
@@ -634,10 +744,10 @@ export function AgentsOffer({ state, onConnect, onLater }: { state: "ask" | "don
       </span>
       {state === "ask" && (
         <span className="agent-answers agent-answers--compact">
-          <button className="agent-button" onClick={press(onLater)}>
+          <button type="button" className="agent-button" onClick={press(onLater)}>
             {t.offerLater}
           </button>
-          <button className="agent-button agent-button--main" onClick={press(onConnect)}>
+          <button type="button" className="agent-button agent-button--main" onClick={press(onConnect)}>
             {t.offerConnect}
           </button>
         </span>
@@ -646,35 +756,41 @@ export function AgentsOffer({ state, onConnect, onLater }: { state: "ask" | "don
   );
 }
 
-/** One step of a session: the whole line opens what it worked on, when it can. */
 function Step({ session, step, index }: { session: AgentSession; step: AgentAction; index: number }) {
   const t = useT().agents;
   const kind = stepKind(step);
   const opens = Boolean(step.link) && (kind === "file" || kind === "page" || kind === "search");
   const label = kind === "page" ? t.openLink : kind === "search" ? t.search : t.openFile;
+  if (opens) {
+    return (
+      <button
+        type="button"
+        className={`agent-step agent-step--link ${step.failed ? "agent-step--failed" : ""}`}
+        title={`${label} · ${step.link}`}
+        onClick={press(() => openAgentStep(session.id, index).catch(ignore))}
+      >
+        <span className="agent-step-icon">{STEP_ICONS[kind]}</span>
+        <span className="agent-step-text">{stepText(step, t)}</span>
+        {step.failed && <span className="agent-step-failed">{t.stepFailed}</span>}
+        <span className="agent-step-open" aria-hidden="true">
+          <OpenIcon />
+        </span>
+      </button>
+    );
+  }
   return (
     <div
-      className={`agent-step ${step.failed ? "agent-step--failed" : ""} ${opens ? "agent-step--link" : ""}`}
-      title={opens ? `${label} · ${step.link}` : (step.target ?? undefined)}
-      onClick={opens ? press(() => openAgentStep(session.id, index).catch(ignore)) : (e) => e.stopPropagation()}
+      className={`agent-step ${step.failed ? "agent-step--failed" : ""}`}
+      title={step.target ?? undefined}
+      onClick={(e) => e.stopPropagation()}
     >
       <span className="agent-step-icon">{STEP_ICONS[kind]}</span>
       <span className="agent-step-text">{stepText(step, t)}</span>
       {step.failed && <span className="agent-step-failed">{t.stepFailed}</span>}
-      {opens && (
-        <span className="agent-step-open" aria-hidden="true">
-          <OpenIcon />
-        </span>
-      )}
     </div>
   );
 }
 
-/**
- * The agents tab: each AI's limits; a row per session, in the order they
- * started; under the one in focus (hovered, else the newest), how full its
- * context is and its latest steps.
- */
 export function AgentsPanel({
   rows,
   focusId,
@@ -686,10 +802,8 @@ export function AgentsPanel({
   rows: readonly AgentSession[];
   focusId: string | null;
   steps: number;
-  /** Each AI's limits, shown as cards. */
   usage: readonly AgentUsage[];
   onFocus(id: string): void;
-  /** A permission or a question waits: show its card (the island closes on it). */
   onShow(id: string): void;
 }) {
   const messages = useT();
@@ -702,6 +816,20 @@ export function AgentsPanel({
   const refreshState = useRefreshState();
   const refreshing = refreshState === "loading";
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [connections, setConnections] = useState<AgentsStatus | null>(null);
+  useEffect(() => {
+    let live = true;
+    const check = () => getAgentsStatus().then((next) => {
+      if (live) setConnections(next);
+    }).catch(ignore);
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [refreshState]);
+  const showClaude = showClaudeConnection(connections, rows, usage);
   const waiting = rows.filter(needsYou);
   const projects = groupProjects(rows.filter((session) => !needsYou(session)));
   const groups = waiting.length ? [waiting, ...projects] : projects;
@@ -726,25 +854,17 @@ export function AgentsPanel({
   return (
     <div className="agent-panel" onClick={(e) => e.stopPropagation()}>
       <div className="usage-header">
-        <label className="usage-alert-toggle" onClick={(e) => e.stopPropagation()}>
+        <div className="usage-alert-toggle">
           <span>{t.usageAlertLabel}</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={alertOn}
-            className={`usage-switch ${alertOn ? "usage-switch--on" : ""}`}
-            onClick={press(toggleAlert)}
-          >
-            <span className="usage-switch-thumb" />
-          </button>
-        </label>
+          <TgSwitch size="sm" checked={alertOn} label={t.usageAlertLabel} onChange={toggleAlert} />
+        </div>
         <div className="usage-header-actions">
           {settings.agents.usage && (
             <>
               <span className="usage-updated" role="status">{status}</span>
               <button
                 type="button"
-                className="usage-icon-btn"
+                className={`tg-icon-btn ${refreshing ? "tg-icon-btn--busy" : ""}`}
                 aria-label={t.usageRefresh}
                 aria-busy={refreshing}
                 disabled={refreshing}
@@ -768,9 +888,17 @@ export function AgentsPanel({
       </div>
 
       {servicesOpen ? (
-        <ServicesDrawer onClose={() => setServicesOpen(false)} />
+        <ServicesDrawer status={connections} setStatus={setConnections} onClose={() => setServicesOpen(false)} />
       ) : (
         <>
+          {showClaude && (
+            <div className="claude-connection">
+              <ProviderIcon agent="claude" size={15} />
+              <strong>{t.providerName("claude")}</strong>
+              <span>{t.serviceOn}</span>
+              <span>{t.claudeWaiting}</span>
+            </div>
+          )}
           {orderedUsage.length > 0 && (
             <div className={`usage-grid ${orderedUsage.length === 1 ? "usage-grid--single" : ""}`}>
               {orderedUsage.map((u) => (
@@ -779,66 +907,80 @@ export function AgentsPanel({
             </div>
           )}
 
-          {rows.length === 0 && orderedUsage.length === 0 && (
-            <div className="agent-empty">{t.empty}</div>
+          {!showClaude && rows.length === 0 && orderedUsage.length === 0 && (
+            <TgEmptyState icon={<AgentsIcon size={20} />} title={t.empty} hint={workflow.reviewShortcut} />
           )}
 
           {rows.length > 0 && (
             <div className="agent-sessions-block">
               {orderedUsage.length > 0 && (
                 <div className="agent-sessions-divider">
-                  <span />
-                  <em>{t.usageSessions}</em>
-                  <span />
+                  <span>{t.usageSessions}</span>
                 </div>
               )}
               {groups.map((group) => (
-                  <Fragment key={group === waiting ? "approval-queue" : `project:${group[0].projectKey || group[0].project}`}>
-                    {group === waiting || projects.length > 1 ? (
-                      <h3 className="agent-project-heading" title={group === waiting ? workflow.reviewShortcut : group[0].projectKey}>
-                        {group === waiting ? workflow.pendingApprovals : group[0].project}
-                      </h3>
-                    ) : null}
-                    {group.map((s) => {
-                const open = s.id === focusId;
-                return (
-                  <div key={s.id} className={`agent-session ${open ? "agent-session--open" : ""}`} onPointerEnter={() => onFocus(s.id)}>
-                    <div className={`agent-row ${tone(s)} ${s.canFocus ? "agent-row--link" : ""}`} title={s.canFocus ? t.open : undefined} onClick={s.canFocus ? press(() => focus(s)) : (e) => e.stopPropagation()}>
-                      <span className="agent-dot" />
-                      <span className="agent-text">
-                        <span className="agent-title">
-                          {s.project}{s.worktree && ` / ${s.worktree}`}
-                          <span className="agent-name">{t.name(s.agent)}</span>
-                        </span>
-                        <span className="agent-sub">{s.request ? requestSummary(s, t) : describe(s, t)}</span>
-                      </span>
-                      {s.request ? (
-                        <button className="agent-button agent-button--main agent-button--small" onClick={press(() => onShow(s.id))}>
-                          {t.show}
-                        </button>
-                      ) : (
-                        <span className="agent-time">{t.duration(minutesSince(s.since, now))}</span>
-                      )}
-                    </div>
-                    {open && (s.context != null || steps > 0) && (
-                      <div className="agent-steps">
-                        {s.context != null && (
-                          <div className="agent-step agent-context">
-                            <span className="agent-step-icon">
-                              <UsageRing used={s.context} size={13} />
+                <Fragment key={group === waiting ? "approval-queue" : `project:${group[0].projectKey || group[0].project}`}>
+                  {group === waiting || projects.length > 1 ? (
+                    <h3 className={`agent-project-heading ${group === waiting ? "agent-project-heading--waiting" : ""}`} title={group === waiting ? workflow.reviewShortcut : group[0].projectKey}>
+                      {group === waiting ? workflow.pendingApprovals : group[0].project}
+                    </h3>
+                  ) : null}
+                  {group.map((s) => {
+                    const open = s.id === focusId;
+                    return (
+                      <div key={s.id} className={`agent-session ${open ? "agent-session--open" : ""}`} onPointerEnter={() => onFocus(s.id)}>
+                        <div
+                          className={`agent-row ${tone(s)} ${s.canFocus ? "agent-row--link" : ""}`}
+                          role={s.canFocus ? "button" : undefined}
+                          tabIndex={s.canFocus ? 0 : undefined}
+                          title={s.canFocus ? t.open : undefined}
+                          onClick={s.canFocus ? press(() => focus(s)) : (e) => e.stopPropagation()}
+                          onKeyDown={
+                            s.canFocus
+                              ? (e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    focus(s);
+                                  }
+                                }
+                              : undefined
+                          }
+                        >
+                          <span className="agent-dot" />
+                          <span className="agent-text">
+                            <span className="agent-title">
+                              <span className="agent-repo">{s.project}{s.worktree ? ` / ${s.worktree}` : ""}</span>
+                              <span className="agent-name">{t.providerName(s.agent)}</span>
                             </span>
-                            <span className="agent-step-text">{t.context(Math.round(s.context))}</span>
+                            <span className="agent-sub">{s.request ? requestSummary(s, t) : describe(s, t)}</span>
+                          </span>
+                          {s.request ? (
+                            <button type="button" className="agent-button agent-button--main agent-button--small" onClick={press(() => onShow(s.id))}>
+                              {t.show}
+                            </button>
+                          ) : (
+                            <span className="agent-time">{t.duration(minutesSince(s.since, now))}</span>
+                          )}
+                        </div>
+                        {open && (s.context != null || steps > 0) && (
+                          <div className="agent-steps">
+                            {s.context != null && (
+                              <div className="agent-step agent-context">
+                                <span className="agent-step-icon">
+                                  <UsageRing used={s.context} size={13} />
+                                </span>
+                                <span className="agent-step-text">{t.context(Math.round(s.context))}</span>
+                              </div>
+                            )}
+                            {s.recent.slice(0, steps).map((step, i) => (
+                              <Step key={`${step.at}:${i}`} session={s} step={step} index={i} />
+                            ))}
                           </div>
                         )}
-                        {s.recent.slice(0, steps).map((step, i) => (
-                          <Step key={`${step.at}:${i}`} session={s} step={step} index={i} />
-                        ))}
                       </div>
-                    )}
-                  </div>
-                );
-                    })}
-                  </Fragment>
+                    );
+                  })}
+                </Fragment>
               ))}
             </div>
           )}
@@ -848,7 +990,6 @@ export function AgentsPanel({
   );
 }
 
-/** "Lancer git push --force", on one line; a question, as asked. */
 function requestSummary(s: AgentSession, t: T): string {
   const request = s.request!;
   if (request.questions) return request.questions[0].question;

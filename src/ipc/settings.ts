@@ -17,7 +17,7 @@ export interface Hotkey {
 }
 export const SHORTCUTS: Shortcut[] = ["Alt+Space", "Ctrl+Alt+Space", "Ctrl+Shift+Space", "Alt+Q"];
 
-export type Theme = "midnight" | "ocean" | "forest" | "ember" | "graphite";
+export type Theme = "midnight" | "ocean" | "forest" | "ember" | "graphite" | "glass";
 export type ScreenAnchor = "left" | "center" | "right";
 export type TemperatureUnit = "celsius" | "fahrenheit";
 export type WeekStart = "monday" | "sunday";

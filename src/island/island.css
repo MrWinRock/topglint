@@ -7,8 +7,15 @@
   pointer-events: none;
 }
 
-.island-stage[data-anchor="left"] { justify-content: flex-start; padding-inline-start: 2px; }
-.island-stage[data-anchor="right"] { justify-content: flex-end; padding-inline-end: 2px; }
+.island-stage[data-anchor="left"] {
+  justify-content: flex-start;
+  padding-inline-start: 2px;
+}
+
+.island-stage[data-anchor="right"] {
+  justify-content: flex-end;
+  padding-inline-end: 2px;
+}
 
 .island {
   position: relative;
@@ -29,12 +36,13 @@
   fill: var(--theme-shell);
 }
 
-/* Follows the body's animated shape; content beyond it is cut off. */
 .island-clip {
   position: absolute;
   top: 0;
   overflow: hidden;
   contain: layout paint;
+  box-shadow: inset 0 0 0 1px var(--border-subtle), 0 2px 4px #03061738;
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--theme-color) 6%, transparent), transparent 55%);
 }
 
 /* Laid out at its final size from the start, so it never reflows mid-morph. */

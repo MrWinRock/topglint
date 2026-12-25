@@ -124,6 +124,7 @@ pub enum Theme {
     Forest,
     Ember,
     Graphite,
+    Glass,
     #[default]
     #[serde(other)]
     Midnight,
@@ -672,6 +673,13 @@ mod tests {
         let off: Settings =
             serde_json::from_str(r#"{ "general": { "islandShortcut": "off" } }"#).unwrap();
         assert!(off.general.island_shortcut.is_none());
+    }
+
+    #[test]
+    fn glass_theme_round_trips_with_the_desktop_key() {
+        let theme: Theme = serde_json::from_str(r#""glass""#).unwrap();
+        assert_eq!(theme, Theme::Glass);
+        assert_eq!(serde_json::to_string(&theme).unwrap(), r#""glass""#);
     }
 
     #[test]

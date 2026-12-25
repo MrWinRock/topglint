@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from "vitest";
 import type { AgentSession } from "../../ipc/agents";
 import { en } from "../../i18n/en";
-import { agentNews, agentsLayout, groupProjects, span, describe, diffCardSize, fullest, leadSession, questionCardSize, requestLine, sortSessions, stepKind, stepText, usageTone } from "./format";
+import { showClaudeConnection, agentNews, agentsLayout, groupProjects, span, describe, diffCardSize, fullest, leadSession, questionCardSize, requestLine, sortSessions, stepKind, stepText, usageTone } from "./format";
 
 const session = (id: string, state: AgentSession["state"], since = 0, tool: string | null = null, target: string | null = null): AgentSession => ({
   id,
@@ -86,6 +86,20 @@ group("requestLine", () => {
       size: "+3 −1",
     });
     expect(requestLine({ ...request, tool: "Write", target: "new.ts", detail: null, added: 12, removed: null }, en.agents.request).size).toBe("+12");
+  });
+});
+
+group("Claude connection", () => {
+  const status = { claude: "on", codex: "on", antigravity: "off", opencode: "off" } as const;
+  const usage = { agent: "codex", windows: [], updated: 1 };
+  it("shows Claude alongside other providers before its first usage report", () => {
+    expect(showClaudeConnection(status, [], [usage])).toBe(true);
+    expect(showClaudeConnection({ ...status, claude: "off" }, [], [usage])).toBe(false);
+    expect(showClaudeConnection(null, [], [])).toBe(false);
+  });
+  it("yields to a real Claude session or usage report", () => {
+    expect(showClaudeConnection(status, [{ ...session("a", "working"), agent: "claude" }], [])).toBe(false);
+    expect(showClaudeConnection(status, [], [{ ...usage, agent: "claude" }])).toBe(false);
   });
 });
 

@@ -3,8 +3,8 @@ import type { Size } from "../../island/geometry";
 import { useT } from "../../i18n";
 import "./mirror.css";
 
-/** The open panel: a 16:9 picture with a little room around it. */
-export const MIRROR_SIZE: Size = [372, 222, 28];
+/** The open panel: a 16:9 webcam preview with refined framing. */
+export const MIRROR_SIZE: Size = [388, 226, 26];
 
 export function MirrorIcon({ size = 18 }: { size?: number }) {
   return (
@@ -16,10 +16,6 @@ export function MirrorIcon({ size = 18 }: { size?: number }) {
 
 type State = "starting" | "on" | "denied" | "none";
 
-/**
- * The mirror: the webcam, as a mirror, to check yourself before a call. The
- * camera is on only while this tab shows, and off as soon as it is left.
- */
 export function MirrorView() {
   const t = useT().mirror;
   const video = useRef<HTMLVideoElement>(null);
@@ -49,13 +45,13 @@ export function MirrorView() {
   }, []);
 
   return (
-    <div className="mirror">
+    <div className="mirror" onClick={(e) => e.stopPropagation()}>
       <div className={`mirror-frame ${state === "on" ? "mirror-frame--on" : ""}`}>
         <video ref={video} className="mirror-video" autoPlay muted playsInline />
         {state !== "on" && (
-          <div className="mirror-message">
-            <MirrorIcon size={22} />
-            {state === "starting" ? null : <span>{state === "none" ? t.noCamera : t.denied}</span>}
+          <div className="mirror-message" role="status">
+            <MirrorIcon size={20} />
+            <span>{state === "starting" ? t.starting : state === "none" ? t.noCamera : t.denied}</span>
           </div>
         )}
       </div>

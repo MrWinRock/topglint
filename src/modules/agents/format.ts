@@ -1,6 +1,17 @@
-import type { AgentAction, AgentDiffLine, AgentQuestion, AgentRequest, AgentSession, AgentUsage } from "../../ipc/agents";
+import type { AgentAction, AgentDiffLine, AgentQuestion, AgentRequest, AgentSession, AgentsStatus, AgentUsage } from "../../ipc/agents";
 import type { Size } from "../../island/geometry";
 import type { Messages } from "../../i18n";
+
+/** A connected provider can be idle or have no plan limits to report. */
+export function showClaudeConnection(
+  status: AgentsStatus | null,
+  sessions: readonly AgentSession[],
+  usage: readonly AgentUsage[],
+): boolean {
+  return status?.claude === "on"
+    && !sessions.some(s => s.agent === "claude")
+    && !usage.some(u => u.agent === "claude");
+}
 
 /** Rows in the open panel, at most. */
 export const AGENT_ROWS = 5;

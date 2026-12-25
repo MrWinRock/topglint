@@ -8,11 +8,11 @@ import { arrivedLabel, splitLinks } from "./format";
 import { useNotifications } from "./store";
 import { localeOf, useLang, useT } from "../../i18n";
 import { updateSettings, useSettings } from "../../settings/store";
+import { TgConfirmButton, TgEmptyState } from "../../ui/primitives";
 import "./notifications.css";
 
 const ignore = () => {};
 
-/** Text with its web links clickable (opened in the browser). */
 export function Linked({ text }: { text: string }) {
   return (
     <>
@@ -38,7 +38,6 @@ export function Linked({ text }: { text: string }) {
   );
 }
 
-/** The app's icon, or its initial when it has none. */
 export function AppIcon({ item, size }: { item: Pick<NotificationItem, "app" | "icon">; size: number }) {
   const [failed, setFailed] = useState(false);
   return item.icon && !failed ? (
@@ -55,21 +54,33 @@ function Row({ item, now }: { item: NotificationItem; now: number }) {
   const locale = localeOf(useLang());
   const quiet = useSettings().notifications.quietApps.some((entry) => entry.value === item.appId);
   const quietLabel = (quiet ? messages.workflow.unquiet : messages.workflow.quiet)(item.app);
+  const open = () => notif.openNotification(item.id).catch(ignore);
+
   return (
     <motion.div
       layout
+      role="button"
+      tabIndex={0}
+      aria-label={`${item.app}: ${item.title || item.body}`}
       className="notif-row"
-      initial={{ opacity: 0, y: -6 }}
+      initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: 24 }}
-      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      exit={{ opacity: 0, x: 18 }}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       title={messages.notifications.open(item.app)}
       onClick={(e) => {
         e.stopPropagation();
-        notif.openNotification(item.id).catch(ignore);
+        open();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          open();
+        }
       }}
     >
-      <AppIcon item={item} size={32} />
+      <AppIcon item={item} size={30} />
       <div className="notif-content">
         <div className="notif-meta">
           <span className="notif-app">{item.app}</span>
@@ -82,38 +93,45 @@ function Row({ item, now }: { item: NotificationItem; now: number }) {
           </div>
         )}
       </div>
-      {item.appId && <button
-        className="notif-dismiss notif-quiet"
-        title={quietLabel}
-        aria-label={quietLabel}
-        aria-pressed={quiet}
-        onClick={(event) => {
-          event.stopPropagation();
-          updateSettings((settings) => {
-            const current = settings.notifications.quietApps;
-            const remaining = current.filter((entry) => entry.value !== item.appId);
-            const quietApps = remaining.length === current.length ? [...current, { name: item.app, value: item.appId }] : remaining;
-            return { ...settings, notifications: { ...settings.notifications, quietApps } };
-          }).catch(ignore);
-        }}
-      >
-        <BellIcon size={13} />
-      </button>}
-      <button
-        className="notif-dismiss"
-        aria-label={messages.notifications.dismiss}
-        onClick={(e) => {
-          e.stopPropagation();
-          notif.dismissNotification(item.id).catch(ignore);
-        }}
-      >
-        <CloseIcon size={9} />
-      </button>
+      <div className="notif-actions">
+        {item.appId && (
+          <button
+            type="button"
+            className="notif-dismiss notif-quiet"
+            title={quietLabel}
+            aria-label={quietLabel}
+            aria-pressed={quiet}
+            onClick={(event) => {
+              event.stopPropagation();
+              updateSettings((settings) => {
+                const current = settings.notifications.quietApps;
+                const remaining = current.filter((entry) => entry.value !== item.appId);
+                const quietApps = remaining.length === current.length ? [...current, { name: item.app, value: item.appId }] : remaining;
+                return { ...settings, notifications: { ...settings.notifications, quietApps } };
+              }).catch(ignore);
+            }}
+          >
+            <BellIcon size={12} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="notif-dismiss"
+          aria-label={messages.notifications.dismiss}
+          title={messages.notifications.dismiss}
+          onClick={(e) => {
+            e.stopPropagation();
+            notif.dismissNotification(item.id).catch(ignore);
+          }}
+        >
+          <CloseIcon size={9} />
+        </button>
+      </div>
     </motion.div>
   );
 }
 
-/** The Notifications tab: what arrived during this session. */
+/** The Notifications tab: session alerts with clear source identity and keyboard actions. */
 export function NotificationsView() {
   const t = useT().notifications;
   const items = useNotifications();
@@ -124,29 +142,21 @@ export function NotificationsView() {
   }, []);
 
   if (items.length === 0) {
-    return (
-      <div className="notif-empty">
-        <BellIcon size={22} />
-        <span>{t.empty}</span>
-      </div>
-    );
+    return <TgEmptyState icon={<BellIcon size={20} />} title={t.empty} hint={t.emptyHint} />;
   }
 
   return (
-    <div className="notif">
+    <div className="notif" onClick={(e) => e.stopPropagation()}>
       <div className="notif-head">
-        <span className="notif-count">
-          {t.count(items.length)}
-        </span>
-        <button
+        <span className="notif-count">{t.count(items.length)}</span>
+        <TgConfirmButton
           className="notif-clear"
-          onClick={(e) => {
-            e.stopPropagation();
+          label={t.clearAll}
+          confirmLabel={t.clearConfirm}
+          onConfirm={() => {
             notif.clearNotifications().catch(ignore);
           }}
-        >
-          {t.clearAll}
-        </button>
+        />
       </div>
       <div className="notif-list">
         <AnimatePresence initial={false}>

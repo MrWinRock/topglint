@@ -1,19 +1,19 @@
 import { themeStyle } from "../settings/theme";
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode, lazy, Suspense } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { createIslandController } from "../machine/controller";
 import { AGENTS_ACTIVITY, AGENTS_PEEK, CALENDAR_ACTIVITY, CALENDAR_PEEK, initialState, PROGRESS_ACTIVITY, reduce, shownActivity, surfaceOf, TIMER_ACTIVITY, type Surface, type Tab } from "../machine/island-machine";
 import { benchRequested, runBench } from "../dev/bench";
 // Development only: loaded on demand, so neither it nor its CSS ships.
 const DebugPanel = import.meta.env.DEV ? lazy(() => import("../dev/DebugPanel").then((m) => ({ default: m.DebugPanel }))) : null;
 import { getFullscreen, onFullscreen } from "../ipc/system";
-import { BIRTH, MAX_ISLAND_HEIGHT, targetBox, targetFor, type ShellTarget, type Size } from "./geometry";
+import { BIRTH, FLOAT_GAP, MAX_ISLAND_HEIGHT, MAX_ISLAND_WIDTH, targetBox, targetFor, type ShellTarget, type Size } from "./geometry";
 import { IslandShell } from "./IslandShell";
 import { useMedia } from "../modules/media/store";
 import { useMediaActivity } from "../modules/media/useMediaActivity";
 import { lyricsKind, useLyrics } from "../modules/media/lyrics";
 import { MediaActivity, MediaExpanded, MediaPeek, mediaSize } from "../modules/media/views";
-import { CLOCK_PANEL_SIZE, clockPanelSize, ClockPanel, IdleClock } from "../modules/clock/Clock";
+import { CLOCK_PANEL_SIZE, ClockPanel, IdleClock } from "../modules/clock/Clock";
 import { IDLE_WEATHER_SIZE, WEATHER_PANEL_SIZE } from "../modules/weather/format";
 import { startWeather, useWeather } from "../modules/weather/store";
 import { IdleWeatherPin, WeatherView } from "../modules/weather/WeatherView";
@@ -24,8 +24,7 @@ import { shelfContentSize } from "../modules/shelf/format";
 import { ShelfView } from "../modules/shelf/ShelfView";
 import { startShelf, useShelf } from "../modules/shelf/store";
 import { useFileDrop } from "../modules/shelf/useFileDrop";
-import { TAB_BAR_HEIGHT, TabBar } from "./TabBar";
-import { orderTabs, tabShown } from "./tabs";
+import { TAB_BAR_HEIGHT, TAB_BAR_WIDTH, TabBar, ToolGrid } from "./TabBar";
 import { clipboardContentSize } from "../modules/clipboard/format";
 import { ClipboardView } from "../modules/clipboard/ClipboardView";
 import { startClipboard, useClipboard } from "../modules/clipboard/store";
@@ -55,6 +54,7 @@ import { startWelcome, useWelcome } from "../modules/welcome/store";
 import { WELCOME_PILL_SIZE, WELCOME_SIZE, WelcomePill, WelcomeTour } from "../modules/welcome/WelcomeViews";
 import { TIMER_ACTIVITY_SIZE, TimerActivity, TimerPanel, timerPanelSize } from "../modules/timer/TimerViews";
 import { useTimer } from "../modules/timer/store";
+import type { Timer } from "../modules/timer/state";
 import { CALENDAR_ACTIVITY_SIZE, CALENDAR_PEEK_SIZE, CalendarActivity, CalendarPanel, CalendarPeek } from "../modules/calendar/CalendarViews";
 import { agenda, CALENDAR_PANEL_SIZE, fitAgenda } from "../modules/calendar/format";
 import { startCalendar, useCalendarEvents, useNextMeeting } from "../modules/calendar/store";
@@ -100,9 +100,6 @@ const AGENTS_WAITING_PEEK_MS = 8000;
 const AGENTS_OFFER_PEEK = "agents:offer";
 const AGENTS_OFFER_MS = 15_000;
 const AGENTS_OFFER_DONE_MS = 4000;
-/** The tab bar's side padding plus active label, and the room each of its buttons takes. */
-const TAB_BAR_PADDING = 122;
-const TAB_SLOT = 38;
 /** Hovering a session row this long shows its steps. */
 const AGENT_FOCUS_DELAY_MS = 120;
 
@@ -115,6 +112,8 @@ interface AgentsView {
   layout: ReturnType<typeof agentsLayout>;
   /** Each AI's usage limits. */
   usage: readonly AgentUsage[];
+  totalCount: number;
+  waitingCount: number;
   onFocus(id: string): void;
   onShow(id: string): void;
   onBack?: () => void;
@@ -127,22 +126,22 @@ function requestSize(session: AgentSession): Size {
   if (request.questions) return questionCardSize(request.questions);
   if (request.tool === "ExitPlanMode" && request.detail) return PLAN_CARD_SIZE;
   if (request.diff) return diffCardSize(request.diff);
-  if (requestDetail(request)) return [500, 194, 28];
+  if (requestDetail(request)) return [500, 198, 28];
   return AGENTS_REQUEST_SIZE;
 }
 
 /** The bubble at the end of its rise, just before it meets the edge. */
-const RISEN: ShellTarget = { ...BIRTH, y: 0 };
+const RISEN: ShellTarget = { ...BIRTH, y: FLOAT_GAP };
 /** The bubble as it appears: below the edge, not yet painted. */
 const UNBORN: ShellTarget = { ...BIRTH, fill: 0 };
 
 /**
  * What a surface shows. The open panel shows the current tab: at home the
- * player, or the clock without music; or the shelf.
+ * player, or the clock without music; or any module.
  */
 function viewFor(
   surface: Surface,
-  state: { tab: Tab; dragging: boolean; peekId: string | null; welcome: boolean; timer: boolean; timerSet: boolean },
+  state: { tab: Tab; dragging: boolean; peekId: string | null; welcome: boolean; timer: boolean; timerSet: boolean; liveTimer: Timer | null },
   calendar: { meeting: CalendarEvent | null; shown: boolean; coming: readonly CalendarEvent[]; all: readonly CalendarEvent[] },
   weather: { data: WeatherSnapshot | null; unit: TemperatureUnit; showInIdle: boolean },
   agents: AgentsView,
@@ -227,29 +226,33 @@ function viewFor(
                 weather={weather.data}
                 unit={weather.unit}
                 nextEvent={calendar.coming[0] ?? null}
+                timer={state.liveTimer}
+                agentCount={agents.totalCount}
+                agentWaiting={agents.waitingCount}
                 onOpenWeather={() => onSelectTab("weather")}
                 onOpenCalendar={() => onSelectTab("calendar")}
+                onOpenTimer={() => onSelectTab("timer")}
+                onOpenAgents={() => onSelectTab("agents")}
               />
             ),
           };
   }
 }
 
-/**
- * How content enters. Blur is costly on large areas (measured: frames of
- * 50–95 ms on the 600 × 196 panel with software rendering), so the panel
- * scales in instead; small compact content keeps the blur.
- */
 /** A closed island this long asks for low memory. */
 const LOW_MEMORY_AFTER_MS = 4000;
 
+/**
+ * How content enters. Blur stays off large expanded panels so frames stay
+ * smooth even on software compositors; small pills keep a crisp subtle blur.
+ */
 const ENTER: Record<Surface, { blur: number; scale: number }> = {
   hidden: { blur: 0, scale: 1 },
   idle: { blur: 0, scale: 1 },
-  activity: { blur: 8, scale: 1 },
-  peek: { blur: 8, scale: 1 },
+  activity: { blur: 4, scale: 1 },
+  peek: { blur: 4, scale: 1 },
   expanded: { blur: 0, scale: 1 },
-  launcher: { blur: 0, scale: 0.98 },
+  launcher: { blur: 0, scale: 0.985 },
 };
 
 export function Island() {
@@ -279,9 +282,6 @@ export function Island() {
 
   // Birth: the bubble rises, then meets the edge and becomes the island.
   useEffect(() => {
-    // Reduced motion skips the birth. It can turn on after the first frame
-    // (the settings arrive a moment later): the island is then born at once,
-    // instead of staying a bubble forever.
     if (reducedMotion) {
       setRisen(true);
       return;
@@ -289,12 +289,10 @@ export function Island() {
     setRisen(false);
     const t = setTimeout(() => setRisen(true), BIRTH_IMPACT_MS * timeScale);
     return () => clearTimeout(t);
-    // Replayed on demand from the debug panel (`birth`), not on speed changes.
   }, [birth, reducedMotion]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // StrictMode mounts effects twice in development; only the live one runs.
     let live = true;
     benchRequested().then((yes) => {
       if (yes && live) void runBench(controller, dispatch);
@@ -304,10 +302,6 @@ export function Island() {
     };
   }, [controller]);
 
-  // A fullscreen app on the island's monitor hides it, unless the settings
-  // keep it on screen. Listen first, then ask, so a change between the two
-  // is not missed. The shortcut shows or hides it by hand (`forced`), until
-  // the fullscreen changes: the next game hides it again.
   const hideInFullscreen = settings.general.hideInFullscreen;
   const [fullscreen, setFullscreen] = useState(false);
   const [forced, setForced] = useState<boolean | null>(null);
@@ -337,12 +331,10 @@ export function Island() {
   const shownRef = useRef(shown);
   shownRef.current = shown;
 
-  // A hidden island cannot see the pointer leave.
   useEffect(() => {
     if (!state.visible) controller.resetPointer();
   }, [state.visible, controller]);
 
-  // The launcher's shortcut, handled by the backend (it gives the island the keyboard).
   const [launcherRows, setLauncherRows] = useState(0);
   useEffect(() => {
     let live = true;
@@ -384,7 +376,6 @@ export function Island() {
   const weather = useWeather();
   const weatherInIdle = settings.weather.showInIdle && !hiddenTabs.includes("weather") && weather.data !== null;
 
-  // First launch: a welcome pill, then the tour when opened.
   useEffect(() => startWelcome(), []);
   const welcome = useWelcome();
   useEffect(() => {
@@ -404,7 +395,6 @@ export function Island() {
   const activeProgress = currentActivity?.id === PROGRESS_ACTIVITY ? progress.lead : null;
   const welcoming = welcome && currentActivity?.id === WELCOME;
 
-  // The timer: a live activity while it exists.
   const timer = useTimer();
   const hasTimer = timer !== null;
   const timerRinging = timer?.phase === "ringing";
@@ -417,7 +407,6 @@ export function Island() {
   }, [hasTimer, timerRinging]);
   const timing = hasTimer && currentActivity?.id === TIMER_ACTIVITY;
 
-  // The calendar: a meeting coming is a live activity, announced once by a peek.
   useEffect(() => startCalendar(), []);
   const calendarEvents = useCalendarEvents();
   const meeting = useNextMeeting(settings.calendar.remindMinutes * 60_000);
@@ -435,12 +424,8 @@ export function Island() {
     }
   }, [meetingId, controller]);
   const meetingShown = Boolean(meeting) && currentActivity?.id === CALENDAR_ACTIVITY;
-  // As many as fit under the tab bar: a taller island would be cut flat.
   const coming = fitAgenda(agenda(calendarEvents, Date.now()), Date.now(), MAX_ISLAND_HEIGHT - TAB_BAR_HEIGHT);
 
-  // AI agents: one at work is a live activity, above the music; one that
-  // waits for its user, above almost everything. Finishing, or starting to
-  // wait, is announced by a peek.
   useEffect(() => startAgents(), []);
   const agentSessions = useAgentSessions();
   const [review, setReview] = useState<{ id: string; keyboard: boolean } | null>(null);
@@ -486,7 +471,6 @@ export function Island() {
   const reviewedId = reviewed?.request?.id;
   useEffect(() => {
     if (reviewedId === undefined || !reviewWithKeyboard) return;
-    // Windows may give WebView2 the keyboard after the request is rendered.
     const focus = () => {
       const card = stageRef.current?.querySelector<HTMLElement>(`[data-agent-review="${reviewedId}"]`);
       if (card?.isConnected && !card.contains(document.activeElement)) {
@@ -502,8 +486,7 @@ export function Island() {
       window.removeEventListener("focus", focus);
     };
   }, [review, reviewedId, reviewWithKeyboard]);
-  // The agents tab follows the session under the pointer, showing its steps.
-  // A short wait first: crossing rows with the pointer does not make the panel jump.
+
   const [agentFocus, setAgentFocus] = useState<string | null>(null);
   const focusTimer = useRef<number | undefined>(undefined);
   const focusAgentRow = (id: string) => {
@@ -512,7 +495,6 @@ export function Island() {
   };
   useEffect(() => () => clearTimeout(focusTimer.current), []);
   const agentsUsage = useAgentsUsage();
-  const agentsPanel = agentsLayout(agentSessions, agentFocus, MAX_ISLAND_HEIGHT - TAB_BAR_HEIGHT, agentsUsage);
   const [agentPeek, setAgentPeek] = useState<AgentSession | null>(null);
   const agentsBefore = useRef(agentSessions);
   useEffect(() => {
@@ -520,13 +502,11 @@ export function Island() {
     agentsBefore.current = agentSessions;
     if (!news) return;
     agentSound(news.kind).catch(() => {});
-    // A permission held for the island shows as its own card, not a peek.
     if (news.session.request) return;
     setAgentPeek(news.session);
     controller.showPeek(AGENTS_PEEK, news.kind === "done" ? AGENTS_DONE_PEEK_MS : AGENTS_WAITING_PEEK_MS);
   }, [agentSessions, controller]);
 
-  // Development aid: a test opens the island on a tab (see agents.rs, DevOpen).
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     let live = true;
@@ -550,15 +530,12 @@ export function Island() {
     };
   }, []);
 
-  // A permission or a question to answer shows as its card: a peek still on
-  // screen (it started to wait a moment before asking) gives way at once.
   const requestId = agentLead?.session.request?.id ?? null;
   const peekId = state.peek?.id;
   useEffect(() => {
     if (requestId !== null && peekId === AGENTS_PEEK) dispatch({ type: "peek.expire", id: AGENTS_PEEK });
   }, [requestId, peekId]);
 
-  // Claude Code started, and Topglint does not follow it yet: offer to, once.
   const [offer, setOffer] = useState<"ask" | "done" | "failed" | null>(null);
   useEffect(() => {
     let live = true;
@@ -590,7 +567,26 @@ export function Island() {
   };
 
   const surface = reviewed && !state.launcher ? "activity" : surfaceOf(state);
-  // What each tab holds: whether it is in the bar, and the bar's width.
+
+  const [gridOpen, setGridOpen] = useState(false);
+  useEffect(() => { setGridOpen(false); }, [surface, state.tab, state.dragging]);
+  const showingGrid = gridOpen && surface === "expanded" && !state.dragging;
+  useEffect(() => {
+    if (surface !== "expanded") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (showingGrid) { setGridOpen(false); return; }
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+        active.blur();
+        return;
+      }
+      dispatch({ type: "close" });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [surface, showingGrid]);
+
   const tabCounts: Partial<Record<Tab, number>> = {
     shelf: shelfItems.length,
     clipboard: clipItems.length,
@@ -599,24 +595,24 @@ export function Island() {
     agents: agentSessions.length + agentsUsage.length,
     progress: progress.items.length,
   };
-  /** The open island is at least as wide as its tab bar (the tabs, and the settings at the end). */
-  const tabsWidth = (counts: Partial<Record<Tab, number>>) =>
-    TAB_BAR_PADDING + (orderTabs(settings.tabs.order).filter((def) => tabShown(def, state.tab, counts[def.id] ?? 0, hiddenTabs)).length + 1) * TAB_SLOT;
+  const tabBadges: Partial<Record<Tab, number>> = {
+    agents: agentSessions.filter(needsYou).length,
+    devices: lowBatteryCount(devices),
+  };
+  // Leave room for the connection row until Claude reports a session or limits.
+  const connectionRoom = agentSessions.some(s => s.agent === "claude") || agentsUsage.some(u => u.agent === "claude") ? 0 : 44;
+  const agentsPanel = agentsLayout(agentSessions, agentFocus, MAX_ISLAND_HEIGHT - TAB_BAR_HEIGHT - connectionRoom, agentsUsage);
+  const [agentsWidth, agentsHeight, agentsRadius] = agentsPanel.size;
 
-  // Buttons on the closed island (a permission, an offer, a way back to a
-  // terminal): hovering them must not open the island under the pointer.
   const agentsButtons =
     (surface === "activity" && agentsShown && Boolean(agentLead?.session.request)) ||
     (surface === "peek" && (state.peek?.id === AGENTS_PEEK || state.peek?.id === AGENTS_OFFER_PEEK));
   const openOnHover = settings.general.openOnHover && !agentsButtons;
   useEffect(() => controller.setOpenOnHover(openOnHover), [controller, openOnHover]);
 
-  // Closed, the island lets clicks go to the window under it (a browser's
-  // tabs); the backend says when the pointer rests on it, and it opens.
   const closed = surface === "idle" || surface === "activity" || surface === "peek" || surface === "hidden";
   const passThrough = settings.general.passThrough && closed && !state.hovered && !state.dragging && !reviewed;
   useEffect(() => setIslandPassThrough(passThrough), [passThrough]);
-  // The pointer on it shows at once (it grows a little, as when hovered).
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!passThrough) setNear(false);
@@ -627,7 +623,6 @@ export function Island() {
     const keep = (stop: () => void) => (live ? stops.push(stop) : stop());
     onIslandRest(() => controller.pointerRest()).then(keep).catch(() => {});
     onIslandNear((on) => setNear(on)).then(keep).catch(() => {});
-    // The shortcut: show the island (over a game), or hide it.
     onIslandToggle(() => setForced(!shownRef.current)).then(keep).catch(() => {});
     return () => {
       live = false;
@@ -635,8 +630,6 @@ export function Island() {
     };
   }, [controller]);
 
-  // A closed island asks WebView2 to keep its memory low; it is back to
-  // normal as soon as the island opens (and the switch costs nothing seen).
   const roomy = surface === "expanded" || surface === "launcher";
   useEffect(() => {
     if (roomy) {
@@ -647,12 +640,9 @@ export function Island() {
     return () => clearTimeout(timer);
   }, [roomy]);
 
-  // Keep the expanded Music panel from shrinking out from under the pointer when
-  // skipping tracks (e.g. lyrics loading/absent or a brief SMTC blip).
   const mediaOpenSize = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const lyrics = useLyrics(media.state);
   const hasMedia = Boolean(media.state);
-  // The controls are always offered: the open panel always has its tabs.
   const showTabs = surface === "expanded";
   const brightness = useBrightness();
   useControlsRefresh(surface === "expanded", surface === "expanded" && state.tab === "controls");
@@ -666,7 +656,7 @@ export function Island() {
     };
     size = [mediaOpenSize.current.w, mediaOpenSize.current.h, size[2]];
   } else if (mediaOpenSize.current.w > 0 && mediaOpenSize.current.h > 0) {
-    size = [mediaOpenSize.current.w, mediaOpenSize.current.h, 30];
+    size = [mediaOpenSize.current.w, Math.max(CLOCK_PANEL_SIZE[1], mediaOpenSize.current.h), 28];
   }
   if (surface === "idle" && pin) size = idlePinSize(pin);
   else if (surface === "idle" && weatherInIdle) size = IDLE_WEATHER_SIZE;
@@ -680,42 +670,45 @@ export function Island() {
   if (surface === "activity" && activeProgress && !reviewed) size = PROGRESS_SIZE;
   if (surface === "peek" && state.peek?.id === AGENTS_PEEK) size = AGENTS_PEEK_SIZE;
   if (surface === "peek" && state.peek?.id === AGENTS_OFFER_PEEK) size = AGENTS_OFFER_SIZE;
-  const barWidth = showTabs ? tabsWidth(tabCounts) : 0;
+
   if (surface === "expanded") {
-    const [w, h, r] =
-      state.tab === "performance"
-        ? [650, 326, 28]
-        : state.tab === "progress"
-        ? [460, Math.min(310, 20 + Math.max(1, progress.items.length) * 62), 28]
+    const [w, h, r]: Size = state.tab === "performance"
+      ? [650, 316, 28]
+      : state.tab === "progress"
+        ? [460, Math.min(290, 20 + Math.max(1, progress.items.length) * 62), 28]
         : state.tab === "mirror"
-        ? MIRROR_SIZE
-        : state.tab === "calendar"
-        ? CALENDAR_PANEL_SIZE
-        : state.tab === "weather"
-        ? WEATHER_PANEL_SIZE
-        : state.tab === "tools"
-        ? TOOLS_PANEL_SIZE
-        : state.tab === "agents"
-        ? agentsPanel.size
-        : state.tab === "timer"
-        ? timerPanelSize(timer)
-        : state.tab === "shelf"
-          ? [...shelfContentSize(shelfItems.length), 26]
-          : state.tab === "clipboard"
-            ? [...clipboardContentSize(clipItems.length), 26]
-            : state.tab === "notifications"
-              ? [...notificationsContentSize(notifItems.length), 26]
-              : state.tab === "controls"
-                ? [...controlsContentSize(controls?.apps.length ?? 0, outputsOpen, brightness != null, controls?.outputs.length ?? 3), 26]
-                : state.tab === "devices"
-                  ? [...devicesContentSize(devices.length), 26]
-                  : welcoming
-                  ? WELCOME_SIZE
-                  : hasMedia
-                    ? (size ?? CLOCK_PANEL_SIZE)
-                    : clockPanelSize(weather.data !== null && !hiddenTabs.includes("weather"), coming.length > 0);
-    size = showTabs ? [Math.max(w, 300, barWidth), h + TAB_BAR_HEIGHT, r] : [w, h, r];
+          ? MIRROR_SIZE
+          : state.tab === "calendar"
+            ? CALENDAR_PANEL_SIZE
+            : state.tab === "weather"
+              ? WEATHER_PANEL_SIZE
+              : state.tab === "tools"
+                ? TOOLS_PANEL_SIZE
+                : state.tab === "agents"
+                  ? [agentsWidth, Math.max(134, agentsHeight + connectionRoom), agentsRadius]
+                  : state.tab === "timer"
+                    ? timerPanelSize(timer)
+                    : state.tab === "shelf"
+                      ? [...shelfContentSize(shelfItems.length), 26]
+                      : state.tab === "clipboard"
+                        ? [...clipboardContentSize(clipItems.length), 26]
+                        : state.tab === "notifications"
+                          ? [...notificationsContentSize(notifItems.length), 26]
+                          : state.tab === "controls"
+                            ? [...controlsContentSize(controls?.apps.length ?? 0, outputsOpen, brightness != null, controls?.outputs.length ?? 3), 26]
+                            : state.tab === "devices"
+                              ? [...devicesContentSize(devices.length), 26]
+                              : welcoming
+                                ? WELCOME_SIZE
+                                : hasMedia
+                                  ? (size ?? CLOCK_PANEL_SIZE)
+                                  : CLOCK_PANEL_SIZE;
+    const totalW = Math.min(MAX_ISLAND_WIDTH, Math.max(w, TAB_BAR_WIDTH));
+    const totalH = Math.min(MAX_ISLAND_HEIGHT, h + TAB_BAR_HEIGHT);
+    size = [totalW, totalH, r];
   }
+
+  if (showingGrid) size = [558, 254, 26];
   const target = risen ? targetFor(surface, state.hovered || (near && passThrough), size) : RISEN;
   const viewSize = targetFor(surface, false, size);
   const tabOffset = showTabs ? TAB_BAR_HEIGHT : 0;
@@ -735,48 +728,81 @@ export function Island() {
   const islandBox = targetBox(risen ? target : BIRTH, window.innerWidth, 2, anchor);
   useIslandRegion(islandBox ? [islandBox, ...debugRects] : debugRects, REGION_HOLD_MS);
 
+  const selectTab = (next: Tab) => {
+    setGridOpen(false);
+    dispatch({ type: "tab.select", tab: next });
+  };
+
   const view = viewFor(
-    surface,
-    { tab: state.tab, dragging: state.dragging, peekId: state.peek?.id ?? null, welcome: welcoming && !reviewed, timer: timing && !reviewed, timerSet: hasTimer },
-    { meeting, shown: meetingShown && !reviewed, coming, all: calendarEvents },
-    { data: hiddenTabs.includes("weather") ? null : weather.data, unit: settings.weather.unit, showInIdle: weatherInIdle },
-    {
-      lead: agentLead,
-      shown: agentsShown,
-      peek: agentPeek,
-      layout: agentsPanel,
-      usage: agentsUsage,
-      onFocus: focusAgentRow,
-      // A question is answered on its card: the island closes onto it.
-      onShow: (id) => {
-        dispatch({ type: "close" });
-        setReview({ id, keyboard: false });
-      },
-      onBack: reviewed ? () => {
-        setReview(null);
-        dispatch({ type: "press" });
-        dispatch({ type: "tab.select", tab: "agents" });
-      } : undefined,
-      offer: offer && { state: offer, onConnect: () => answerOffer(true), onLater: () => answerOffer(false) },
-    },
-    {
-      active: reviewed ? null : activeProgress,
-      items: progress.items,
-      open: () => {
-        dispatch({ type: "press" });
-        dispatch({ type: "tab.select", tab: "progress" });
-      },
-    },
-    pin,
-    hasMedia,
-    setLauncherRows,
-    (tab) => dispatch({ type: "tab.select", tab }),
-  );
-  const content = risen ? view.content : null;
-  const ease = [0.33, 1, 0.68, 1] as const;
+        surface,
+        { tab: state.tab, dragging: state.dragging, peekId: state.peek?.id ?? null, welcome: welcoming && !reviewed, timer: timing && !reviewed, timerSet: hasTimer, liveTimer: timer },
+        { meeting, shown: meetingShown && !reviewed, coming, all: calendarEvents },
+        { data: hiddenTabs.includes("weather") ? null : weather.data, unit: settings.weather.unit, showInIdle: weatherInIdle },
+        {
+          lead: agentLead,
+          shown: agentsShown,
+          peek: agentPeek,
+          layout: agentsPanel,
+          usage: agentsUsage,
+          totalCount: agentSessions.length,
+          waitingCount: agentSessions.filter(needsYou).length,
+          onFocus: focusAgentRow,
+          onShow: (id) => {
+            dispatch({ type: "close" });
+            setReview({ id, keyboard: false });
+          },
+          onBack: reviewed ? () => {
+            setReview(null);
+            dispatch({ type: "press" });
+            dispatch({ type: "tab.select", tab: "agents" });
+          } : undefined,
+          offer: offer && { state: offer, onConnect: () => answerOffer(true), onLater: () => answerOffer(false) },
+        },
+        {
+          active: reviewed ? null : activeProgress,
+          items: progress.items,
+          open: () => {
+            dispatch({ type: "press" });
+            dispatch({ type: "tab.select", tab: "progress" });
+          },
+        },
+        pin,
+        hasMedia,
+        setLauncherRows,
+        selectTab,
+      );
+  const content = !risen ? null : showingGrid
+    ? <ToolGrid tab={state.tab} hasMedia={hasMedia} order={settings.tabs.order} hidden={hiddenTabs}
+        counts={tabCounts} badges={tabBadges} onSelect={selectTab} />
+    : view.content;
+  const ease = [0.22, 1, 0.36, 1] as const;
+
+  // Keep interactive forms (Tools, Calendar iCal input, Weather search) from collapsing
+  // when a native <select> popup or momentary cursor slip occurs while typing.
+  const handlePointerLeave = () => {
+    const active = document.activeElement;
+    if (
+      surface === "expanded" &&
+      active instanceof HTMLElement &&
+      stageRef.current?.contains(active) &&
+      (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")
+    ) {
+      return;
+    }
+    controller.pointerLeave();
+  };
 
   return (
-    <div className="island-stage" style={themeStyle(settings.general)} data-anchor={anchor} ref={stageRef}>
+    <MotionConfig reducedMotion={reducedMotion ? "always" : "never"}>
+      <div
+        className="island-stage"
+        data-theme={settings.general.theme}
+        style={themeStyle(settings.general)}
+        data-anchor={anchor}
+        data-motion={reducedMotion ? "reduced" : motionSetting}
+        data-low-opacity={settings.general.theme !== "glass" && settings.general.opacity < 70 ? "true" : undefined}
+        ref={stageRef}
+      >
       <IslandShell
         key={birth}
         target={target}
@@ -785,7 +811,7 @@ export function Island() {
         reducedMotion={reducedMotion}
         hoverBox={closed ? islandBox : undefined}
         onPointerEnter={controller.pointerEnter}
-        onPointerLeave={controller.pointerLeave}
+        onPointerLeave={handlePointerLeave}
         onPress={controller.press}
       >
         <AnimatePresence initial={false}>
@@ -793,44 +819,62 @@ export function Island() {
             <motion.div
               key="tabs"
               className="island-view island-tab-strip"
-              style={{ width: barWidth, height: TAB_BAR_HEIGHT }}
+              style={{ width: TAB_BAR_WIDTH, height: TAB_BAR_HEIGHT }}
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: DURATIONS.contentIn * timeScale, delay: DURATIONS.contentInDelay * timeScale } }}
-              exit={{ opacity: 0, transition: { duration: DURATIONS.contentOut * timeScale } }}
+              animate={{
+                opacity: 1,
+                transition: {
+                  duration: (reducedMotion ? 0.06 : DURATIONS.contentIn) * timeScale,
+                  delay: (reducedMotion ? 0 : DURATIONS.contentInDelay) * timeScale,
+                },
+              }}
+              exit={{ opacity: 0, transition: { duration: (reducedMotion ? 0.04 : DURATIONS.contentOut) * timeScale } }}
             >
               <TabBar
+                gridOpen={showingGrid}
+                onToggleGrid={() => setGridOpen(open => !open)}
                 tab={state.tab}
                 hasMedia={hasMedia}
+                mediaTitle={media.state?.title}
                 counts={tabCounts}
-                badges={{ agents: agentSessions.filter(needsYou).length, devices: lowBatteryCount(devices) }}
+                badges={tabBadges}
                 order={settings.tabs.order}
                 hidden={hiddenTabs}
-                onSelect={(tab) => dispatch({ type: "tab.select", tab })}
+                reducedMotion={reducedMotion}
+                onSelect={selectTab}
               />
             </motion.div>
           )}
         </AnimatePresence>
+
         <AnimatePresence initial={false}>
           {content && (
             <motion.div
-              key={view.key}
+              key={showingGrid ? "tool-grid" : view.key}
               data-agent-review={reviewedId}
               tabIndex={reviewed ? -1 : undefined}
               className="island-view"
               style={{ top: tabOffset, width: viewSize.width, height: viewSize.height - tabOffset, x: "-50%" }}
-              initial={{ opacity: 0, y: showTabs ? 0 : 4, scale: ENTER[surface].scale, filter: `blur(${ENTER[surface].blur}px)` }}
+              initial={
+                reducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: showTabs ? 0 : 3, scale: ENTER[surface].scale, filter: `blur(${ENTER[surface].blur}px)` }
+              }
               animate={{
                 opacity: 1,
                 y: 0,
                 scale: 1,
                 filter: "blur(0px)",
                 transition: {
-                  duration: DURATIONS.contentIn * timeScale,
-                  delay: DURATIONS.contentInDelay * timeScale,
+                  duration: (reducedMotion ? 0.06 : DURATIONS.contentIn) * timeScale,
+                  delay: (reducedMotion ? 0 : DURATIONS.contentInDelay) * timeScale,
                   ease,
                 },
               }}
-              exit={{ opacity: 0, transition: { duration: DURATIONS.contentOut * timeScale } }}
+              exit={{
+                opacity: 0,
+                transition: { duration: (reducedMotion ? 0.04 : DURATIONS.contentOut) * timeScale },
+              }}
             >
               {content}
             </motion.div>
@@ -841,18 +885,19 @@ export function Island() {
       {DebugPanel && (
         <Suspense fallback={null}>
           <DebugPanel
-          state={state}
-          surface={surface}
-          controller={controller}
-          dispatch={dispatch}
-          timeScale={timeScale}
-          onTimeScale={setTimeScale}
-          onRebirth={() => setBirth((b) => b + 1)}
-          islandBox={islandBox}
-          onRects={setDebugRects}
+            state={state}
+            surface={surface}
+            controller={controller}
+            dispatch={dispatch}
+            timeScale={timeScale}
+            onTimeScale={setTimeScale}
+            onRebirth={() => setBirth((b) => b + 1)}
+            islandBox={islandBox}
+            onRects={setDebugRects}
           />
         </Suspense>
       )}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

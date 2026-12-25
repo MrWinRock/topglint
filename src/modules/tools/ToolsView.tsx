@@ -3,6 +3,7 @@ import { setIslandKeyboard } from "../../ipc/island";
 import { translateText, type TranslateResult } from "../../ipc/tools";
 import type { Size } from "../../island/geometry";
 import { localeOf, useLang, useT } from "../../i18n";
+import { TgSegmented } from "../../ui/primitives";
 import { calculate, formatNumber } from "../launcher/calc";
 import { RefreshIcon } from "../devices/icons";
 import {
@@ -17,7 +18,7 @@ import {
 import { ensureRates, useRates } from "./ratesStore";
 import "./tools.css";
 
-export const TOOLS_PANEL_SIZE: Size = [460, 266, 26];
+export const TOOLS_PANEL_SIZE: Size = [460, 268, 26];
 
 type ToolMode = "translate" | "convert";
 
@@ -25,6 +26,12 @@ const STORAGE_FROM = "topglint.tools.trFrom";
 const STORAGE_TO = "topglint.tools.trTo";
 const STORAGE_CUR_FROM = "topglint.tools.curFrom";
 const STORAGE_CUR_TO = "topglint.tools.curTo";
+
+/** Retain drafts across accidental hover-collapse so work is never lost. */
+let draftTranslate = "";
+let draftExpr = "";
+let draftAmount = "100";
+let lastMode: ToolMode = "translate";
 
 function readPref(key: string, fallback: string): string {
   try {
@@ -53,7 +60,7 @@ export function ToolsTabIcon({ size = 17 }: { size?: number }) {
 
 function SwapIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3" />
     </svg>
   );
@@ -63,11 +70,16 @@ function TranslatePane() {
   const t = useT().tools;
   const [from, setFrom] = useState(() => readPref(STORAGE_FROM, "auto"));
   const [to, setTo] = useState(() => readPref(STORAGE_TO, "en"));
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draftTranslate);
   const [result, setResult] = useState<TranslateResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    draftTranslate = text;
+  }, [text]);
 
   useEffect(() => {
     const trimmed = text.trim();
@@ -97,7 +109,7 @@ function TranslatePane() {
       live = false;
       clearTimeout(timer);
     };
-  }, [text, from, to, t.translateFailed]);
+  }, [text, from, to, attempt, t.translateFailed]);
 
   const swap = () => {
     const nextFrom = to;
@@ -122,7 +134,7 @@ function TranslatePane() {
     <div className="tls-pane">
       <div className="tls-lang-bar">
         <select
-          className="tls-select"
+          className="tg-select tls-select"
           aria-label={t.fromLang}
           value={from}
           onChange={(e) => {
@@ -135,11 +147,11 @@ function TranslatePane() {
             <option key={l.code} value={l.code}>{l.label}</option>
           ))}
         </select>
-        <button className="tls-swap" title={t.swap} aria-label={t.swap} onClick={swap}>
+        <button type="button" className="tls-swap" title={t.swap} aria-label={t.swap} onClick={swap}>
           <SwapIcon />
         </button>
         <select
-          className="tls-select"
+          className="tg-select tls-select"
           aria-label={t.toLang}
           value={to}
           onChange={(e) => {
@@ -157,6 +169,7 @@ function TranslatePane() {
         className="tls-textarea"
         rows={2}
         value={text}
+        aria-label={t.translatePlaceholder}
         placeholder={t.translatePlaceholder}
         onFocus={() => setIslandKeyboard(true)}
         onBlur={() => setIslandKeyboard(false)}
@@ -166,7 +179,7 @@ function TranslatePane() {
       <div className="tls-output">
         <div className="tls-output-body">
           {error ? (
-            <span className="tls-error">{error}</span>
+            <span className="tls-error" role="alert">{error}</span>
           ) : busy ? (
             <span className="tls-muted">{t.translating}</span>
           ) : result?.translated ? (
@@ -179,11 +192,15 @@ function TranslatePane() {
           <span className="tls-detected">
             {result?.detectedLang && from === "auto" ? t.detected(languageLabel(result.detectedLang)) : ""}
           </span>
-          {result?.translated && (
-            <button className="tls-copy-btn" onClick={copyResult}>
+          {error ? (
+            <button type="button" className="tls-copy-btn" onClick={() => setAttempt((n) => n + 1)}>
+              {t.retry}
+            </button>
+          ) : result?.translated ? (
+            <button type="button" className="tls-copy-btn" onClick={copyResult}>
               {copied ? t.copied : t.copy}
             </button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
@@ -194,11 +211,19 @@ function ConvertPane() {
   const t = useT().tools;
   const locale = localeOf(useLang());
   const { data: rates, loading } = useRates();
-  const [expr, setExpr] = useState("");
-  const [amountText, setAmountText] = useState("100");
+  const [expr, setExpr] = useState(draftExpr);
+  const [amountText, setAmountText] = useState(draftAmount);
   const [curFrom, setCurFrom] = useState(() => readPref(STORAGE_CUR_FROM, "USD"));
-  const [curTo, setCurTo] = useState(() => readPref(STORAGE_CUR_TO, "THB"));
+  const [curTo, setCurTo] = useState(() => readPref(STORAGE_CUR_TO, "EUR"));
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    draftExpr = expr;
+  }, [expr]);
+
+  useEffect(() => {
+    draftAmount = amountText;
+  }, [amountText]);
 
   useEffect(() => {
     void ensureRates();
@@ -211,7 +236,6 @@ function ConvertPane() {
     }).catch(() => {});
   };
 
-  // Evaluate the smart math / unit / currency expression bar.
   const exprResult = (() => {
     const q = expr.trim();
     if (!q) return null;
@@ -256,6 +280,7 @@ function ConvertPane() {
         />
         {exprResult && (
           <button
+            type="button"
             className="tls-expr-result"
             title={t.copy}
             onClick={() => copy("expr", exprResult.copyText)}
@@ -270,7 +295,8 @@ function ConvertPane() {
         <div className="tls-cur-head">
           <span className="tls-cur-title">{t.currency}</span>
           <button
-            className={`tls-refresh ${loading ? "tls-refresh--busy" : ""}`}
+            type="button"
+            className={`tg-icon-btn ${loading ? "tg-icon-btn--busy" : ""}`}
             title={t.refreshRates}
             aria-label={t.refreshRates}
             disabled={loading}
@@ -291,7 +317,7 @@ function ConvertPane() {
             onChange={(e) => setAmountText(e.target.value)}
           />
           <select
-            className="tls-select tls-select--cur"
+            className="tg-select tls-select tls-select--cur"
             aria-label={t.fromCurrency}
             value={curFrom}
             onChange={(e) => {
@@ -303,11 +329,11 @@ function ConvertPane() {
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
-          <button className="tls-swap" title={t.swap} aria-label={t.swap} onClick={swapCurrency}>
+          <button type="button" className="tls-swap" title={t.swap} aria-label={t.swap} onClick={swapCurrency}>
             <SwapIcon />
           </button>
           <select
-            className="tls-select tls-select--cur"
+            className="tg-select tls-select tls-select--cur"
             aria-label={t.toCurrency}
             value={curTo}
             onChange={(e) => {
@@ -330,7 +356,7 @@ function ConvertPane() {
                   1 {curFrom} = {formatCurrencyAmount(pairResult.rate, curTo, locale)}
                 </span>
               </div>
-              <button className="tls-copy-btn" onClick={() => copy("cur", pairResult.formatted)}>
+              <button type="button" className="tls-copy-btn" onClick={() => copy("cur", pairResult.formatted)}>
                 {copiedKey === "cur" ? t.copied : t.copy}
               </button>
             </>
@@ -346,30 +372,25 @@ function ConvertPane() {
 /** The Tools tab: Translate, Quick Math, Units, and Live Currency Converter. */
 export function ToolsView() {
   const t = useT().tools;
-  const [mode, setMode] = useState<ToolMode>("translate");
+  const [mode, setMode] = useState<ToolMode>(lastMode);
+
+  useEffect(() => {
+    lastMode = mode;
+  }, [mode]);
 
   useEffect(() => () => setIslandKeyboard(false), []);
 
   return (
     <div className="tls" onClick={(e) => e.stopPropagation()}>
-      <div className="tls-seg" role="tablist">
-        <button
-          role="tab"
-          aria-selected={mode === "translate"}
-          className={`tls-seg-btn ${mode === "translate" ? "tls-seg-btn--on" : ""}`}
-          onClick={() => setMode("translate")}
-        >
-          {t.translate}
-        </button>
-        <button
-          role="tab"
-          aria-selected={mode === "convert"}
-          className={`tls-seg-btn ${mode === "convert" ? "tls-seg-btn--on" : ""}`}
-          onClick={() => setMode("convert")}
-        >
-          {t.mathCurrency}
-        </button>
-      </div>
+      <TgSegmented<ToolMode>
+        className="tls-seg"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "translate", label: t.translate },
+          { value: "convert", label: t.mathCurrency },
+        ]}
+      />
       {mode === "translate" ? <TranslatePane /> : <ConvertPane />}
     </div>
   );

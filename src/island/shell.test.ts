@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { bodyPath, clampRadii, FLARE, leftFlarePath, rightFlarePath, silhouetteWidth } from "./shell";
+import { bodyPath, clampRadii, SIDE_PAD, silhouetteWidth } from "./shell";
 
 const IDLE = { width: 190, height: 30, topRadius: 0, bottomRadius: 15 };
 
 describe("silhouetteWidth", () => {
-  it("leaves room for a flare on each side", () => {
-    expect(silhouetteWidth(190)).toBe(190 + 2 * FLARE);
+  it("leaves hover padding on each side", () => {
+    expect(silhouetteWidth(190)).toBe(190 + 2 * SIDE_PAD);
   });
 });
 
@@ -29,19 +29,15 @@ describe("clampRadii", () => {
 });
 
 describe("bodyPath", () => {
+  it("rounds the floating pill symmetrically inside the hover padding", () => {
+    expect(bodyPath({ width: 124, height: 34, topRadius: 17, bottomRadius: 17 })).toBe(
+      "M 30 0 L 120 0 A 17 17 0 0 1 137 17 L 137 17 A 17 17 0 0 1 120 34 L 30 34 A 17 17 0 0 1 13 17 L 13 17 A 17 17 0 0 1 30 0 Z",
+    );
+  });
+
   it("draws the attached idle body: flat top, rounded bottom", () => {
     expect(bodyPath(IDLE)).toBe(
       "M 13 0 L 203 0 A 0 0 0 0 1 203 0 L 203 15 A 15 15 0 0 1 188 30 L 28 30 A 15 15 0 0 1 13 15 L 13 0 A 0 0 0 0 1 13 0 Z",
     );
-  });
-});
-
-describe("flares", () => {
-  it("bridges the screen edge into the body's left side", () => {
-    expect(leftFlarePath()).toBe("M 0 0 C 10.01 0 13 2.99 13 13 L 14 13 L 14 0 Z");
-  });
-
-  it("mirrors on the right, following the body width", () => {
-    expect(rightFlarePath(190)).toBe("M 216 0 C 205.99 0 203 2.99 203 13 L 202 13 L 202 0 Z");
   });
 });

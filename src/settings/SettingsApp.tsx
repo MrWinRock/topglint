@@ -1,8 +1,10 @@
-import { themes, themeStyle } from "./theme";
+import { TgSegmented, TgSwitch } from "../ui/primitives";
+import { shellOpacity, themes, themeStyle } from "./theme";
+import { Vista } from "./Vista";
 import { DEFAULT_SETTINGS, type Theme } from "../ipc/settings";
 import { matchesSection } from "./search";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, Reorder, useDragControls, useReducedMotion } from "motion/react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openLink } from "../ipc/notifications";
@@ -17,55 +19,67 @@ import { getHeldShortcut, getMonitors, SHORTCUTS, type Hotkey, type Monitor, typ
 import { updateSettings, useSettings } from "./store";
 import { localeOf, useLang, useT } from "../i18n";
 import type { Tab } from "../machine/island-machine";
-import { orderTabs, TABS } from "../island/tabs";
+import { orderTabs, shortcuts, visibleTabs } from "../island/tabs";
 import { useCapabilities } from "../ipc/capabilities";
 import { tabFace } from "../island/TabBar";
+import { NoteIcon, PauseIcon, SkipIcon } from "../modules/media/icons";
 
 const ignore = () => {};
 const REPO = "https://github.com/MrWinRock/topglint";
 
 type Section = "appearance" | "general" | "tabs" | "calendar" | "weather" | "agents" | "launcher" | "media" | "notifications" | "clipboard" | "peeks" | "about";
+type NavGroup = "desktop" | "tools" | "alerts" | "about";
 
-const SECTIONS: { id: Section; icon: ReactNode }[] = [
-  { id: "general", icon: <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4m-8.6 8.6-1.4 1.4" /> },
-  { id: "appearance", icon: <Icon d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.6-3.2 2 2 0 0 1 1.6-3.2H18c4.8 0 4-11.6-6-11.6ZM7 12h.3M10 8h.3M15 8h.3M18 11h.3" /> },
-  { id: "tabs", icon: <Icon d="M3 9.5h18M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2.5 2.2h3m2 0h3" /> },
-  { id: "calendar", icon: <Icon d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5Zm-1.5 5h17M8 3.5v4m8-4v4" /> },
-  { id: "weather", icon: <Icon d="M12 4v2M5.6 6.6l1.3 1.3M18.4 6.6l-1.3 1.3M8.5 19h8.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.9-1A3.4 3.4 0 0 0 8.5 19Z" /> },
-  { id: "agents", icon: <Icon d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z" /> },
-  { id: "launcher", icon: <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4.5 4.5" /> },
-  { id: "media", icon: <Icon d="M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /> },
-  { id: "notifications", icon: <Icon d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0" /> },
-  { id: "clipboard", icon: <Icon d="M8.5 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5M9 4h6v3H9V4Z" /> },
-  { id: "peeks", icon: <Icon d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Zm9 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /> },
-  { id: "about", icon: <Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5v-5m0-3h.01" /> },
+
+interface SectionDef {
+  id: Section;
+  group: NavGroup;
+  icon: ReactNode;
+}
+
+const SECTIONS: SectionDef[] = [
+  { id: "general", group: "desktop", icon: <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4m-8.6 8.6-1.4 1.4" /> },
+  { id: "appearance", group: "desktop", icon: <Icon d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.6-3.2 2 2 0 0 1 1.6-3.2H18c4.8 0 4-11.6-6-11.6ZM7 12h.3M10 8h.3M15 8h.3M18 11h.3" /> },
+  { id: "tabs", group: "desktop", icon: <Icon d="M3 9.5h18M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2.5 2.2h3m2 0h3" /> },
+  { id: "calendar", group: "tools", icon: <Icon d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5Zm-1.5 5h17M8 3.5v4m8-4v4" /> },
+  { id: "weather", group: "tools", icon: <Icon d="M12 4v2M5.6 6.6l1.3 1.3M18.4 6.6l-1.3 1.3M8.5 19h8.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.9-1A3.4 3.4 0 0 0 8.5 19Z" /> },
+  { id: "agents", group: "tools", icon: <Icon d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z" /> },
+  { id: "launcher", group: "tools", icon: <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4.5 4.5" /> },
+  { id: "media", group: "tools", icon: <Icon d="M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /> },
+  { id: "clipboard", group: "tools", icon: <Icon d="M8.5 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5M9 4h6v3H9V4Z" /> },
+  { id: "notifications", group: "alerts", icon: <Icon d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0" /> },
+  { id: "peeks", group: "alerts", icon: <Icon d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Zm9 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /> },
+  { id: "about", group: "about", icon: <Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5v-5m0-3h.01" /> },
 ];
+
+const NAV_GROUPS: readonly NavGroup[] = ["desktop", "tools", "alerts", "about"];
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
   );
 }
 
-/** One setting: its name, what it does, and its control. */
 function Row({
+  icon,
   title,
   description,
   children,
   disabled = false,
   stacked = false,
 }: {
+  icon?: string;
   title: string;
   description?: ReactNode;
   children: ReactNode;
   disabled?: boolean;
-  /** The control goes under the text (wide controls). */
   stacked?: boolean;
 }) {
   return (
     <div className={`row ${disabled ? "row--off" : ""} ${stacked ? "row--stacked" : ""}`}>
+      {icon && <span className="row-icon"><Icon d={icon} /></span>}
       <div className="row-text">
         <div className="row-title">{title}</div>
         {description && <div className="row-desc">{description}</div>}
@@ -76,24 +90,7 @@ function Row({
 }
 
 function Toggle({ on, onChange, label, disabled = false }: { on: boolean; onChange(on: boolean): void; label: string; disabled?: boolean }) {
-  return (
-    <button className={`toggle ${on ? "toggle--on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
-      <motion.span className="toggle-knob" layout transition={{ type: "spring", stiffness: 700, damping: 40 }} />
-    </button>
-  );
-}
-
-function Choice<T extends string>({ value, options, onChange, disabled = false }: { value: T; options: { value: T; label: string }[]; onChange(value: T): void; disabled?: boolean }) {
-  return (
-    <div className="choice" role="radiogroup">
-      {options.map((o) => (
-        <button key={o.value} role="radio" aria-checked={value === o.value} className={`choice-item ${value === o.value ? "choice-item--on" : ""}`} disabled={disabled} onClick={() => onChange(o.value)}>
-          {value === o.value && <motion.span layoutId={`choice-${options.map((x) => x.value).join()}`} className="choice-pill" transition={{ type: "spring", stiffness: 600, damping: 42 }} />}
-          <span className="choice-label">{o.label}</span>
-        </button>
-      ))}
-    </div>
-  );
+  return <TgSwitch checked={on} onChange={onChange} label={label} disabled={disabled} />;
 }
 
 function Group({ title, children }: { title?: string; children: ReactNode }) {
@@ -105,24 +102,17 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-/** Applies one change to the settings; a save that fails shows a message. */
 function useSave() {
   const [error, setError] = useState<string | null>(null);
   const save = (change: (s: Settings) => Settings) => {
     setError(null);
     updateSettings(change).catch((e) => setError(String(e)));
   };
-  return { save, error };
+  return { save, error, clearError: () => setError(null) };
 }
 
 const NO_HOTKEY: Hotkey = { ctrl: false, alt: false, shift: false, win: false, key: 0, label: "", double: false };
 
-/**
- * A shortcut recorded from the keyboard: click, press the keys, release
- * them: what was held is the shortcut (a modifier alone too). Escape
- * cancels; the × takes it away. A key alone can be asked twice. Says when
- * another app already holds it.
- */
 function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey: Hotkey): void }) {
   const messages = useT();
   const t = messages.settings.general;
@@ -135,7 +125,6 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
 
   useEffect(() => {
     if (!recording) return;
-    // The current shortcut lets its keys through meanwhile.
     setShortcutRecording(true);
     let best: Hotkey | null = null;
     let alone = false;
@@ -158,7 +147,6 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
         alone = true;
       }
     };
-    // Released: what was held is the shortcut.
     const up = (e: KeyboardEvent) => {
       e.preventDefault();
       if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
@@ -185,7 +173,6 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
     };
   }, [recording]);
 
-  // Once set: does Windows give it?
   const key = `${value.ctrl}${value.alt}${value.shift}${value.win}${value.key}${value.double}`;
   useEffect(() => {
     if (!value.key) return;
@@ -201,6 +188,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
     <div className="hotkey-field">
       <div className="hotkey-row">
         <button
+          type="button"
           className={`hotkey ${recording ? "hotkey--recording" : ""} ${value.key ? "" : "hotkey--none"}`}
           onClick={() => {
             setWarning(null);
@@ -210,7 +198,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
           {recording ? pending || t.pressKeys : hotkeyLabel(value, names)}
         </button>
         {value.key !== 0 && !recording && (
-          <button className="hotkey-clear" aria-label={t.clearShortcut} title={t.clearShortcut} onClick={() => onChange(NO_HOTKEY)}>
+          <button type="button" className="hotkey-clear" aria-label={t.clearShortcut} title={t.clearShortcut} onClick={() => onChange(NO_HOTKEY)}>
             ×
           </button>
         )}
@@ -226,60 +214,241 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
   );
 }
 
-function Appearance({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
-  const t = useT().settings.appearance;
+function IslandPreview({
+  settings,
+  liveOpacity,
+}: {
+  settings: Settings;
+  liveOpacity: number;
+}) {
+  const messages = useT();
+  const t = messages.settings.appearance;
+  const g = settings.general;
+  const [mode, setMode] = useState<"media" | "idle" | "agent">("media");
+  const palette = themes[g.theme] ?? themes.midnight;
+  const previewStyle = {
+    "--preview-shell": palette.shell,
+    // Match the 64% backing used by .island-clip at low opacity.
+    "--preview-opacity": g.theme !== "glass" && liveOpacity < 70
+      ? 0.64 + 0.36 * liveOpacity / 100
+      : shellOpacity(g.theme, liveOpacity),
+  } as React.CSSProperties;
+
+  return (
+    <section className="preview-stage" data-theme={g.theme} style={previewStyle}>
+      <div className="preview-head">
+        <div className="preview-caption">{palette.name}</div>
+        <div className="preview-modes" role="group" aria-label={t.preview}>
+          <button
+            type="button"
+            aria-pressed={mode === "idle"}
+            className={`preview-mode-btn ${mode === "idle" ? "preview-mode-btn--on" : ""}`}
+            onClick={() => setMode("idle")}
+          >
+            {t.previewIdle}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "media"}
+            className={`preview-mode-btn ${mode === "media" ? "preview-mode-btn--on" : ""}`}
+            onClick={() => setMode("media")}
+          >
+            {messages.settings.sections.media}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "agent"}
+            className={`preview-mode-btn ${mode === "agent" ? "preview-mode-btn--on" : ""}`}
+            onClick={() => setMode("agent")}
+          >
+            {messages.settings.sections.agents}
+          </button>
+        </div>
+      </div>
+
+      <div className="preview-desktop-bar">
+        <Vista />
+        <div className={`preview-island ${mode === "idle" ? "preview-island--idle" : "preview-island--media"}`}>
+          <div className="preview-island-bg" aria-hidden="true" />
+          {mode === "idle" ? (
+            <div className="preview-idle-body">
+              <span className="clock-weekday">Fri</span>
+              <span className="preview-clock">16:30</span>
+
+            </div>
+          ) : mode === "agent" ? (
+            <div className="preview-agent-body">
+              <div className="preview-agent-top">
+                <span className="preview-agent-name">Claude Code</span>
+                <span className="preview-agent-pill">Needs approval</span>
+              </div>
+              <div className="preview-agent-cmd">npm test -- --run</div>
+              <div className="preview-agent-actions" aria-hidden="true">
+                <span className="preview-act preview-act--deny">Deny</span>
+                <span className="preview-act preview-act--allow">Allow</span>
+              </div>
+            </div>
+          ) : (
+            <div className="preview-media-body">
+              <div className="preview-player">
+                <span className="preview-art" aria-hidden="true">
+                  <NoteIcon size={15} />
+                </span>
+                <div className="preview-meta">
+                  <span className="preview-track">Night Train</span>
+                  <span className="preview-artist">June Park</span>
+                </div>
+                <div className="preview-controls" aria-hidden="true">
+                  <SkipIcon size={12} back />
+                  <span className="preview-play">
+                    <PauseIcon size={11} />
+                  </span>
+                  <SkipIcon size={12} />
+                </div>
+              </div>
+              <div className="preview-progress" aria-hidden="true">
+                <span className="preview-time">1:42</span>
+                <span className="preview-track-bar">
+                  <span className="preview-track-fill" />
+                </span>
+                <span className="preview-time">3:58</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Appearance({
+  navigate,
+  settings,
+  save,
+  liveOpacity,
+  onDraftOpacity,
+}: {
+  settings: Settings;
+  save: ReturnType<typeof useSave>["save"];
+  liveOpacity: number;
+  navigate(section: Section): void;
+  onDraftOpacity(next: number | null): void;
+}) {
+  const messages = useT();
+  const t = messages.settings.appearance;
   const g = settings.general;
   const set = (patch: Partial<Settings["general"]>) =>
     save((s) => ({ ...s, general: { ...s.general, ...patch } }));
   const defaults = DEFAULT_SETTINGS.general;
   const accent = g.accent || themes[g.theme].accent;
-  const [draftOpacity, setDraftOpacity] = useState<number | null>(null);
-  const opacity = draftOpacity ?? g.opacity;
+
   return (
     <>
-      <section className="theme-presets" aria-label={t.theme}>
-        {(Object.keys(themes) as Theme[]).map((id) => (
-          <button key={id} type="button" aria-pressed={id === g.theme}
-            onClick={() => set({ theme: id })}>
-            <span className="theme-swatch" style={{ background: themes[id].shell, borderColor: themes[id].accent }} />
-            {themes[id].name}
-          </button>
-        ))}
-      </section>
-      <Group>
-        <Row title={t.accent}>
-          <label className="accent-picker">
-            <input type="color" aria-label={t.accent} defaultValue={accent} key={accent}
-              ref={(input) => {
-                if (input) input.onchange = () => set({ accent: input.value });
-              }} />
-            <span>{accent.toUpperCase()}</span>
-          </label>
-        </Row>
-        <Row title={t.opacity}>
-          <div className="island-opacity">
-            <input className="range" type="range" aria-label={t.opacity} aria-valuetext={opacity + "%"}
-              min={0} max={100} step={1} value={opacity}
-              style={{ "--fill": opacity + "%" } as React.CSSProperties}
-              onChange={(e) => setDraftOpacity(e.target.valueAsNumber)}
-              ref={(input) => {
-                // Native change commits once on release, avoiding a disk write per pointer move.
-                if (input) input.onchange = () => {
-                  set({ opacity: input.valueAsNumber });
-                  setDraftOpacity(null);
-                };
-              }} />
-            <output>{opacity}%</output>
-          </div>
-        </Row>
-        <Row title={t.fps} description="Progress and synced lyrics follow your display up to this limit. Lower rates save power.">
-          <Choice value={String(g.mediaFps)} options={[30, 60, 120].map((n) => ({ value: String(n), label: n + " FPS" }))}
-            onChange={(v) => set({ mediaFps: Number(v) as typeof g.mediaFps })} />
-        </Row>
-      </Group>
-      <button className="button" onClick={() => set({
-        theme: defaults.theme, accent: defaults.accent, opacity: defaults.opacity, mediaFps: defaults.mediaFps,
-      })}>{t.reset}</button>
+      <IslandPreview settings={settings} liveOpacity={liveOpacity} />
+      <div className="finish-controls">
+        <h1 className="page-title">{messages.settings.sections.appearance}</h1>
+        <h2 className="group-title">{t.theme}</h2>
+        <section className="theme-presets" aria-label={t.theme}>
+          {(Object.keys(themes) as Theme[]).map((id) => (
+            <button key={id} type="button" aria-pressed={id === g.theme} onClick={() => set({ theme: id })}>
+              <span className="theme-swatch" data-theme={id} style={{ backgroundColor: themes[id].shell, color: themes[id].accent }}>
+                <svg viewBox="0 0 80 34" width="100%" height="100%" aria-hidden="true">
+                  <circle cx="54" cy="13" r="7" fill="currentColor"/>
+                  <path d="M0 28 23 9 45 24 65 14 80 24V34H0Z" fill="currentColor" opacity=".42"/>
+                  <path d="M0 17 25 26 38 22 56 29 80 18V34H0Z" fill="currentColor" opacity=".78"/>
+                </svg>
+              </span>
+              <span className="theme-swatch-name">{themes[id].name}</span>
+              {id === g.theme && <span className="theme-check"><Icon d="m5 12 5 5L20 7" /></span>}
+            </button>
+          ))}
+        </section>
+
+        <Group>
+          <Row title={t.accent}>
+            <div className="accent-control">
+              {g.accent && (
+                <button type="button" className="link" onClick={() => set({ accent: "" })}>
+                  {t.accentReset}
+                </button>
+              )}
+              <label className="accent-picker">
+                <input
+                  type="color"
+                  aria-label={t.accent}
+                  defaultValue={accent}
+                  key={accent}
+                  ref={(input) => {
+                    if (input) input.onchange = () => set({ accent: input.value });
+                  }}
+                />
+                <span>{accent.toUpperCase()}</span>
+              </label>
+            </div>
+          </Row>
+          <Row title={t.opacity} description={g.theme === "glass" ? t.glassOpacityHint : liveOpacity < 40 ? t.opacityLowHint : undefined}>
+            <div className="island-opacity">
+              <input
+                className="range"
+                type="range"
+                aria-label={t.opacity}
+                aria-valuetext={liveOpacity + "%"}
+                min={0}
+                max={100}
+                step={1}
+                value={liveOpacity}
+                style={{ "--fill": liveOpacity + "%" } as React.CSSProperties}
+                onChange={(e) => onDraftOpacity(e.target.valueAsNumber)}
+                ref={(input) => {
+                  if (input) {
+                    input.onchange = () => {
+                      set({ opacity: input.valueAsNumber });
+                      onDraftOpacity(null);
+                    };
+                  }
+                }}
+              />
+              <output>{liveOpacity}%</output>
+            </div>
+          </Row>
+          <Row title={t.fps} description={t.fpsHint}>
+            <TgSegmented radio label={t.fps} value={String(g.mediaFps)}
+              options={[30, 60, 120].map((n) => ({ value: String(n), label: n + " FPS" }))}
+              onChange={(v) => set({ mediaFps: Number(v) as typeof g.mediaFps })}
+            />
+          </Row>
+        </Group>
+
+        <button
+          type="button"
+          className="tg-btn"
+          onClick={() => {
+            onDraftOpacity(null);
+            set({
+              theme: defaults.theme,
+              accent: defaults.accent,
+              opacity: defaults.opacity,
+              mediaFps: defaults.mediaFps,
+            });
+          }}
+        >
+          <Icon d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /> {t.reset}
+        </button>
+        <details className="settings-summary">
+          <summary>Configuration summary</summary>
+          {([
+            ["media", g.mediaFps + " FPS"],
+            ["agents", settings.agents.approve ? "Approve" : "Watch"],
+            ["tabs", messages.tabs.timer + (settings.tabs.hidden.includes("timer") ? " off" : " on")],
+            ["calendar", String(settings.calendar.links.length) + " feeds"],
+            ["general", messages.settings.general.motions[g.motion]],
+          ] as const).map(([id, value]) => (
+            <button type="button" key={id} onClick={() => navigate(id)}>
+              {messages.settings.sections[id]}<span>{value}</span>
+            </button>
+          ))}
+        </details>
+      </div>
     </>
   );
 }
@@ -297,11 +466,11 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
   return (
     <>
       <Group>
-        <Row title={t.startup} description={t.startupHint}>
+        <Row icon="M12 2v10M6 5a9 9 0 1 0 12 0" title={t.startup} description={t.startupHint}>
           <Toggle label={t.startupLabel} on={g.startWithWindows} onChange={(on) => set({ startWithWindows: on })} />
         </Row>
-        <Row title={t.screen} description={t.screenHint}>
-          <select aria-label={t.screen} className="select" value={g.screen ?? ""} onChange={(e) => set({ screen: e.target.value || null })}>
+        <Row icon="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-4 0h8" title={t.screen} description={t.screenHint}>
+          <select aria-label={t.screen} className="tg-select" value={g.screen ?? ""} onChange={(e) => set({ screen: e.target.value || null })}>
             <option value="">{t.primaryScreen}</option>
             {monitors.map((m) => (
               <option key={m.name} value={m.name}>
@@ -311,45 +480,44 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
             ))}
           </select>
         </Row>
-        <Row title={w.followScreen} description={w.followScreenHint}>
+        <Row icon="M14 4H3v11h5M9 9h12v10H9zM4 20l2 2m-2-2 2-2" title={w.followScreen} description={w.followScreenHint}>
           <Toggle label={w.followScreen} on={g.followActiveWindow} onChange={(on) => set({ followActiveWindow: on })} />
         </Row>
       </Group>
-      {monitors.length > 0 && <Group title={w.screenAnchor}>
-        {monitors.map((m) => (
-          <Row key={m.name} title={`${m.primary ? t.primary : ""}${m.width} × ${m.height}`}>
-            <select
-              aria-label={`${w.screenAnchor} (${m.name})`}
-              className="select"
-              value={g.screenAnchors[m.name] ?? "center"}
-              onChange={(e) => {
-                const anchor = e.target.value as "left" | "center" | "right";
-                save((s) => ({ ...s, general: { ...s.general, screenAnchors: { ...s.general.screenAnchors, [m.name]: anchor } } }));
-              }}
-            >
-              <option value="left">{w.left}</option>
-              <option value="center">{w.center}</option>
-              <option value="right">{w.right}</option>
-            </select>
-          </Row>
-        ))}
-      </Group>}
+      {monitors.length > 0 && (
+        <Group title={w.screenAnchor}>
+          {monitors.map((m) => (
+            <Row key={m.name} title={`${m.primary ? t.primary : ""}${m.width} × ${m.height}`}>
+              <div className="anchor-choices" role="group" aria-label={w.screenAnchor + " " + m.name}>
+                {(["left", "center", "right"] as const).map(anchor => (
+                  <button type="button" key={anchor} title={w[anchor]} aria-label={w[anchor]}
+                    aria-pressed={(g.screenAnchors[m.name] ?? "center") === anchor}
+                    onClick={() => save(s => ({ ...s, general: { ...s.general,
+                      screenAnchors: { ...s.general.screenAnchors, [m.name]: anchor },
+                    } }))}>
+                    <span data-position={anchor} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </Row>
+          ))}
+        </Group>
+      )}
       <Group title={t.behaviour}>
-        <Row title={t.hover} description={t.hoverHint}>
+        <Row icon="M4 3l16 8-7 2-3 7Z" title={t.hover} description={t.hoverHint}>
           <Toggle label={t.hover} on={g.openOnHover} onChange={(on) => set({ openOnHover: on })} />
         </Row>
-        <Row title={t.passThrough} description={t.passThroughHint}>
+        <Row icon="M4 4l13 6-6 2-2 6ZM16 16l5 5M4 12v8h8" title={t.passThrough} description={t.passThroughHint}>
           <Toggle label={t.passThrough} on={g.passThrough} onChange={(on) => set({ passThrough: on })} />
         </Row>
-        <Row title={t.islandShortcut} description={t.islandShortcutHint}>
+        <Row icon="M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M7 15h10" title={t.islandShortcut} description={t.islandShortcutHint}>
           <ShortcutRecorder value={g.islandShortcut} onChange={(islandShortcut) => set({ islandShortcut })} />
         </Row>
-        <Row title={t.fullscreen} description={t.fullscreenHint}>
+        <Row icon="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" title={t.fullscreen} description={t.fullscreenHint}>
           <Toggle label={t.fullscreen} on={g.hideInFullscreen} onChange={(on) => set({ hideInFullscreen: on })} />
         </Row>
-        <Row title={t.motion} description={t.motionHint}>
-          <Choice
-            value={g.motion}
+        <Row icon="M3 7h10M6 12h13M3 17h8M16 16l5-4-5-4" title={t.motion} description={t.motionHint}>
+          <TgSegmented radio label={t.motion} value={g.motion}
             onChange={(motion) => set({ motion })}
             options={[
               { value: "system", label: t.motions.system },
@@ -366,12 +534,20 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
 function Grip() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+      {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}
     </svg>
   );
 }
 
-function SortableTab({ id, on, onToggle, onStart, onEnd }: {
+function SortableTab({
+  inBar,
+  id,
+  on,
+  onToggle,
+  onStart,
+  onEnd,
+}: {
+  inBar: boolean;
   id: Tab;
   on: boolean;
   onToggle(next: boolean): void;
@@ -381,8 +557,7 @@ function SortableTab({ id, on, onToggle, onStart, onEnd }: {
   const controls = useDragControls();
   const messages = useT();
   const t = messages.settings.tabs;
-  const { label, icon } = tabFace(id, messages.tabs, false);
-  const def = TABS.find((item) => item.id === id)!;
+  const { label, icon } = tabFace(id, messages.tabs, false, 15);
   return (
     <Reorder.Item
       value={id}
@@ -393,7 +568,7 @@ function SortableTab({ id, on, onToggle, onStart, onEnd }: {
       dragControls={controls}
       onDragStart={onStart}
       onDragEnd={onEnd}
-      whileDrag={{ backgroundColor: "var(--theme-active)", boxShadow: "0 6px 18px #0006", zIndex: 1 }}
+      whileDrag={{ backgroundColor: "var(--theme-active)", boxShadow: "0 8px 20px rgba(0, 0, 0, 0.45)", zIndex: 1 }}
     >
       <span className="tab-row-grip" title={t.drag} onPointerDown={(event) => controls.start(event)}>
         <Grip />
@@ -401,14 +576,13 @@ function SortableTab({ id, on, onToggle, onStart, onEnd }: {
       <span className={on ? "tab-row-icon" : "tab-row-icon tab-row-icon--off"}>{icon}</span>
       <div className="row-text">
         <div className="row-title">{label}</div>
-        <div className="row-desc">{def.when === "always" ? t.always : t.content}</div>
       </div>
+      <span className={on ? "tab-placement tab-placement--primary" : "tab-placement tab-placement--hidden"}>{on ? (inBar ? t.inBar : "All tools") : t.hidden}</span>
       <Toggle label={t.show(label)} on={on} onChange={onToggle} />
     </Reorder.Item>
   );
 }
 
-/** The island's tabs: dragged into order, each shown or hidden. Home stays first. */
 function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const messages = useT();
   const t = messages.settings.tabs;
@@ -420,17 +594,17 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
   const [order, setOrder] = useState<Tab[]>(arrange);
   const dragging = useRef(false);
   const pending = useRef<Tab[] | null>(null);
-  // Changed elsewhere (another window): follow.
   useEffect(() => setOrder(arrange()), [saved, performance]);
   const hidden = settings.tabs.hidden;
+  const effectiveHidden = performance ? hidden : [...hidden, "performance"];
+  const preview = shortcuts(visibleTabs(order, effectiveHidden));
+
   const commit = (next: Tab[]) =>
     save((s) => {
-      // Retain entries this platform cannot arrange, including plugin tabs.
-      const order = ["home", ...next];
-      const unavailable = s.tabs.order.filter((id) => !order.includes(id));
-      return { ...s, tabs: { ...s.tabs, order: [...order, ...unavailable] } };
+      const nextOrder = ["home", ...next];
+      const unavailable = s.tabs.order.filter((id) => !nextOrder.includes(id));
+      return { ...s, tabs: { ...s.tabs, order: [...nextOrder, ...unavailable] } };
     });
-  // Motion's keyboard reordering fires onReorder without pointer drag callbacks.
   const reorder = (next: Tab[]) => {
     setOrder(next);
     if (dragging.current) pending.current = next;
@@ -446,21 +620,39 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
       const others = s.tabs.hidden.filter((h) => h !== id);
       return { ...s, tabs: { ...s.tabs, hidden: on ? others : [...others, id] } };
     });
+
   return (
     <>
+      <div className="tab-bar-preview" aria-label={t.previewBar}>
+        <div className="tab-bar-preview-caption">{t.previewBar}</div>
+        <div className="tab-bar-preview-strip">
+          {preview.map(({ id }, idx) => {
+            const { label, icon } = tabFace(id, messages.tabs, false, 13);
+            return (
+              <span key={id} title={label} aria-label={label} role="img" className={`tab-bar-preview-item ${idx === 0 ? "tab-bar-preview-item--on" : ""}`}>
+                {icon} {label}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
       <p className="tab-hint" id="tab-order-hint">{t.hint}</p>
+
       <Group>
         <div className="tab-row tab-row--fixed">
           <span className="tab-row-grip" />
-          <span className="tab-row-icon">{tabFace("home", messages.tabs, false).icon}</span>
+          <span className="tab-row-icon">{tabFace("home", messages.tabs, false, 15).icon}</span>
           <div className="row-text">
             <div className="row-title">{t.home}</div>
             <div className="row-desc">{t.homeHint}</div>
           </div>
+          <span className="tab-placement tab-placement--primary">{t.inBar}</span>
         </div>
         <Reorder.Group axis="y" values={order} onReorder={reorder} className="settings-tab-list">
           {order.map((id) => (
             <SortableTab
+              inBar={preview.some(item => item.id === id)}
               key={id}
               id={id}
               on={!hidden.includes(id)}
@@ -473,7 +665,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
       </Group>
       {performance && settings.performance.pin && (
         <div className="tab-pin-clear">
-          <button className="button" onClick={() => save((s) => ({ ...s, performance: { pin: null } }))}>
+          <button type="button" className="tg-btn" onClick={() => save((s) => ({ ...s, performance: { pin: null } }))}>
             {messages.performance.clearPin}
           </button>
         </div>
@@ -482,7 +674,6 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
   );
 }
 
-/** A secret link, recognisable but not shown whole: "Google · …a1b2". */
 function linkLabel(link: string): string {
   let host = "";
   try {
@@ -495,7 +686,15 @@ function linkLabel(link: string): string {
   return `${name} · …${end}`;
 }
 
-/** The calendars (secret iCal links) and the reminder. */
+function CalendarLinkIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
 function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const t = useT().settings.calendar;
   const [link, setLink] = useState("");
@@ -528,6 +727,7 @@ function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typ
           <div className="cal-add">
             <input
               className="input"
+              aria-label={t.links}
               value={link}
               placeholder={t.placeholder}
               spellCheck={false}
@@ -537,17 +737,20 @@ function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typ
                 if (e.key === "Enter") add();
               }}
             />
-            <button className="button button--main" disabled={busy || !link.trim()} onClick={add}>
+            <button type="button" className="tg-btn tg-btn--primary" disabled={busy || !link.trim()} onClick={add}>
               {busy ? t.checking : t.add}
             </button>
           </div>
-          {message && <div className={`cal-message ${message.ok ? "" : "cal-message--error"}`}>{message.text}</div>}
+          {message && <div className={`cal-message ${message.ok ? "" : "cal-message--error"}`} role="status">{message.text}</div>}
           {links.length > 0 && (
             <div className="cal-links">
               {links.map((l) => (
                 <div key={l} className="cal-link">
-                  <span className="cal-link-name">📅 {linkLabel(l)}</span>
-                  <button className="cal-link-remove" onClick={() => remove(l)}>
+                  <span className="cal-link-name">
+                    <CalendarLinkIcon />
+                    <span>{linkLabel(l)}</span>
+                  </span>
+                  <button type="button" className="cal-link-remove" onClick={() => remove(l)}>
                     {t.remove}
                   </button>
                 </div>
@@ -556,15 +759,13 @@ function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typ
           )}
         </Row>
         <Row title={t.remind} description={t.remindHint}>
-          <Choice
-            value={String(settings.calendar.remindMinutes)}
+          <TgSegmented radio label={t.remind} value={String(settings.calendar.remindMinutes)}
             onChange={(v) => save((s) => ({ ...s, calendar: { ...s.calendar, remindMinutes: Number(v) } }))}
             options={["5", "10", "15", "30"].map((v) => ({ value: v, label: t.minutes(Number(v)) }))}
           />
         </Row>
         <Row title={t.weekStart} description={t.weekStartHint}>
-          <Choice
-            value={settings.calendar.weekStart}
+          <TgSegmented radio label={t.weekStart} value={settings.calendar.weekStart}
             onChange={(weekStart) => save((s) => ({ ...s, calendar: { ...s.calendar, weekStart } }))}
             options={[
               { value: "monday", label: t.monday },
@@ -641,6 +842,7 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
         <div className="cal-add">
           <input
             className="input"
+            aria-label={t.location}
             value={query}
             placeholder={t.searchPlaceholder}
             spellCheck={false}
@@ -648,7 +850,7 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
             onChange={(e) => setQuery(e.target.value)}
           />
           {w.location && (
-            <button className="button" onClick={() => pick(null)}>
+            <button type="button" className="tg-btn" onClick={() => pick(null)}>
               {t.auto}
             </button>
           )}
@@ -664,7 +866,7 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
                     ? ` · ${[city.region, city.country].filter(Boolean).join(", ")}`
                     : ""}
                 </span>
-                <button className="cal-link-remove" onClick={() => pick(city)}>
+                <button type="button" className="link" onClick={() => pick(city)}>
                   {saveLabel}
                 </button>
               </div>
@@ -673,8 +875,7 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
         )}
       </Row>
       <Row title={t.unit} description={t.unitHint}>
-        <Choice
-          value={w.unit}
+        <TgSegmented radio label={t.unit} value={w.unit}
           onChange={(unit) => save((s) => ({ ...s, weather: { ...s.weather, unit } }))}
           options={[
             { value: "celsius", label: t.celsius },
@@ -693,7 +894,6 @@ function Weather({ settings, save }: { settings: Settings; save: ReturnType<type
   );
 }
 
-/** AI agents: hooking Topglint into Claude Code, or out; answering from the island. */
 function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const messages = useT();
   const t = messages.settings.agents;
@@ -711,7 +911,6 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
   const change = (agent: ConnectedAgent, on: boolean) => {
     setBusy(true);
     setError(null);
-    // Chosen here: the island no longer needs to offer it.
     if (agent === "claude" && !settings.agents.claudeAsked) save((s) => ({ ...s, agents: { ...s.agents, claudeAsked: true } }));
     connectAgent(agent, on)
       .then(setStatus)
@@ -763,12 +962,19 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
         >
           <Toggle on={antigravity === "on"} onChange={(on) => change("antigravity", on)} label={t.antigravity} disabled={busy || unusable(antigravity)} />
         </Row>
-        <Row title="OpenCode" description={
-          <>{w.opencodeHint}{unusable(opencode) && opencode && <span className="agents-note">{opencode === "missing" ? w.opencodeMissing : t.unreadable}</span>}</>
-        } disabled={unusable(opencode)}>
+        <Row
+          title="OpenCode"
+          description={
+            <>
+              {w.opencodeHint}
+              {unusable(opencode) && opencode && <span className="agents-note">{opencode === "missing" ? w.opencodeMissing : t.unreadable}</span>}
+            </>
+          }
+          disabled={unusable(opencode)}
+        >
           <Toggle on={opencode === "on"} onChange={(on) => change("opencode", on)} label="OpenCode" disabled={busy || unusable(opencode)} />
         </Row>
-        {error && <div className="agents-note agents-note--error agents-error">{t.failed(error)}</div>}
+        {error && <div className="agents-note agents-note--error agents-error" role="alert">{t.failed(error)}</div>}
       </Group>
       <Group>
         <Row title={t.approve} description={t.approveHint} disabled={!any}>
@@ -803,7 +1009,6 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
   );
 }
 
-/** The QR code that links a phone to the agents' page, and a way to unlink it. */
 function PhonePairing({ disabled }: { disabled: boolean }) {
   const t = useT().settings.agents;
   const [link, setLink] = useState<PhoneLink | null>(null);
@@ -821,10 +1026,10 @@ function PhonePairing({ disabled }: { disabled: boolean }) {
   if (!link)
     return (
       <div className="phone-pair">
-        <button className="button button--main" disabled={disabled} onClick={show}>
+        <button type="button" className="tg-btn tg-btn--primary" disabled={disabled} onClick={show}>
           {t.phoneShow}
         </button>
-        {error && <div className="agents-note agents-note--error">{error}</div>}
+        {error && <div className="agents-note agents-note--error" role="alert">{error}</div>}
       </div>
     );
   return (
@@ -836,7 +1041,7 @@ function PhonePairing({ disabled }: { disabled: boolean }) {
       <div className="phone-side">
         <code className="phone-url">{link.url}</code>
         <p>{t.phoneOpen}</p>
-        <button className="button" onClick={stop}>
+        <button type="button" className="tg-btn" onClick={stop}>
           {t.phoneStop}
         </button>
       </div>
@@ -859,17 +1064,20 @@ function SavedEntries({ entries, onChange, snippets = false }: { entries: SavedE
   return (
     <Group title={snippets ? t.snippets : t.quicklinks}>
       <Row title={snippets ? t.snippetText : t.destination} description={snippets ? t.snippetsHint : t.quicklinksHint} stacked>
-        <form className="saved-entry-form" onSubmit={(event) => {
-          event.preventDefault();
-          if (!name.trim() || !value.trim()) return;
-          if (!snippets && !/^(https?:\/\/[^\s]+|[a-z]:[\\/].*|\\\\[^\\]+\\.+)$/i.test(value.trim())) {
-            setInvalid(true);
-            return;
-          }
-          const entry = { name: name.trim(), value: snippets ? value : value.trim() };
-          onChange(editing === null ? [...entries, entry] : entries.map((saved, i) => i === editing ? entry : saved));
-          reset();
-        }}>
+        <form
+          className="saved-entry-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!name.trim() || !value.trim()) return;
+            if (!snippets && !/^(https?:\/\/[^\s]+|[a-z]:[\\/].*|\\\\[^\\]+\\.+)$/i.test(value.trim())) {
+              setInvalid(true);
+              return;
+            }
+            const entry = { name: name.trim(), value: snippets ? value : value.trim() };
+            onChange(editing === null ? [...entries, entry] : entries.map((saved, i) => (i === editing ? entry : saved)));
+            reset();
+          }}
+        >
           <input className="input" aria-label={t.name} placeholder={t.name} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
           {snippets ? (
             <textarea className="input" aria-label={t.snippetText} placeholder={t.snippetText} value={value} maxLength={16384} rows={3} required onChange={(e) => setValue(e.target.value)} />
@@ -878,16 +1086,16 @@ function SavedEntries({ entries, onChange, snippets = false }: { entries: SavedE
           )}
           {invalid && <span className="warn" role="alert">{t.invalidTarget}</span>}
           <div className="saved-entry-actions">
-            <button className="button" type="submit">{editing === null ? t.add : t.save}</button>
+            <button className="tg-btn" type="submit">{editing === null ? t.add : t.save}</button>
             {editing !== null && <button className="link" type="button" onClick={reset}>{t.cancel}</button>}
           </div>
         </form>
       </Row>
       {entries.map((entry, i) => (
-        <Row key={i} title={entry.name} description={snippets ? undefined : <span className="saved-destination">{entry.value}</span>}>
+        <Row key={`${entry.name}:${entry.value}:${i}`} title={entry.name} description={snippets ? undefined : <span className="saved-destination">{entry.value}</span>}>
           <div className="saved-entry-actions">
-            <button className="link" onClick={() => { setEditing(i); setName(entry.name); setValue(entry.value); setInvalid(false); }}>{t.edit}</button>
-            <button className="link" onClick={() => { onChange(entries.filter((_, index) => index !== i)); reset(); }}>{t.remove}</button>
+            <button type="button" className="link" onClick={() => { setEditing(i); setName(entry.name); setValue(entry.value); setInvalid(false); }}>{t.edit}</button>
+            <button type="button" className="cal-link-remove" onClick={() => { onChange(entries.filter((_, index) => index !== i)); reset(); }}>{t.remove}</button>
           </div>
         </Row>
       ))}
@@ -902,7 +1110,6 @@ function Launcher({ settings, save }: { settings: Settings; save: ReturnType<typ
   const l = settings.launcher;
   const [held, setHeld] = useState<Shortcut | null>(null);
   useEffect(() => {
-    // The backend applies a new shortcut first: read what it holds after.
     const timer = setTimeout(() => getHeldShortcut().then(setHeld).catch(ignore), 250);
     return () => clearTimeout(timer);
   }, [l.enabled, l.shortcut]);
@@ -929,7 +1136,7 @@ function Launcher({ settings, save }: { settings: Settings; save: ReturnType<typ
             )
           }
         >
-          <Choice value={l.shortcut} disabled={!l.enabled} onChange={(shortcut) => set({ shortcut })} options={SHORTCUTS.map((s) => ({ value: s, label: label(s) }))} />
+          <TgSegmented radio label={t.shortcut} value={l.shortcut} disabled={!l.enabled} onChange={(shortcut) => set({ shortcut })} options={SHORTCUTS.map((s) => ({ value: s, label: label(s) }))} />
         </Row>
       </Group>
       <Group title={t.files}>
@@ -961,6 +1168,8 @@ function Media({ settings, save }: { settings: Settings; save: ReturnType<typeof
           <input
             className="range"
             type="range"
+            aria-label={t.offset}
+            aria-valuetext={m.lyricsOffsetMs === 0 ? "0 s" : `${seconds} s`}
             min={-2000}
             max={2000}
             step={100}
@@ -971,7 +1180,7 @@ function Media({ settings, save }: { settings: Settings; save: ReturnType<typeof
           />
           <span className="offset-value">{m.lyricsOffsetMs === 0 ? "0 s" : `${seconds} s`}</span>
           {m.lyricsOffsetMs !== 0 && (
-            <button className="link" onClick={() => set({ lyricsOffsetMs: 0 })}>
+            <button type="button" className="link" onClick={() => set({ lyricsOffsetMs: 0 })}>
               {t.reset}
             </button>
           )}
@@ -997,7 +1206,22 @@ function Notifications({ settings, save }: { settings: Settings; save: ReturnTyp
       </Row>
       <Row title={w.quietApps} description={w.quietAppsHint} stacked>
         <div className="saved-entry-actions">
-          {n.quietApps.map((app) => <button className="button" key={app.value} title={w.unquiet(app.name)} aria-label={w.unquiet(app.name)} onClick={() => set({ quietApps: n.quietApps.filter((entry) => entry.value !== app.value) })}>{app.name} ×</button>)}
+          {n.quietApps.length === 0 ? (
+            <span className="row-desc">—</span>
+          ) : (
+            n.quietApps.map((app) => (
+              <button
+                type="button"
+                className="tg-btn"
+                key={app.value}
+                title={w.unquiet(app.name)}
+                aria-label={w.unquiet(app.name)}
+                onClick={() => set({ quietApps: n.quietApps.filter((entry) => entry.value !== app.value) })}
+              >
+                {app.name} ×
+              </button>
+            ))
+          )}
         </div>
       </Row>
     </Group>
@@ -1048,7 +1272,6 @@ function Peeks({ settings, save }: { settings: Settings; save: ReturnType<typeof
   );
 }
 
-/** The update state, kept current by the backend's events. */
 function useUpdateStatus(): UpdateStatus | null {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   useEffect(() => {
@@ -1071,13 +1294,15 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
   const status = useUpdateStatus();
   const [installError, setInstallError] = useState<string | null>(null);
   if (!status) return null;
-  if (status.manualOnly) return (
-    <Group title={t.title}>
-      <Row title={labels.manual}>
-        <button className="button button--main" onClick={() => openLink(REPO + "/releases/latest").catch(ignore)}>{labels.releases}</button>
-      </Row>
-    </Group>
-  );
+  if (status.manualOnly) {
+    return (
+      <Group title={t.title}>
+        <Row title={labels.manual}>
+          <button type="button" className="tg-btn tg-btn--primary" onClick={() => openLink(REPO + "/releases/latest").catch(ignore)}>{labels.releases}</button>
+        </Row>
+      </Group>
+    );
+  }
   const busy = status.checking || status.installing;
   const text = status.installing
     ? t.installing
@@ -1091,7 +1316,8 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
       <Row title={text} description={installError ?? status.error ?? t.signed}>
         {status.available ? (
           <button
-            className="button button--main"
+            type="button"
+            className="tg-btn tg-btn--primary"
             disabled={busy}
             onClick={() => {
               setInstallError(null);
@@ -1101,7 +1327,7 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
             {t.install}
           </button>
         ) : (
-          <button className="button" disabled={busy} onClick={() => checkForUpdates().catch(ignore)}>
+          <button type="button" className="tg-btn" disabled={busy} onClick={() => checkForUpdates().catch(ignore)}>
             {t.check}
           </button>
         )}
@@ -1124,17 +1350,23 @@ function About({ settings, save }: { settings: Settings; save: ReturnType<typeof
   const status = useUpdateStatus();
   return (
     <div className="about">
-      <img className="about-mark" src={logo} alt="" />
-      <div className="about-name">Topglint</div>
-      <div className="about-version">{t.version(status?.current ?? "")}</div>
-      <p className="about-text">{t.text}</p>
-      <div className="about-links">
-        <button className="button" onClick={() => openLink(REPO).catch(ignore)}>
-          {t.source}
-        </button>
-        <button className="button" onClick={() => openLink(`${REPO}/issues`).catch(ignore)}>
-          {t.report}
-        </button>
+      <div className="about-card">
+        <div className="about-card-head">
+          <img className="about-mark" src={logo} alt="" />
+          <div>
+            <div className="about-name">Topglint</div>
+            <div className="about-version">{t.version(status?.current ?? "")}</div>
+          </div>
+        </div>
+        <p className="about-text">{t.text}</p>
+        <div className="about-links">
+          <button type="button" className="tg-btn tg-btn--primary" onClick={() => openLink(REPO).catch(ignore)}>
+            {t.source}
+          </button>
+          <button type="button" className="tg-btn" onClick={() => openLink(`${REPO}/issues`).catch(ignore)}>
+            {t.report}
+          </button>
+        </div>
       </div>
       <div className="about-updates">
         <Updates settings={settings} save={save} />
@@ -1145,13 +1377,22 @@ function About({ settings, save }: { settings: Settings; save: ReturnType<typeof
 
 const isSection = (s: string): s is Section => SECTIONS.some((x) => x.id === s);
 
-/**
- * The window's own title bar: drag it to move the window; minimize (to the
- * taskbar) and close, nothing else.
- */
 function TitleBar({ title }: { title: string }) {
   const t = useT().settings;
-  const win = getCurrentWindow();
+  const minimize = () => {
+    try {
+      getCurrentWindow().minimize().catch(ignore);
+    } catch {
+      // Browser preview outside Tauri runtime.
+    }
+  };
+  const close = () => {
+    try {
+      getCurrentWindow().close().catch(ignore);
+    } catch {
+      // Browser preview outside Tauri runtime.
+    }
+  };
   return (
     <header className="titlebar" data-tauri-drag-region>
       <span className="titlebar-logo" data-tauri-drag-region aria-hidden="true">
@@ -1160,12 +1401,12 @@ function TitleBar({ title }: { title: string }) {
       <span className="titlebar-title" data-tauri-drag-region>
         {title}
       </span>
-      <button className="titlebar-button" aria-label={t.minimize} title={t.minimize} onClick={() => win.minimize().catch(ignore)}>
+      <button type="button" className="titlebar-button" aria-label={t.minimize} title={t.minimize} onClick={minimize}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M1 5h8" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       </button>
-      <button className="titlebar-button titlebar-button--close" aria-label={t.close} title={t.close} onClick={() => win.close().catch(ignore)}>
+      <button type="button" className="titlebar-button titlebar-button--close" aria-label={t.close} title={t.close} onClick={close}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="m1.5 1.5 7 7m0-7-7 7" stroke="currentColor" strokeWidth="1.2" />
         </svg>
@@ -1176,96 +1417,188 @@ function TitleBar({ title }: { title: string }) {
 
 export function SettingsApp() {
   const settings = useSettings();
-  const { save, error } = useSave();
+  const { save, error, clearError } = useSave();
   const [query, setQuery] = useState("");
+  const [draftOpacity, setDraftOpacity] = useState<number | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const messages = useT();
+  const systemReduced = useReducedMotion() ?? false;
+  const motionSetting = settings.general.motion;
+  const reducedMotion = motionSetting === "reduced" || (motionSetting === "system" && systemReduced);
   const matches = SECTIONS.filter(({ id }) => matchesSection(messages, id, query));
+
+  const [section, setSection] = useState<Section>(() => {
+    const asked = location.hash.slice(1);
+    return isSection(asked) ? asked : "appearance";
+  });
+
+  const liveOpacity = draftOpacity ?? settings.general.opacity;
+
   function navigate(id: Section) {
+    setPicking(false);
     setSection(id);
     setQuery("");
+    clearError();
     main.current?.scrollTo(0, 0);
   }
+
+  function closePicker() {
+    setPicking(false);
+    setQuery("");
+  }
+
+  useEffect(() => {
+    if (!picking) return;
+    function outside(event: PointerEvent) {
+      if (!nav.current?.contains(event.target as Node)) closePicker();
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [picking]);
+
   useEffect(() => {
     function find(event: KeyboardEvent) {
       if (event.ctrlKey && event.key.toLowerCase() === "f" && !event.defaultPrevented) {
         event.preventDefault();
+        setPicking(true);
         search.current?.select();
       }
     }
     window.addEventListener("keydown", find);
     return () => window.removeEventListener("keydown", find);
   }, []);
-  // Opened on a section ("#about", from the tray's update item) or told to show one.
-  const [section, setSection] = useState<Section>(() => {
-    const asked = location.hash.slice(1);
-    return isSection(asked) ? asked : "general";
-  });
+
   useEffect(() => {
     const stop = listen<string>("settings://section", (e) => isSection(e.payload) && navigate(e.payload));
     return () => {
       stop.then((unlisten) => unlisten()).catch(ignore);
     };
   }, []);
+
   const t = useT().settings;
   useEffect(() => {
     document.title = t.windowTitle;
   }, [t.windowTitle]);
 
   return (
-    <div className="window" style={themeStyle(settings.general)}>
-      <TitleBar title="Topglint" />
-      <div className="app">
-      <nav className="nav">
-        <div className="nav-title">{t.windowTitle}</div>
-        <label className="nav-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
-            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
-          </svg>
-          <input ref={search} type="search" aria-label={t.search} placeholder={t.search} value={query}
-            onChange={(e) => setQuery(e.target.value)}
+    <MotionConfig reducedMotion={reducedMotion ? "always" : "never"}>
+      <div
+        className="window"
+        style={themeStyle(settings.general)}
+        data-motion={reducedMotion ? "reduced" : motionSetting}
+      >
+        <TitleBar title="Topglint" />
+
+        <div className="shell-body">
+          <nav className="settings-nav" aria-label={t.windowTitle} ref={nav}
             onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === "Escape" && query) {
+              if (e.key === "Escape" && picking) {
                 e.preventDefault();
-                e.stopPropagation();
-                setQuery("");
+                closePicker();
+                more.current?.focus();
               }
-              if (e.key === "Enter" && matches.length) navigate(matches[0].id);
-            }} />
-          {!query && <kbd>Ctrl F</kbd>}
-        </label>
-        {!matches.length && <div className="nav-empty" role="status">{t.noResults}</div>}
-        {matches.map((s) => (
-          <button key={s.id} className={`nav-item ${s.id === section ? "nav-item--on" : ""}`} aria-current={s.id === section ? "page" : undefined} onClick={() => navigate(s.id)}>
-            {s.id === section && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 550, damping: 42 }} />}
-            <span className="nav-icon">{s.icon}</span>
-            <span className="nav-label">{t.sections[s.id]}</span>
-          </button>
-        ))}
-      </nav>
-      <motion.main layoutScroll className="main" ref={main}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={section} className="page" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
-            {section !== "about" && <h1 className="page-title">{t.sections[section]}</h1>}
-            {section === "general" && <General settings={settings} save={save} />}
-            {section === "appearance" && <Appearance settings={settings} save={save} />}
-            {section === "tabs" && <Tabs settings={settings} save={save} />}
-            {section === "calendar" && <Calendar settings={settings} save={save} />}
-            {section === "weather" && <Weather settings={settings} save={save} />}
-            {section === "agents" && <Agents settings={settings} save={save} />}
-            {section === "launcher" && <Launcher settings={settings} save={save} />}
-            {section === "media" && <Media settings={settings} save={save} />}
-            {section === "notifications" && <Notifications settings={settings} save={save} />}
-            {section === "clipboard" && <Clipboard settings={settings} save={save} />}
-            {section === "peeks" && <Peeks settings={settings} save={save} />}
-            {section === "about" && <About settings={settings} save={save} />}
-          </motion.div>
-        </AnimatePresence>
-        {error && <div className="error">{t.saveError(error)}</div>}
-      </motion.main>
+            }}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closePicker(); }}
+          >
+            {SECTIONS.filter(s => s.group === "desktop").map(s => (
+              <button key={s.id} type="button" aria-current={section === s.id ? "page" : undefined}
+                onClick={() => navigate(s.id)}>{s.icon}{t.sections[s.id]}</button>
+            ))}
+            <button type="button" ref={more} aria-expanded={picking} aria-controls="page-picker"
+              aria-current={SECTIONS.some(s => s.group === "desktop" && s.id === section) ? undefined : "page"}
+              onClick={() => { if (picking) closePicker(); else setPicking(true); }}>
+              <Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+              More
+              <Icon d="m7 10 5 5 5-5" />
+            </button>
+            <label className="settings-find">
+              <Icon d="M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 6 6" />
+              <input ref={search} type="search" aria-label={t.search} placeholder={t.search}
+                value={query} onFocus={() => setPicking(true)} onClick={() => setPicking(true)}
+                onChange={(e) => { setQuery(e.target.value); setPicking(true); }}
+                onKeyDown={(e) => {
+                  if (!e.nativeEvent.isComposing && e.key === "Enter" && matches.length) {
+                    navigate(matches[0].id);
+                    e.currentTarget.blur();
+                  }
+                }} />
+              {!query && <kbd className="tg-kbd">Ctrl F</kbd>}
+            </label>
+            {picking && (
+              <div id="page-picker" className="page-picker">
+                {!matches.length && <div role="status">{t.noResults}</div>}
+                {NAV_GROUPS.map(group => {
+                  const items = matches.filter(s => s.group === group);
+                  if (!items.length) return null;
+                  return <section key={group}>
+                    <h2>{t.groups[group]}</h2>
+                    {items.map(s => <button key={s.id} type="button"
+                      aria-current={section === s.id ? "page" : undefined}
+                      onClick={() => { navigate(s.id); more.current?.focus(); }}>
+                      {s.icon}{t.sections[s.id]}
+                    </button>)}
+                  </section>;
+                })}
+              </div>
+            )}
+          </nav>
+          <div className="workspace">
+            <motion.main layoutScroll className="main" ref={main} role="tabpanel" aria-label={t.sections[section]}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={section}
+                  className="page" data-page={section}
+                  initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                  transition={{ duration: reducedMotion ? 0.06 : 0.15, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {section !== "about" && section !== "appearance" && (
+                    <div className="page-head">
+                      {SECTIONS.find(item => item.id === section)?.icon}
+                      <h1 className="page-title">{t.sections[section]}</h1>
+                    </div>
+                  )}
+                  {error && (
+                    <div className="error" role="alert">
+                      <span>{t.saveError(error)}</span>
+                      <button type="button" className="error-close" aria-label={t.close} onClick={clearError}>
+                        ×
+                      </button>
+                    </div>
+                  )}
+                  {section === "general" && <General settings={settings} save={save} />}
+                  {section === "appearance" && (
+                    <Appearance
+                      navigate={navigate}
+                      settings={settings}
+                      save={save}
+                      liveOpacity={liveOpacity}
+                      onDraftOpacity={setDraftOpacity}
+                    />
+                  )}
+                  {section === "tabs" && <Tabs settings={settings} save={save} />}
+                  {section === "calendar" && <Calendar settings={settings} save={save} />}
+                  {section === "weather" && <Weather settings={settings} save={save} />}
+                  {section === "agents" && <Agents settings={settings} save={save} />}
+                  {section === "launcher" && <Launcher settings={settings} save={save} />}
+                  {section === "media" && <Media settings={settings} save={save} />}
+                  {section === "notifications" && <Notifications settings={settings} save={save} />}
+                  {section === "clipboard" && <Clipboard settings={settings} save={save} />}
+                  {section === "peeks" && <Peeks settings={settings} save={save} />}
+                  {section === "about" && <About settings={settings} save={save} />}
+                </motion.div>
+              </AnimatePresence>
+            </motion.main>
+
+
+          </div>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

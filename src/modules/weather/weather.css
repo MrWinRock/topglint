@@ -2,9 +2,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   height: 100%;
-  padding: 4px 16px 14px;
+  padding: 10px 16px 14px;
   color: var(--text-1);
   font-variant-numeric: tabular-nums;
 }
@@ -16,7 +16,7 @@
 }
 
 .wth-empty-title {
-  font-size: 12.5px;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--text-2);
 }
@@ -32,21 +32,21 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Glyph colors ---- */
+/* ---- Weather glyphs (harmonized muted atmospheric palette) ---- */
 
-.wth-glyph--sun { color: #ffd60a; }
-.wth-glyph--partly { color: #ffd60a; }
-.wth-glyph--night { color: #9ec5ff; }
-.wth-glyph--cloud { color: #b8c2d0; }
-.wth-glyph--rain { color: #64d2ff; }
-.wth-glyph--snow { color: #d8f0ff; }
-.wth-glyph--storm { color: #ff9f0a; }
+.wth-glyph--sun { color: var(--warning); }
+.wth-glyph--partly { color: var(--warning); }
+.wth-glyph--night { color: var(--info); }
+.wth-glyph--cloud { color: var(--text-2); }
+.wth-glyph--rain { color: var(--info); }
+.wth-glyph--snow { color: #dbeafe; }
+.wth-glyph--storm { color: var(--warning); }
 
 /* ---- Hero row ---- */
 
@@ -71,16 +71,17 @@
   flex: none;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  background: #141417;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
 }
 
 .wth-hero-temp {
   font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.025em;
   flex: none;
 }
 
@@ -98,11 +99,13 @@
   max-width: 100%;
   padding: 0;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-1);
-  font: 700 12.5px var(--font-ui);
+  font: 600 var(--text-md) / 18px var(--font-ui);
   cursor: pointer;
   text-align: left;
+  transition: color var(--dur-hover) var(--ease-out);
 }
 
 .wth-city-btn span {
@@ -116,8 +119,8 @@
 }
 
 .wth-cond {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--text-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,17 +137,18 @@
 .wth-chip {
   height: 24px;
   padding: 0 9px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--surface-1);
   color: var(--text-1);
-  font: 700 11px var(--font-ui);
+  font: 600 var(--text-xs) / 1 var(--font-ui);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 
 .wth-chip:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
 
 .wth-icon-btn {
@@ -153,32 +157,38 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--surface-1);
   color: var(--text-2);
   cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
 }
 
 .wth-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--surface-2);
   color: var(--text-1);
 }
 
 .wth-icon-btn--busy svg {
-  animation: dev-spin 0.8s linear infinite;
+  animation: tg-spin 0.8s linear infinite;
 }
 
-/* ---- Stats strip ---- */
+[data-motion="reduced"] .wth-icon-btn--busy svg {
+  animation: none;
+  opacity: 0.55;
+}
+
+/* ---- Stats strip (hairline separated, not another card) ---- */
 
 .wth-stats {
   display: flex;
   justify-content: space-between;
-  padding: 5px 10px;
-  border-radius: 10px;
-  background: #141417;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 6px 2px;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--text-2);
 }
 
@@ -187,7 +197,7 @@
 .wth-hourly {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
 }
 
 .wth-hour {
@@ -196,23 +206,25 @@
   align-items: center;
   gap: 4px;
   padding: 6px 4px;
-  border-radius: 12px;
-  background: #141417;
+  border-radius: var(--radius-sm);
+  background: transparent;
 }
 
 .wth-hour--now {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
 }
 
 .wth-hour-time {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: 500;
   color: var(--text-3);
 }
 
 .wth-hour-temp {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-1);
 }
 
 /* ---- Daily forecast ---- */
@@ -221,9 +233,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: #141417;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
 }
 
 .wth-day {
@@ -231,9 +244,9 @@
   grid-template-columns: 44px 18px 28px minmax(0, 1fr) 28px;
   align-items: center;
   gap: 8px;
-  height: 20px;
-  font-size: 11.5px;
-  font-weight: 600;
+  height: 19px;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .wth-day-name {
@@ -247,14 +260,15 @@
 
 .wth-day-high {
   text-align: right;
+  font-weight: 600;
   color: var(--text-1);
 }
 
 .wth-day-track {
   position: relative;
   height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  background: var(--fill-active);
   overflow: hidden;
 }
 
@@ -262,8 +276,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #64d2ff, #ffd60a);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--info), var(--warning));
 }
 
 /* ---- City picker ---- */
@@ -279,16 +293,19 @@
   min-width: 0;
   height: 30px;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  background: #141417;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
   color: var(--text-1);
-  font: 500 12px var(--font-ui);
-  outline: none;
+  font: 500 var(--text-sm) var(--font-ui);
+  user-select: text;
+  box-shadow: var(--well);
 }
 
 .wth-search-input:focus {
   border-color: var(--highlight);
+  box-shadow: 0 0 0 1px var(--highlight);
+  outline: none;
 }
 
 .wth-hits {
@@ -297,7 +314,6 @@
   gap: 4px;
   flex: 1;
   overflow-y: auto;
-  scrollbar-width: none;
 }
 
 .wth-hit {
@@ -307,17 +323,19 @@
   gap: 10px;
   height: 34px;
   padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: #141417;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
   color: var(--text-1);
-  font: 600 12px var(--font-ui);
+  font: 600 var(--text-sm) var(--font-ui);
   cursor: pointer;
   text-align: left;
+  transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 
 .wth-hit:hover {
-  background: #1c1c22;
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
 }
 
 .wth-hit-name {
@@ -327,7 +345,7 @@
 }
 
 .wth-hit-sub {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -337,6 +355,6 @@
 .wth-hit-empty {
   padding: 20px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-3);
 }

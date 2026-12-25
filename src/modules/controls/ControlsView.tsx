@@ -9,7 +9,6 @@ import { useT } from "../../i18n";
 import "./controls.css";
 
 const ignore = () => {};
-/** Volume changes sent while dragging, at most this often. */
 const SEND_MS = 45;
 const spring = { type: "spring", stiffness: 520, damping: 38 } as const;
 
@@ -18,7 +17,7 @@ const RADIOS: Record<RadioKind, { label: string; icon: ReactNode }> = {
   bluetooth: { label: "Bluetooth", icon: <BluetoothIcon size={15} /> },
 };
 
-function Toggle({ kind, on }: { kind: RadioKind; on: boolean }) {
+function Toggle({ kind, on, onError }: { kind: RadioKind; on: boolean; onError(): void }) {
   const t = useT().controls;
   const [pending, setPending] = useState<boolean | null>(null);
   const shown = pending ?? on;
@@ -34,10 +33,12 @@ function Toggle({ kind, on }: { kind: RadioKind; on: boolean }) {
         setPending(!shown);
         ctl
           .setRadio(kind, !shown)
-          .catch(ignore)
+          .catch(() => {
+            setPending(null);
+            onError();
+          })
           .finally(() => {
             refreshControls();
-            // The radio takes a moment to report its new state.
             setTimeout(() => setPending(null), 1500);
           });
       }}
@@ -52,8 +53,8 @@ function Toggle({ kind, on }: { kind: RadioKind; on: boolean }) {
 }
 
 /**
- * Dedicated unobstructed range slider with a clear rail, fill, and tactile thumb.
- * Supports pointer drag, click-to-jump, and arrow keys without hijacking vertical scroll.
+ * Precision slider with full pointer-capture cleanup (cancel, lost capture,
+ * window blur) and keyboard stepping without hijacking vertical scroll.
  */
 function TrackSlider({
   value,
@@ -75,8 +76,19 @@ function TrackSlider({
   onCommit(level: number): void;
 }) {
   const [dragging, setDragging] = useState(false);
+  const activePointer = useRef<number | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const lastSend = useRef(0);
+
+  useEffect(() => {
+    if (!dragging) return;
+    const cancel = () => {
+      activePointer.current = null;
+      setDragging(false);
+    };
+    window.addEventListener("blur", cancel);
+    return () => window.removeEventListener("blur", cancel);
+  }, [dragging]);
 
   const emit = (e: React.PointerEvent<HTMLDivElement>, force: boolean) => {
     const box = (railRef.current ?? e.currentTarget).getBoundingClientRect();
@@ -109,18 +121,36 @@ function TrackSlider({
       tabIndex={0}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
+        if (activePointer.current !== null) return;
         e.stopPropagation();
-        e.currentTarget.setPointerCapture(e.pointerId);
+        activePointer.current = e.pointerId;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Synthetic pointers may not support capture.
+        }
         setDragging(true);
         emit(e, false);
       }}
-      onPointerMove={(e) => dragging && emit(e, false)}
+      onPointerMove={(e) => {
+        if (dragging && activePointer.current === e.pointerId) emit(e, false);
+      }}
       onPointerUp={(e) => {
-        if (!dragging) return;
+        if (!dragging || activePointer.current !== e.pointerId) return;
+        activePointer.current = null;
         setDragging(false);
         emit(e, true);
       }}
-      onPointerCancel={() => setDragging(false)}
+      onPointerCancel={(e) => {
+        if (activePointer.current === e.pointerId) {
+          activePointer.current = null;
+          setDragging(false);
+        }
+      }}
+      onLostPointerCapture={() => {
+        activePointer.current = null;
+        setDragging(false);
+      }}
       onKeyDown={(e) => {
         const step = e.shiftKey ? 1 : 5;
         const delta =
@@ -146,7 +176,6 @@ function TrackSlider({
   );
 }
 
-/** Manages optimistic local state for a level while the OS catches up. */
 function useOptimisticLevel(systemLevel: number) {
   const [local, setLocal] = useState<{ level: number; at: number }>();
   const shown = shownLevel(systemLevel, local, Date.now());
@@ -166,7 +195,7 @@ function Chevron({ open }: { open: boolean }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.5"
+      strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       animate={{ rotate: open ? 180 : 0 }}
@@ -199,7 +228,7 @@ function OutputDropdown({ outputs }: { outputs: Controls["outputs"] }) {
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.16, ease: [0.33, 1, 0.68, 1] }}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="ctl-dropdown-inner">
         {outputs.map((o) => {
@@ -224,7 +253,7 @@ function OutputDropdown({ outputs }: { outputs: Controls["outputs"] }) {
                     setTimeout(() => {
                       setChosen(null);
                       setOutputsOpen(false);
-                    }, 260);
+                    }, 220);
                   });
               }}
             >
@@ -242,7 +271,7 @@ function OutputDropdown({ outputs }: { outputs: Controls["outputs"] }) {
               )}
               {active && (
                 <span className="ctl-output-check" aria-label={t.activeDevice}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m5 12.5 4.5 4.5L19 7.5" />
                   </svg>
                 </span>
@@ -261,9 +290,7 @@ function MasterVolume({ level, muted }: { level: number; muted: boolean }) {
   const display = muted ? 0 : shown;
 
   const commit = (next: number) => {
-    if (muted && next > 0) {
-      ctl.setMute(false).catch(ignore);
-    }
+    if (muted && next > 0) ctl.setMute(false).catch(ignore);
     ctl.setVolume(next).catch(ignore);
   };
 
@@ -402,9 +429,7 @@ function AppRow({ app }: { app: Controls["apps"][number] }) {
   const { shown, preview } = useOptimisticLevel(app.level);
 
   const commit = (next: number) => {
-    if (app.muted && next > 0) {
-      ctl.setAppMute(app.key, false).catch(ignore);
-    }
+    if (app.muted && next > 0) ctl.setAppMute(app.key, false).catch(ignore);
     ctl.setAppVolume(app.key, next).catch(ignore);
   };
 
@@ -461,7 +486,6 @@ function AppList({ apps }: { apps: Controls["apps"] }) {
   );
 }
 
-/** The Controls tab: radios, unified audio output dropdown + master volume, brightness, and app mixer. */
 export function ControlsView() {
   const messages = useT();
   const t = messages.controls;
@@ -491,7 +515,7 @@ export function ControlsView() {
     <div className="ctl" onClick={(e) => e.stopPropagation()}>
       <div className="ctl-toggles">
         {radios.map((r) => (
-          <Toggle key={r.kind} kind={r.kind} on={r.on} />
+          <Toggle key={r.kind} kind={r.kind} on={r.on} onError={() => setFailed(true)} />
         ))}
         {microphoneMuted != null && (
           <motion.button
@@ -544,9 +568,7 @@ export function ControlsView() {
                   {current.battery}%
                 </span>
               )}
-              {outputs.length > 1 && (
-                <span className="ctl-output-count">{outputs.length}</span>
-              )}
+              {outputs.length > 1 && <span className="ctl-output-count">{outputs.length}</span>}
               <span className="ctl-current-chevron">
                 <Chevron open={outputsOpen} />
               </span>
@@ -563,12 +585,7 @@ export function ControlsView() {
         {volume && <MasterVolume level={volume.level} muted={volume.muted} />}
       </div>
 
-      {brightness !== null && (
-        <BrightnessCard
-          level={brightness}
-          onError={() => setFailed(true)}
-        />
-      )}
+      {brightness !== null && <BrightnessCard level={brightness} onError={() => setFailed(true)} />}
 
       {failed && (
         <div className="ctl-error" role="alert">

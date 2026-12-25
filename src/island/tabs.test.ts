@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { orderTabs, tabShown, tabDestination, TABS } from "./tabs";
+import { shortcuts, orderTabs, visibleTabs, tabDestination, TABS } from "./tabs";
 
-const def = (id: string) => TABS.find((t) => t.id === id)!;
 const ids = (order: string[]) => orderTabs(order).map((t) => t.id);
 
 describe("orderTabs", () => {
@@ -18,19 +17,21 @@ describe("orderTabs", () => {
   });
 });
 
-describe("tabShown", () => {
-  it("offers the always tabs, the others once they hold something", () => {
-    expect(tabShown(def("controls"), "home", 0, [])).toBe(true);
-    expect(tabShown(def("timer"), "home", 0, [])).toBe(true);
-    expect(tabShown(def("clipboard"), "home", 0, [])).toBe(false);
-    expect(tabShown(def("clipboard"), "home", 2, [])).toBe(true);
+describe("visibleTabs", () => {
+  it("offers every enabled tool even before activity arrives", () => {
+    expect(visibleTabs([], [])).toEqual(TABS);
   });
 
-  it("leaves out hidden tabs, but never home nor the one on screen", () => {
-    expect(tabShown(def("timer"), "home", 0, ["timer"])).toBe(false);
-    expect(tabShown(def("clipboard"), "home", 3, ["clipboard"])).toBe(false);
-    expect(tabShown(def("home"), "timer", 0, ["home"])).toBe(true);
-    expect(tabShown(def("timer"), "timer", 0, ["timer"])).toBe(true);
+  it("keeps Home first and respects order and hidden tools", () => {
+    const tabs = visibleTabs(["controls", "tools", "weather"], ["home", "performance", "timer"]);
+    expect(tabs.slice(0, 4).map(t => t.id)).toEqual(["home", "controls", "tools", "weather"]);
+    expect(tabs.map(t => t.id)).not.toContain("timer");
+    expect(tabs.map(t => t.id)).not.toContain("performance");
+  });
+
+  it("keeps a hidden active tab reachable until the user leaves it", () => {
+    expect(visibleTabs([], ["shelf"], "shelf").some(t => t.id === "shelf")).toBe(true);
+    expect(visibleTabs([], ["shelf"], "home").some(t => t.id === "shelf")).toBe(false);
   });
 });
 
@@ -41,4 +42,17 @@ it("navigates only visible tabs and wraps at either edge", () => {
   expect(tabDestination("End", 1, 3)).toBe(2);
   expect(tabDestination("ArrowRight", 0, 1)).toBe(0);
   expect(tabDestination("Tab", 0, 3)).toBeNull();
+});
+
+describe("shortcuts", () => {
+  it("respects order and hidden tools, keeping Home pinned", () => {
+    expect(shortcuts(visibleTabs(["agents", "shelf"], ["timer"])).map(t => t.id))
+      .toEqual(["home", "agents", "shelf", "calendar"]);
+  });
+
+  it("shows a selected grid tool in the last position without changing preferences", () => {
+    const tabs = visibleTabs([], []);
+    expect(shortcuts(tabs, "clipboard").map(t => t.id)).toEqual(["home", "timer", "calendar", "clipboard"]);
+    expect(shortcuts(tabs)[3].id).toBe("weather");
+  });
 });

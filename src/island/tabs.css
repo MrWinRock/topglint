@@ -1,90 +1,93 @@
-/* Keep the controls anchored while the panel beneath them changes size. */
-.island-tab-strip { transform: translateX(-50%); }
-[data-anchor="left"] .island-tab-strip { left: 0; transform: none; }
-[data-anchor="right"] .island-tab-strip { left: auto; right: 0; transform: none; }
+/* Align navigation with the island throughout a resize. */
+.island-tab-strip {
+  transform: translateX(-50%);
+}
+[data-anchor="left"] .island-tab-strip {
+  left: 0;
+  transform: none;
+}
+[data-anchor="right"] .island-tab-strip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
 
 .tabs {
   display: flex;
-  gap: 4px;
+  justify-content: center;
+  align-items: stretch;
   height: 100%;
-  align-items: flex-end;
-  padding: 0 18px;
+  box-sizing: border-box;
+  padding: 5px 10px 0;
+  gap: 6px;
 }
 
-.tab-list {
+.tab-list,
+.tabs-trailing {
   display: flex;
-  gap: 4px;
-  min-width: 0;
+  border-radius: var(--radius-pill);
+  background:var(--surface-inset);
+  box-shadow:var(--well);
 }
 
 .tab {
-  box-sizing: border-box;
-  justify-content: center;
-  flex: none;
-  width: 34px;
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  min-width: 34px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 13px;
-  background: transparent;
-  color: #b0afbb;
+  align-items:center; justify-content:center; gap:5px;
+  width: var(--tab-width);
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--dur-hover) ease;
 }
 
-.tab:focus-visible { outline: 2px solid var(--highlight); }
-.tab:not(.tab--active):hover { background: #ffffff12; }
-.tab--active {
-  background: var(--theme-active);
-  box-shadow: inset 0 0 0 1px #ffffff26;
-}
-.tab-name {
-  margin: 0 0 0 4px;
-  align-self: flex-end;
-  color: var(--highlight);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 600 12px/26px var(--font-ui);
-}
-
-.tab:hover,
-.tab--active {
-  color: var(--text-1);
-}
-
-.tab-icon,
-.tab-badge {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.tab-badge {
+.tab-icon { display: grid; place-items: center; z-index: 1 }
+.tab:hover { color: var(--text-1); background: var(--fill-hover); border-radius: var(--radius-pill) }
+.tab:focus-visible { outline-offset: -2px }
+.tab--active, .tab--active:hover { color: var(--surface-shell) }
+.tab-stroke {
   position: absolute;
-  right: -4px;
-  top: -5px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  background: var(--highlight);
-  color: #22133f;
-  font-size: 10px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  inset: 1px;
+  border-radius: var(--radius-pill);
+  background:var(--action-light),var(--accent-brand);
+  box-shadow:var(--raised-edge);
 }
 
-/* The settings: at the far end, a step apart from the tabs. */
-.tab--settings {
-  margin-left: auto;
-  min-width: 30px;
-  width: 30px;
-  padding: 0 7px;
+.tab-dot {
+  z-index: 2;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-brand);
+  box-shadow: 0 0 0 1px var(--theme-shell);
 }
+
+.tab-dot--urgent { background: var(--danger) }
+
+.tab-name { z-index:1; max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 12px var(--font-ui) }
+.tabs-trailing .tab { width:36px; border-radius:var(--radius-pill) }
+.tab--grid[aria-expanded=true] { background:var(--accent-soft); color:var(--theme-color) }
+.tool-grid {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:61px;
+  padding:12px 14px; gap:6px;
+}
+.tool-grid button {
+  display:grid; place-content:center; justify-items:center; gap:6px;
+  position:relative; border:0; box-shadow:var(--panel-edge); background:var(--panel-light),var(--surface-1); color:var(--text-2);
+  font:500 12px var(--font-ui); border-radius:14px; cursor:pointer;
+  transition:background-color var(--dur-hover),color var(--dur-hover);
+}
+.tool-grid button > svg { color:var(--highlight) }
+.tool-grid button:is(:hover,:focus-visible) { background:var(--fill-active); color:var(--text-1) }
+.tool-grid button[aria-current] { background:var(--accent-soft); color:var(--theme-color) }
+.tool-grid b {
+  position:absolute; top:4px; right:5px; border-radius:9px;
+  font:600 11px var(--font-ui); background:var(--theme-color); color:var(--theme-shell); padding:0 4px;
+}
+.tool-grid b[data-urgent=true] { background:var(--danger) }

@@ -2,16 +2,17 @@ import { useEffect } from "react";
 import { motion } from "motion/react";
 import type { DeviceBattery } from "../../ipc/devices";
 import { useT } from "../../i18n";
+import { TgEmptyState } from "../../ui/primitives";
 import { batteryTone, type BatteryTone } from "./format";
-import { BoltIcon, DeviceIcon, RefreshIcon } from "./icons";
+import { BatteryTabIcon, BoltIcon, DeviceIcon, RefreshIcon } from "./icons";
 import { refreshDevicesNow, useDevices } from "./store";
 import "./devices.css";
 
-const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
+const spring = { type: "spring", stiffness: 420, damping: 36 } as const;
 
 function DeviceRing({ device, tone }: { device: DeviceBattery; tone: BatteryTone }) {
-  const size = 42;
-  const stroke = 3.2;
+  const size = 38;
+  const stroke = 2.6;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const fillRatio = device.percent !== null ? Math.max(0.03, Math.min(1, device.percent / 100)) : 1;
@@ -33,11 +34,11 @@ function DeviceRing({ device, tone }: { device: DeviceBattery; tone: BatteryTone
         />
       </svg>
       <span className="dev-ring-icon">
-        <DeviceIcon kind={device.kind} size={17} />
+        <DeviceIcon kind={device.kind} size={16} />
       </span>
       {device.charging && (
         <span className="dev-ring-bolt">
-          <BoltIcon size={9} />
+          <BoltIcon size={8} />
         </span>
       )}
     </span>
@@ -64,7 +65,7 @@ function DeviceCard({ device }: { device: DeviceBattery }) {
       layout="position"
       className={`dev-card dev-card--${tone}`}
       title={`${device.name} — ${levelText} (${transportLabel})`}
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
     >
@@ -80,7 +81,6 @@ function DeviceCard({ device }: { device: DeviceBattery }) {
   );
 }
 
-/** The Devices tab: connected peripherals and their battery levels. */
 export function DevicesView() {
   const t = useT().devices;
   const { devices, refreshing } = useDevices();
@@ -97,7 +97,8 @@ export function DevicesView() {
           {devices.length > 0 && <span className="dev-count">{t.count(devices.length)}</span>}
         </div>
         <button
-          className={`dev-refresh ${refreshing ? "dev-refresh--busy" : ""}`}
+          type="button"
+          className={`tg-icon-btn ${refreshing ? "tg-icon-btn--busy" : ""}`}
           aria-label={t.refresh}
           title={t.refresh}
           disabled={refreshing}
@@ -108,10 +109,11 @@ export function DevicesView() {
       </div>
 
       {devices.length === 0 ? (
-        <div className="dev-empty">
-          <div className="dev-empty-title">{refreshing ? t.scanning : t.empty}</div>
-          <div className="dev-empty-hint">{t.emptyHint}</div>
-        </div>
+        <TgEmptyState
+          icon={<BatteryTabIcon size={20} />}
+          title={refreshing ? t.scanning : t.empty}
+          hint={t.emptyHint}
+        />
       ) : (
         <div className={`dev-grid ${devices.length === 1 ? "dev-grid--single" : ""}`}>
           {devices.map((device) => (

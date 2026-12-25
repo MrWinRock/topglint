@@ -12,14 +12,23 @@ describe("targetFor", () => {
     expect(targetFor("expanded", true)).toEqual(targetFor("expanded", false));
   });
 
-  it("is opaque black in every state (OLED)", () => {
+  it("floats clear of the edge with matching corners and room for the native padding", () => {
+    for (const surface of ["idle", "activity", "peek", "expanded", "launcher"] as const) {
+      const target = targetFor(surface, false);
+      expect(target).toMatchObject({ y: 6, topRadius: target.bottomRadius });
+    }
+    expect(targetBox(targetFor("expanded", false, [650, 372, 28]), 680)?.height).toBe(380);
+  });
+
+  it("leaves opacity to the theme in every visible state", () => {
     for (const s of ["idle", "activity", "peek", "expanded"] as const) {
       expect(targetFor(s, false).fill).toBe(1);
     }
   });
 
-  it("lets the module choose its size", () => {
+  it("lets the module choose its size and clamps to the 680px window ceiling", () => {
     expect(targetFor("expanded", false, [620, 176, 30])).toMatchObject({ width: 620, height: 176, bottomRadius: 30 });
+    expect(targetFor("expanded", false, [720, 420, 30])).toMatchObject({ width: 650, height: 372, bottomRadius: 30 });
   });
 
   it("hides above the screen edge", () => {
@@ -30,7 +39,7 @@ describe("targetFor", () => {
 
 describe("targetBox", () => {
   it("covers the idle silhouette centered in the window", () => {
-    expect(targetBox(targetFor("idle", false), 680)).toEqual({ x: 263, y: 0, width: 154, height: 36 });
+    expect(targetBox(targetFor("idle", false), 680)).toEqual({ x: 263, y: 0, width: 154, height: 42 });
   });
 
   it("keeps the hit region at the selected edge as the island expands", () => {

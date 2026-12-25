@@ -1,42 +1,538 @@
-/* Design tokens. Values come from docs/02-decisions-design-fonctionnalites.md §3. */
+/* Topglint "desktop" design tokens & Operate-mode primitives. */
+
 :root {
-  /* Exterior (Bloom-style shell) */
-  --shell-compact: rgba(0, 0, 0, 0.82);
-  --shell-expanded: rgba(0, 0, 0, 0.94);
-  --shell-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  --flare-size: 13px;
-  --radius-compact: 18px;
-  --radius-expanded: 28px;
+  /* Theme anchor defaults (overridden per window by themeStyle) */
+  --theme-shell: #19191d;
+  --theme-color: #ffad83;
+  --theme-opacity: 1;
 
-  /* Interior */
-  --ink: #000000;
-  --card: #121214;
-  --card-hover: #1a1a1d;
-  --text-1: #ffffff;
-  --text-2: rgba(255, 255, 255, 0.62);
-  --text-3: rgba(255, 255, 255, 0.36);
-  --fill-active: rgba(255, 255, 255, 0.12);
-  --accent: #ffffff;
-  --danger: #ff6b5e;
+  /* desktop surface hierarchy */
+  --surface-shell: #19191d;
+  --surface-inset: #121216;
+  --surface-1: #242428;
+  --surface-2: #303033;
+  --surface-3: #3f3f42;
+  --card: var(--surface-1);
+  --card-hover: var(--surface-2);
 
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* desktop hairlines & interactive fills */
+  --border-subtle: rgba(245, 244, 248, 0.10);
+  --border-strong: rgba(245, 244, 248, 0.32);
+  --border-porcelain: rgba(247, 250, 252, 0.56);
+  --fill-hover: rgba(245, 244, 248, 0.08);
+  --fill-active: rgba(245, 244, 248, 0.15);
+
+  /* desktop typography hierarchy */
+  --text-1: #f7fafc;
+  --text-2: #cac9ce;
+  --text-3: #aaa9b0;
+
+  /* State colours */
+  --line-cobalt: #ffad83;
+  --line-cobalt-solid: #b54721;
+  --line-cobalt-soft: rgba(255, 173, 131, 0.16);
+  --line-cobalt-border: rgba(255, 173, 131, 0.42);
+
+  --line-scarlet: #ff8587;
+  --line-scarlet-solid: #e21d2d;
+  --line-scarlet-soft: rgba(226, 29, 45, 0.18);
+  --line-scarlet-border: rgba(255, 107, 116, 0.44);
+
+  --line-amber: #f0c77b;
+  --line-amber-soft: rgba(255, 194, 14, 0.16);
+  --line-amber-border: rgba(255, 194, 14, 0.42);
+
+  --line-emerald: #85d7a5;
+  --line-emerald-solid: #22b14c;
+  --line-emerald-soft: rgba(34, 177, 76, 0.16);
+  --line-emerald-border: rgba(61, 214, 110, 0.42);
+
+  /* Semantic accents derived from the palette */
+  --accent-brand: #ffad83;
+  --accent: #f7fafc;
+  --highlight: #ffc5a6;
+  --accent-soft: rgba(255, 173, 131, 0.16);
+  --accent-border: rgba(255, 173, 131, 0.42);
+  --theme-active: #433733;
+
+  --success: var(--line-emerald);
+  --success-soft: var(--line-emerald-soft);
+  --success-border: var(--line-emerald-border);
+
+  --warning: var(--line-amber);
+  --warning-soft: var(--line-amber-soft);
+  --warning-border: var(--line-amber-border);
+
+  --danger: var(--line-scarlet);
+  --danger-soft: var(--line-scarlet-soft);
+  --danger-border: var(--line-scarlet-border);
+
+  --info: var(--line-cobalt);
+  --info-soft: var(--line-cobalt-soft);
+
+  /* Typography families */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  /* Type scale (11px legibility floor across 100%–200% Windows scaling) */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13.5px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-display: 32px;
+
+  /* 4px spacing system */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* Crisp desktop corner radii */
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Motion grammar */
+  --dur-press: 90ms;
+  --dur-hover: 120ms;
+  --dur-content: 180ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The island window is transparent: only the shell paints. */
+/* The island window is transparent: only the desktop shell paints. */
 html,
 body {
   margin: 0;
   background: transparent;
+  color: var(--text-1);
+  font-family: var(--font-ui);
   overflow: hidden;
   user-select: none;
   cursor: default;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Derive text and selection colors at the root of each window. */
-.island-stage, .window {
-  --highlight: color-mix(in srgb, var(--theme-color) 52%, white);
-  --theme-active: color-mix(in srgb, var(--theme-color) 43%, #101015);
-  --card: color-mix(in srgb, var(--theme-shell) 50%, #242428);
-  --card-hover: color-mix(in srgb, var(--card) 92%, white);
+.horizon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--theme-color);
+  pointer-events: none;
+}
+
+/* Theme browser surfaces (selection, caret, focus, underline, scrollbars). */
+::selection {
+  background: color-mix(in srgb, var(--theme-color) 38%, transparent);
+  color: var(--text-1);
+}
+
+input,
+textarea {
+  caret-color: var(--highlight);
+}
+
+a {
+  text-underline-offset: 2px;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="slider"]:focus-visible,
+[role="spinbutton"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="radio"]:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 1px;
+}
+
+/* Thin porcelain scrollbars for scrollable panels */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 244, 248, 0.24) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(245, 244, 248, 0.24);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 244, 248, 0.42);
+}
+
+/* Derive pure desktop steps from the active theme without muddying hue. */
+.island-stage,
+.window {
+  --line-cobalt: var(--theme-color);
+  --line-cobalt-soft: var(--accent-soft);
+  --line-cobalt-border: var(--accent-border);
+  --info: var(--theme-color);
+  --info-soft: var(--accent-soft);
+  --accent-brand: var(--theme-color);
+  --highlight: color-mix(in srgb, var(--theme-color) 68%, #f7fafc);
+  --accent-soft: color-mix(in srgb, var(--theme-color) 18%, transparent);
+  --accent-border: color-mix(in srgb, var(--theme-color) 44%, transparent);
+  --surface-shell: var(--theme-shell);
+  --surface-inset: color-mix(in srgb, var(--theme-shell) 72%, #02040a);
+  --surface-1: color-mix(in srgb, var(--theme-shell) 95%, #f9f7f5);
+  --surface-2: color-mix(in srgb, var(--theme-shell) 90%, #f9f7f5);
+  --surface-3: color-mix(in srgb, var(--theme-shell) 83%, #f9f7f5);
+  --card: var(--surface-1);
+  --card-hover: var(--surface-2);
+  --raised-edge: inset 0 1px #ffffff21, inset 0 -1px #0002, 0 2px 4px #0002;
+  --well: inset 0 1px 3px #0004, 0 1px #ffffff0b;
+  --panel-light: linear-gradient(150deg, color-mix(in srgb, var(--theme-color) 5%, transparent), transparent 52%);
+  --panel-edge: inset 0 0 0 1px #ffffff0d, inset 0 1px #ffffff0c, 0 3px 10px #0001;
+  --action-light: linear-gradient(#ffffff26, transparent 85%);
+  --theme-active: color-mix(in srgb, var(--theme-color) 14%, var(--surface-1));
+}
+
+/* Shared spin keyframe for refresh indicators */
+@keyframes tg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion: preserve crisp color/opacity feedback while removing spatial loops. */
+[data-motion="reduced"] {
+  --dur-press: 60ms;
+  --dur-hover: 80ms;
+  --dur-content: 100ms;
+}
+
+[data-motion="reduced"] * {
+  scroll-behavior: auto !important;
+}
+
+[data-motion="reduced"] .tg-btn:active,
+[data-motion="reduced"] .tg-icon-btn:active,
+[data-motion="reduced"] .more-item:active {
+  transform: none;
+}
+
+[data-motion="reduced"] .tg-icon-btn--busy svg {
+  animation: none;
+  opacity: 0.55;
+}
+
+/* Shared controls */
+.window .tg-btn {
+  min-height:34px;
+  height:auto;
+  padding:8px 15px;
+  line-height:17px;
+  white-space:normal;
+}
+
+.tg-select {
+  box-sizing:border-box;
+  height:28px;
+  padding-inline:10px;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  box-shadow:var(--raised-edge);
+  background:var(--surface-2);
+  color:var(--text-1);
+  color-scheme:dark;
+  font:500 12px var(--font-ui);
+  cursor:pointer;
+  text-overflow:ellipsis;
+}
+.window .tg-select { height:36px; max-width:min(260px,100%); font-size:13px }
+.tg-select:hover { background:var(--surface-3) }
+.tg-select:focus-visible { outline:2px solid var(--accent-border); outline-offset:2px }
+.tg-select option { background:var(--surface-1); color:var(--text-1) }
+
+/* Keep the platform picker on older WebView2 versions. */
+@supports (appearance:base-select) {
+  .tg-select, .tg-select::picker(select) { appearance:base-select }
+  .tg-select { align-items:center; padding-block:0; gap:8px }
+  .tg-select::picker-icon {
+    content:""; width:7px; height:7px; margin:-3px 3px 0 0;
+    border:solid var(--theme-color); border-width:0 1.5px 1.5px 0;
+    transform:rotate(45deg); transition:transform var(--dur-hover) ease;
+  }
+  .tg-select:open::picker-icon { transform:translateY(3px) rotate(225deg) }
+  .tg-select:open { border-color:var(--accent-border) }
+  .tg-select::picker(select) {
+    margin-block:4px; padding:5px; max-height:min(244px,46vh); overflow:auto;
+    border:1px solid var(--border-subtle); border-radius:14px;
+    background:var(--theme-shell); color:var(--text-1);
+    box-shadow:0 10px 24px #0005, var(--raised-edge);
+  }
+  .tg-select option {
+    padding:7px 10px; border-radius:9px; background:transparent; cursor:pointer;
+    display:flex; align-items:center; min-height:30px; box-sizing:border-box;
+  }
+  .tg-select option:checked { background:var(--accent-soft); color:var(--theme-color) }
+  .tg-select option:is(:hover,:focus-visible) { background:var(--fill-active) }
+  .tg-select option::checkmark { order:1; margin-left:auto; color:var(--theme-color) }
+}
+
+
+.tg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  box-shadow: var(--raised-edge);
+  color: var(--text-1);
+  font: 600 var(--text-sm) / 1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.tg-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--border-subtle);
+}
+
+.tg-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tg-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.tg-btn--primary {
+  background: var(--action-light), var(--accent-brand);
+  border-color: transparent;
+  color: #061022;
+}
+
+.tg-btn--primary:hover:not(:disabled) {
+  background: var(--highlight);
+  border-color: transparent;
+}
+
+.tg-btn--ghost {
+  box-shadow:none;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.tg-btn--ghost:hover:not(:disabled) {
+  background: var(--fill-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-1);
+}
+
+.tg-btn--danger {
+  background: var(--line-scarlet-solid);
+  border-color: var(--line-scarlet-border);
+  color: var(--text-1);
+}
+
+.tg-btn--danger:hover:not(:disabled) {
+  background: #f02d3d;
+  border-color: var(--text-1);
+}
+
+.tg-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.tg-icon-btn:hover:not(:disabled) {
+  background: var(--fill-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-1);
+}
+
+.tg-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.tg-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tg-icon-btn--busy svg {
+  animation: tg-spin 0.8s linear infinite;
+}
+
+/* Shared choices and switches */
+.tg-seg {
+  display:inline-flex; align-items:stretch; max-width:100%; box-sizing:border-box;
+  gap:2px; padding:3px; border-radius:13px; background:var(--surface-inset); box-shadow:var(--well);
+}
+.tg-seg-btn {
+  flex:1 1 auto; min-width:0; padding:0 10px; min-height:24px;
+  background:none; border:0; border-radius:10px; color:var(--text-2);
+  font:600 var(--text-sm)/1.25 var(--font-ui); cursor:pointer;
+  transition:color var(--dur-hover), background-color var(--dur-hover);
+}
+.window .tg-seg { flex-wrap:wrap }
+.window .tg-seg-btn { min-height:29px }
+.tg-seg-btn:hover:not(:disabled,.tg-seg-btn--on) { background:var(--fill-hover); color:var(--text-1) }
+.tg-seg-btn--on { background:var(--action-light),var(--accent-brand); color:#12131b; box-shadow:var(--raised-edge) }
+.tg-seg-btn:disabled { opacity:.5; cursor:default }
+
+.tg-switch {
+  --track:36px;
+  --height:20px;
+  position:relative; display:flex; align-items:center; box-sizing:border-box;
+  flex:none; padding:3px; width:var(--track); height:var(--height);
+  border:none; border-radius:var(--radius-pill); background:var(--surface-3);
+  box-shadow:var(--well); cursor:pointer;
+  transition:background-color var(--dur-hover);
+}
+.window .tg-switch { --track:44px; --height:24px }
+.tg-switch--sm { --track:30px; --height:17px }
+.tg-switch--on { background:var(--accent-brand) }
+.tg-switch:disabled { opacity:.45; cursor:default }
+.tg-switch-thumb {
+  width:calc(var(--height) - 6px); aspect-ratio:1; border-radius:50%;
+  background:linear-gradient(white,#d5d8e2); box-shadow:0 1px 4px #0005;
+  transition:transform var(--dur-content) var(--ease-out);
+}
+.tg-switch--on .tg-switch-thumb {
+  transform:translateX(calc(var(--track) - var(--height)));
+  background:var(--theme-shell);
+}
+.tg-switch--on::before {
+  content:""; position:absolute; left:17%; width:17%; height:14%;
+  border:solid var(--theme-shell); border-width:0 0 1.75px 1.75px;
+  transform:translateY(-1px) rotate(-45deg);
+}
+.tg-switch:enabled:hover { filter:brightness(1.1) }
+[data-motion=reduced] .tg-switch-thumb { transition:none }
+
+/* Quiet empty state */
+.tg-empty {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  color: var(--text-3);
+  text-align: center;
+}
+
+.tg-empty-icon {
+  display: grid;
+  place-items: center;
+  color: var(--theme-color);
+  margin-bottom: 2px;
+  background: radial-gradient(ellipse, var(--accent-soft),transparent 70%);
+  width:52px;
+}
+
+.tg-empty-title {
+  font: 600 var(--text-md) / 18px var(--font-ui);
+  color: var(--text-2);
+}
+
+.tg-empty-hint {
+  max-width: 340px;
+  font: 500 var(--text-sm) / 16px var(--font-ui);
+  color: var(--text-3);
+}
+
+/* Compact keyboard keycap */
+.tg-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text-2);
+  font: 600 11px / 1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Low-opacity legibility safeguard */
+.island-stage[data-low-opacity="true"] .island-clip {
+  background: color-mix(in srgb, var(--theme-shell) 64%, transparent);
+}
+
+/* The SVG carries the smoked tint. Keep the glints inside the moving clip
+   so the rim follows the floating island as it expands. */
+.island-stage[data-theme="glass"],
+.preview-stage[data-theme="glass"] .preview-island {
+  --text-2: #e4edf7;
+  --text-3: #d0dce8;
+  --border-subtle: #e3f4ff30;
+  --fill-hover: #dcf3ff21;
+  --fill-active: #dcf3ff35;
+  --surface-1: #1c2839bc;
+  --surface-2: #304155ce;
+  --surface-3: #465972de;
+  --card: var(--surface-1);
+  --card-hover: var(--surface-2);
+  --glass-light: linear-gradient(118deg, #ebfaff21, transparent 26%, transparent 68%, #b8dfff12),
+    linear-gradient(to bottom, #cfecff0e, transparent 52%, #abcaff09);
+  --glass-edge: inset 1px 0 1px #e9faff69, inset -1px 0 1px #bddfff42,
+    inset 0 -1px 1px #f6fcff8a, inset 0 -3px 6px #bfddff14;
+}
+
+.island-stage[data-theme="glass"] .island-clip,
+.preview-stage[data-theme="glass"] .preview-island-bg {
+  background-image: var(--glass-light);
+  box-shadow: var(--glass-edge);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .island-stage[data-theme="glass"] .island-svg,
+  .preview-stage[data-theme="glass"] .preview-island-bg {
+    opacity: 1;
+  }
 }

@@ -98,15 +98,19 @@ export function useControlsRefresh(open: boolean, polling: boolean): void {
     let unlisten: (() => void) | undefined;
     let moved: ReturnType<typeof setTimeout> | undefined;
     refreshBrightness();
-    getCurrentWindow().onMoved(() => {
-      if (!live) return;
-      displayGeneration++;
-      brightness = null;
-      brightnessRead++;
-      publish();
-      clearTimeout(moved);
-      moved = setTimeout(refreshBrightness, 200);
-    }).then((stop) => { if (live) unlisten = stop; else stop(); }).catch(() => {});
+    try {
+      getCurrentWindow().onMoved(() => {
+        if (!live) return;
+        displayGeneration++;
+        brightness = null;
+        brightnessRead++;
+        publish();
+        clearTimeout(moved);
+        moved = setTimeout(refreshBrightness, 200);
+      }).then((stop) => { if (live) unlisten = stop; else stop(); }).catch(() => {});
+    } catch {
+      // Browser preview outside Tauri runtime.
+    }
     return () => {
       live = false;
       unlisten?.();

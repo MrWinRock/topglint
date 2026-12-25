@@ -429,29 +429,72 @@ pub fn run_status(source: &str) {
     let Ok(status) = serde_json::from_slice::<Value>(&input) else {
         return;
     };
-    let usage = claude_usage(&status);
+    if let Some(message) = status_message(source, &status)
+        && let Ok(line) = serde_json::to_string(&message)
+    {
+        crate::platform::send_agent_message(&line, false);
+    }
+}
+
+fn status_message(source: &str, status: &Value) -> Option<Message> {
+    let usage = claude_usage(status);
     let context = status
         .get("context_window")
         .and_then(|c| c.get("used_percentage"))
         .and_then(Value::as_f64);
-    if usage.is_empty() && context.is_none() {
-        return;
+    let session = status["session_id"].as_str().unwrap_or("").trim();
+    let cwd = status["workspace"]["project_dir"]
+        .as_str()
+        .or_else(|| status["workspace"]["current_dir"].as_str())
+        .or_else(|| status["cwd"].as_str())
+        .unwrap_or("");
+    if usage.is_empty() && context.is_none() && (session.is_empty() || cwd.is_empty()) {
+        return None;
     }
-    let message = Message {
+    Some(Message {
         source: source.to_owned(),
         event: "Usage".into(),
-        session: status
-            .get("session_id")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned(),
+        session: session.to_owned(),
+        cwd: cwd.to_owned(),
         usage: Some(usage).filter(|u| !u.is_empty()),
         context,
         ..Message::default()
-    };
-    if let Ok(line) = serde_json::to_string(&message) {
-        crate::platform::send_agent_message(&line, false);
+    })
+}
+
+/// A running Claude session can outlive Topglint. Recover it on the next
+/// status update without resetting an existing tool, request, or activity clock.
+fn apply_status(list: &mut Vec<Session>, message: &Message, now: u64) -> bool {
+    if message.session.is_empty() {
+        return false;
     }
+    let mut changed = false;
+    if !list.iter().any(|s| s.id == message.session) {
+        if message.source != "claude" || message.cwd.is_empty() || list.len() >= MAX_SESSIONS {
+            return false;
+        }
+        changed = apply(
+            list,
+            Message {
+                source: message.source.clone(),
+                event: "SessionStart".into(),
+                session: message.session.clone(),
+                cwd: message.cwd.clone(),
+                ..Message::default()
+            },
+            now,
+        );
+    }
+    if let Some(session) = list
+        .iter_mut()
+        .find(|s| s.id == message.session && s.agent == message.source)
+        && let Some(context) = message.context
+    {
+        let rounded = Some(context.round());
+        changed |= session.context != rounded;
+        session.context = rounded;
+    }
+    changed
 }
 
 /// One answer Claude Code offers to a question.
@@ -2328,19 +2371,9 @@ pub fn start(app: &AppHandle) {
             );
         }
         if message.event == "Usage" {
-            if let Some(context) = message.context {
-                let changed = sessions()
-                    .iter_mut()
-                    .find(|s| s.id == message.session)
-                    .is_some_and(|s| {
-                        let rounded = Some(context.round());
-                        let changed = s.context != rounded;
-                        s.context = rounded;
-                        changed
-                    });
-                if changed {
-                    publish(&handle);
-                }
+            let changed = apply_status(&mut sessions(), &message, now_ms());
+            if changed {
+                publish(&handle);
             }
             if crate::settings::get().agents.usage
                 && let Some(usage) = message.usage
@@ -3091,6 +3124,41 @@ pub fn agents_launch(app: AppHandle, agent: String, task: String) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn claude_status_recovers_missed_start_without_inventing_limits() {
+        let status = json!({"session_id":"s1", "workspace":{"current_dir":"D:/sample"}});
+        let update = status_message("claude", &status).unwrap();
+        assert!(update.usage.is_none());
+        let mut list = Vec::new();
+        assert!(apply_status(&mut list, &update, 1));
+        assert_eq!(list[0].agent, "claude");
+        assert_eq!(list[0].project, "sample");
+        assert!(!apply_status(&mut list, &update, 2));
+        apply(&mut list, message("UserPromptSubmit"), 3);
+        let context = Message {
+            context: Some(12.6),
+            ..update
+        };
+        assert!(apply_status(&mut list, &context, 4));
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].state, State::Working);
+        assert_eq!(list[0].context, Some(13.0));
+        assert_eq!(list[0].since, 3);
+    }
+
+    #[test]
+    fn quota_without_session_identity_never_creates_a_session() {
+        let update = status_message(
+            "claude",
+            &json!({
+                "rate_limits":{"five_hour":{"used_percentage":42.0}}
+            }),
+        )
+        .unwrap();
+        assert!(!apply_status(&mut Vec::new(), &update, 1));
+        assert_eq!(update.usage.unwrap()[0].used, 42.0);
+    }
 
     fn message(event: &str) -> Message {
         Message {

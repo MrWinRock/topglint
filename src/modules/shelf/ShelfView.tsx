@@ -8,11 +8,10 @@ import { CloseIcon, PhoneIcon, TrayIcon } from "./icons";
 import { PhoneShare } from "./PhoneShare";
 import { useShelf } from "./store";
 import { localeOf, useLang, useT } from "../../i18n";
+import { TgConfirmButton, TgEmptyState } from "../../ui/primitives";
 import "./shelf.css";
 
 const ignore = () => {};
-
-/** Moving this far with the button down starts dragging the item out. */
 const DRAG_THRESHOLD = 5;
 
 function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
@@ -24,8 +23,6 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
   const dragged = useRef(false);
   const [failed, setFailed] = useState(false);
 
-  // Prepared on hover so the drag starts without waiting. Without a
-  // thumbnail, the file itself stands in (works for images).
   const prepareIcon = () => {
     icon.current ??= shelf.dragIcon(item.id).catch(() => item.path);
   };
@@ -33,11 +30,14 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
   return (
     <motion.div
       layout
+      role="button"
+      tabIndex={0}
+      aria-label={item.name}
       className="shelf-tile"
-      initial={{ opacity: 0, scale: 0.85 }}
+      initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.85 }}
-      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      exit={{ opacity: 0, scale: 0.94 }}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       title={item.path}
       onPointerEnter={prepareIcon}
       onPointerDown={(e) => {
@@ -52,7 +52,6 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
         dragged.current = true;
         start.current = null;
         prepareIcon();
-        // Copy, never move: dropping on a folder must not take the file away.
         icon
           .current!.then((iconPath) => startDrag({ item: [item.path], icon: iconPath, mode: "copy" }))
           .catch(ignore);
@@ -60,6 +59,13 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
       onPointerUp={() => {
         if (start.current && !dragged.current) shelf.openItem(item.id).catch(ignore);
         start.current = null;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          shelf.openItem(item.id).catch(ignore);
+        }
       }}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -69,8 +75,10 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
       <div className={`shelf-thumb shelf-thumb--${item.kind}`}>
         {!failed && <img src={item.thumbnail} alt="" draggable={false} onError={() => setFailed(true)} />}
         <button
+          type="button"
           className="shelf-remove"
           aria-label={t.remove}
+          title={t.remove}
           onPointerDown={(e) => e.stopPropagation()}
           onPointerUp={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -78,10 +86,11 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
             shelf.removeItem(item.id).catch(ignore);
           }}
         >
-          <CloseIcon size={10} />
+          <CloseIcon size={9} />
         </button>
         {item.kind !== "folder" && (
           <button
+            type="button"
             className="shelf-send"
             aria-label={t.send}
             title={t.send}
@@ -102,27 +111,32 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
   );
 }
 
-/** The Shelf tab: the files kept here, or where to drop them. */
+/** The Shelf tab: clean single drop zone during file drag, otherwise files or phone share. */
 export function ShelfView({ dragging }: { dragging: boolean }) {
   const t = useT().shelf;
   const items = useShelf();
   const row = useRef<HTMLDivElement>(null);
-  // The items being sent to a phone; those removed meanwhile drop out.
   const [sending, setSending] = useState<number[] | null>(null);
   const sent = sending && items.filter((i) => sending.includes(i.id));
 
-  if (items.length === 0) {
+  // During drag, replace the task body with a single unmistakable drop target.
+  if (dragging) {
     return (
-      <div className={`shelf-empty ${dragging ? "shelf-empty--target" : ""}`}>
+      <div className="shelf-drop-zone" role="status">
         <TrayIcon size={22} />
-        <span>{dragging ? t.dropHere : t.empty}</span>
+        <span className="shelf-drop-title">{t.dropHere}</span>
+        <span className="shelf-drop-hint">{t.dropHint}</span>
       </div>
     );
   }
 
+  if (items.length === 0) {
+    return <TgEmptyState icon={<TrayIcon size={20} />} title={t.empty} />;
+  }
+
   const files = items.filter((i) => i.kind !== "folder");
 
-  if (sent && sent.length > 0 && !dragging) {
+  if (sent && sent.length > 0) {
     return (
       <div className="shelf">
         <PhoneShare items={sent} onBack={() => setSending(null)} />
@@ -131,14 +145,13 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
   }
 
   return (
-    <div className={`shelf ${dragging ? "shelf--target" : ""}`}>
+    <div className="shelf" onClick={(e) => e.stopPropagation()}>
       <div className="shelf-head">
-        <span className="shelf-count">
-          {t.count(items.length)}
-        </span>
+        <span className="shelf-count">{t.count(items.length)}</span>
         <span className="shelf-head-actions">
           {files.length > 0 && (
             <button
+              type="button"
               className="shelf-clear"
               onClick={(e) => {
                 e.stopPropagation();
@@ -149,21 +162,19 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
               {files.length > 1 ? t.sendAll : t.send}
             </button>
           )}
-          <button
+          <TgConfirmButton
             className="shelf-clear"
-            onClick={(e) => {
-              e.stopPropagation();
+            label={t.clear}
+            confirmLabel={t.clearConfirm}
+            onConfirm={() => {
               shelf.clearShelf().catch(ignore);
             }}
-          >
-            {t.clear}
-          </button>
+          />
         </span>
       </div>
       <div
         ref={row}
         className="shelf-row"
-        // A mouse wheel scrolls the row sideways.
         onWheel={(e) => {
           if (row.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) row.current.scrollLeft += e.deltaY;
         }}
