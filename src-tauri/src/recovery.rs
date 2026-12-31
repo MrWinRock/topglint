@@ -16,9 +16,6 @@ use crate::platform::{self, WebviewFailure};
 /// single-instance guard of the old process is gone before it starts.
 const RELAUNCH_ARG: &str = "--relaunch-after";
 
-/// A relaunched Topglint that fails again this soon gives up.
-const RELAUNCH_GRACE: Duration = Duration::from_secs(30);
-
 /// Allows at most `limit` recoveries within `window`.
 #[derive(Debug)]
 pub struct CrashBudget {
@@ -56,13 +53,19 @@ pub fn relaunched_after(args: &[String]) -> Option<u32> {
     args.get(i + 1)?.parse().ok()
 }
 
-static STARTED: OnceLock<(Instant, bool)> = OnceLock::new();
+pub fn safe_mode() -> bool {
+    static SAFE: OnceLock<bool> = OnceLock::new();
+    *SAFE.get_or_init(|| std::env::args_os().any(|a| a == "--safe-mode"))
+}
+
+// A relaunch chain gets one automatic restart, regardless of uptime.
+static RESTARTED: OnceLock<bool> = OnceLock::new();
 
 /// Call first thing at startup: waits for the process that relaunched us.
 pub fn on_startup() {
     let args: Vec<String> = std::env::args().collect();
     let parent = relaunched_after(&args);
-    STARTED.get_or_init(|| (Instant::now(), parent.is_some()));
+    RESTARTED.get_or_init(|| parent.is_some());
     if let Some(pid) = parent {
         platform::wait_for_process_exit(pid, Duration::from_secs(10));
     }
@@ -91,38 +94,86 @@ pub fn watch(handle: &AppHandle) {
     });
 }
 
-fn recover(handle: AppHandle, failure: WebviewFailure) {
-    if !allow_recovery() {
-        log::error!("too many web view failures in a minute; quitting");
-        handle.exit(1);
-        return;
+#[derive(Debug, PartialEq)]
+enum Decision {
+    Reload,
+    Restart,
+    OfferSafe,
+    Quit,
+}
+
+fn decision(failure: WebviewFailure, allowed: bool, restarted: bool, safe: bool) -> Decision {
+    if safe {
+        return Decision::Quit;
+    }
+    if !allowed || (restarted && failure == WebviewFailure::BrowserGone) {
+        return Decision::OfferSafe;
     }
     match failure {
-        WebviewFailure::RendererGone => {
-            log::warn!("reloading the island");
-            if let Some(window) = handle.get_webview_window(island::LABEL)
-                && let Err(e) = window.reload()
-            {
-                log::error!("reload failed: {e}");
-            }
-        }
-        WebviewFailure::BrowserGone => relaunch(&handle),
+        WebviewFailure::RendererGone => Decision::Reload,
+        WebviewFailure::BrowserGone => Decision::Restart,
     }
 }
 
-fn relaunch(handle: &AppHandle) {
-    if let Some((started, true)) = STARTED.get()
-        && started.elapsed() < RELAUNCH_GRACE
-    {
-        log::error!("the web view failed again right after a relaunch; quitting");
+fn recover(handle: AppHandle, failure: WebviewFailure) {
+    static EXITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let restarted = RESTARTED.get().copied().unwrap_or(false);
+    let mut action = decision(failure, allow_recovery(), restarted, safe_mode());
+    log::warn!("WebView recovery {failure:?} {action:?}");
+    if action == Decision::Reload {
+        if handle
+            .get_webview_window(island::LABEL)
+            .is_some_and(|w| w.reload().is_ok())
+        {
+            return;
+        }
+        action = Decision::OfferSafe;
+    }
+    if EXITING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    if action == Decision::Quit {
         handle.exit(1);
         return;
+    }
+    let safe = action == Decision::OfferSafe;
+    if safe {
+        #[cfg(windows)]
+        {
+            use windows::Win32::UI::WindowsAndMessaging::{
+                IDYES, MB_ICONWARNING, MB_YESNO, MessageBoxW,
+            };
+            use windows::core::w;
+            // SAFETY: no owner and both strings are static and terminated.
+            let response = unsafe {
+                MessageBoxW(
+                    None,
+                    w!(
+                        "The island stopped responding repeatedly. Start in safe mode with temporary defaults and background integrations disabled? Your saved preferences will stay unchanged."
+                    ),
+                    w!("Topglint recovery"),
+                    MB_YESNO | MB_ICONWARNING,
+                )
+            };
+            if response != IDYES {
+                handle.exit(1);
+                return;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            handle.exit(1);
+            return;
+        }
     }
     let spawned = std::env::current_exe().and_then(|exe| {
         let mut command = std::process::Command::new(exe);
         command
             .arg(RELAUNCH_ARG)
             .arg(std::process::id().to_string());
+        if safe {
+            command.arg("--safe-mode");
+        }
         platform::configure_background_command(&mut command);
         command.spawn()
     });
@@ -159,6 +210,22 @@ mod tests {
         assert!(budget.allow(t));
         assert!(!budget.allow(t + Duration::from_secs(30)));
         assert!(budget.allow(t + Duration::from_secs(120)));
+    }
+
+    #[test]
+    fn repeated_failures_stop_at_safe_mode() {
+        use WebviewFailure::*;
+        assert_eq!(decision(RendererGone, true, false, false), Decision::Reload);
+        assert_eq!(decision(BrowserGone, true, false, false), Decision::Restart);
+        assert_eq!(
+            decision(RendererGone, false, false, false),
+            Decision::OfferSafe
+        );
+        assert_eq!(
+            decision(BrowserGone, true, true, false),
+            Decision::OfferSafe
+        );
+        assert_eq!(decision(BrowserGone, true, false, true), Decision::Quit);
     }
 
     #[test]
