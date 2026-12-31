@@ -1,6 +1,6 @@
 [package]
 name = "topglint"
-version = "0.5.3"
+version = "0.6.0"
 description = "An island at the top of your screen for media, quick controls and live activities."
 authors = ["Topglint contributors"]
 license = "GPL-3.0-or-later"
@@ -72,6 +72,7 @@ windows = { version = "0.62", features = [
 	"Win32_Security",
 	"Win32_Security_Authorization",
 	"Win32_Storage_FileSystem",
+	"Win32_Storage_Packaging_Appx",
 	"Win32_System_Com",
 	"Win32_System_Com_StructuredStorage",
 	"Win32_System_Console",
@@ -104,7 +105,11 @@ windows = { version = "0.62", features = [
 webview2-com = "0.39"
 # Needed by the `implement` macro (COM callbacks) and WinRT collections.
 windows-core = "0.62"
+windows-registry = "0.6"
 windows-collections = "0.3"
+
+[dev-dependencies]
+tauri = { version = "2.12", features = ["test"] }
 
 [profile.release]
 codegen-units = 1

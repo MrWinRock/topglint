@@ -4558,7 +4558,7 @@ checksum = "06bdbd8cfc056b8d2e2e85f29b56a3bdbecb527cef81eb39e3e7b98af4652770"
 
 [[package]]
 name = "topglint"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "arboard",
  "chrono",
@@ -4582,6 +4582,7 @@ dependencies = [
  "windows 0.62.2",
  "windows-collections",
  "windows-core 0.62.2",
+ "windows-registry",
 ]
 
 [[package]]

@@ -22,15 +22,15 @@ Get-FileHash .\Topglint-Setup-x64.exe -Algorithm SHA256
 
 **Moving from Quiera?** Disable its startup and agent integrations, then quit it before running Topglint. The apps use separate settings but share some default shortcuts. See the [migration and rollback instructions](docs/releases/v0.4.0.md).
 
-**Updates are manual.** Open **Settings → About → View releases** to check for a newer version. Topglint is in early development, so settings and features may change between releases.
+**Updates** — Signed releases check one minute after launch and every six hours. In **Settings → About**, turn off automatic checks or check manually. Choosing **Install and restart** downloads and verifies the installer before restarting Topglint. Older and unsigned builds use **View releases** for a manual upgrade. See [release signing](docs/signed-updates.md).
 
 ## Get started
 
-Hover over the clock to open the island. Play a song to see media controls, or drag a file onto the island to keep it on the Shelf.
+Hover over the clock to open the island. Scroll over the tab icons to move one enabled tab per gesture. The strip wraps at either end. Play a song to see media controls, or drag a file onto the island to keep it on the Shelf.
 
 | Shortcut | Action |
 | --- | --- |
-| **Alt + Space** | Open the launcher. Try `5 min`, `pomodoro`, or `clip`. |
+| **Alt + Space** | Open the launcher. Try `notes`, `5 min`, `pomodoro`, or `clip`. |
 | **Ctrl + Alt + M** | Mute or unmute the default communications microphone. |
 | **Ctrl + Alt + Shift + A** | Review the oldest pending coding agent request. |
 
@@ -40,11 +40,13 @@ Hover over the clock to open the island. Play a song to see media controls, or d
 | --- | --- |
 | Music | Control apps that use Windows media controls and follow synced lyrics. |
 | Calendar and timers | Connect an iCal feed, join meetings from reminders, and keep a countdown beside the clock. |
-| Notifications | Preview alerts, open the original app, and mute individual apps. Topglint respects Do Not Disturb. |
+| Notifications | Search the latest 50 alerts this session, including quiet alerts. Suppress previews from the active app or mute individual apps. Clearing history leaves Windows alerts alone. Windows controls notification sounds. |
+| Notes | Write and edit local plain-text notes. Choose **+ New note** to start another, or press Escape to close the editor. |
 | Launcher and clipboard | Find apps and files, calculate expressions, search the web, and reuse clipboard entries from this session. |
 | Shelf | Drag files between apps or share them with a phone on the same network. QR links expire after ten minutes. |
 | Controls | Switch audio devices, adjust per-app volume, and change brightness on supported displays. |
 | Performance | Check CPU, memory, GPU, and network activity. Pin one reading beside the clock. GPU availability depends on the driver. |
+| [Island modules](docs/modules.md) | Add world clocks and check GitHub releases or npm versions. Import JSON modules in **Settings → Tabs**. |
 | Mirror | Preview your webcam before joining a call. |
 | Appearance | Choose a theme, accent color, opacity, and refresh rate. Set a position per display or follow the active window. |
 
@@ -84,6 +86,8 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 ```
+
+See the [fullscreen and display test matrix](docs/checklists/island-display.md) for monitor and navigation checks. See the [Windows idle profile](docs/idle-profile.md) for the benchmark setup and measurements.
 
 ### Build the installer
 
