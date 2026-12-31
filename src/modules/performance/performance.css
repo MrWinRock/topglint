@@ -599,3 +599,13 @@
   color: var(--text-2);
   font-weight: 500;
 }
+
+.perf-interval {
+  float: right;
+  height: 16px;
+  background: var(--surface-1);
+  color: var(--text-1);
+  border: 0;
+  font: inherit;
+  color-scheme: dark;
+}

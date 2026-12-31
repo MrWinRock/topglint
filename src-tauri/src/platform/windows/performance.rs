@@ -791,7 +791,7 @@ fn network_info() -> Option<NetworkInfo> {
 }
 
 fn rates(previous: &Counters, current: &Counters, elapsed: Duration) -> Option<(f64, f64)> {
-    if elapsed.is_zero() || current.len() != previous.len() {
+    if current.is_empty() || elapsed.is_zero() || current.len() != previous.len() {
         return None;
     }
     let (mut received, mut sent) = (0.0, 0.0);
@@ -1053,6 +1053,7 @@ mod tests {
         assert_eq!(rates(&first, &second, elapsed), Some((65.0, 30.0)));
         assert_eq!(rates(&second, &first, elapsed), None);
         assert_eq!(rates(&Counters::new(), &first, elapsed), None);
+        assert_eq!(rates(&Counters::new(), &Counters::new(), elapsed), None);
         let swapped = Counters::from([(1, (200, 250)), (3, (80, 90))]);
         assert_eq!(rates(&first, &swapped, elapsed), None);
     }

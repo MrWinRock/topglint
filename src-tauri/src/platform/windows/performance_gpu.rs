@@ -365,6 +365,7 @@ mod tests {
 
     #[test]
     fn skips_invalid_readings_and_bounds_utilization() {
+        assert_eq!(busiest_engine::<&str>([]), None);
         let name = "pid_1_luid_0x1_0x42_phys_0_eng_0_engtype_Copy";
         assert_eq!(
             busiest_engine([("unknown", 82.0), (name, f64::NAN), (name, -1.0)]),
