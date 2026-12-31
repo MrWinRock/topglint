@@ -35,6 +35,34 @@ pub fn setup(handle: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+// The monitor interface path survives DISPLAY1/DISPLAY2 renumbering.
+fn display_id(name: &str) -> String {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW};
+        use windows::Win32::UI::WindowsAndMessaging::EDD_GET_DEVICE_INTERFACE_NAME;
+        let mut device = DISPLAY_DEVICEW {
+            cb: size_of::<DISPLAY_DEVICEW>() as u32,
+            ..Default::default()
+        };
+        let adapter = windows::core::HSTRING::from(name);
+        // SAFETY: a terminated adapter name and a sized local output buffer.
+        if unsafe { EnumDisplayDevicesW(&adapter, 0, &mut device, EDD_GET_DEVICE_INTERFACE_NAME) }
+            .as_bool()
+        {
+            let n = device
+                .DeviceID
+                .iter()
+                .position(|c| *c == 0)
+                .unwrap_or(device.DeviceID.len());
+            if n > 0 {
+                return String::from_utf16_lossy(&device.DeviceID[..n]);
+            }
+        }
+    }
+    name.to_owned()
+}
+
 /// The monitor the settings name, or the primary one (also when the named
 /// one is unplugged).
 fn chosen_monitor(
@@ -42,26 +70,59 @@ fn chosen_monitor(
     general: &crate::settings::General,
 ) -> tauri::Result<Option<tauri::Monitor>> {
     #[cfg(windows)]
-    if general.follow_active_window {
+    let active = if general.follow_active_window {
         if let Some((x, y)) = platform::foreground_monitor_point() {
-            let target = window.monitor_from_point(f64::from(x), f64::from(y))?;
-            if target.is_some() {
-                return Ok(target);
-            }
-        } else if let Ok(Some(current)) = window.current_monitor() {
-            return Ok(Some(current));
+            window.monitor_from_point(f64::from(x), f64::from(y))?
+        } else {
+            window.current_monitor()?
         }
-    }
-    if let Some(name) = &general.screen {
-        let named = window
-            .available_monitors()?
-            .into_iter()
-            .find(|m| m.name() == Some(name));
-        if named.is_some() {
-            return Ok(named);
-        }
-    }
-    window.primary_monitor()
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let active = None;
+    let monitors = window.available_monitors()?;
+    let named = general.screen.as_ref().and_then(|saved| {
+        monitors
+            .iter()
+            .find(|m| {
+                m.name()
+                    .is_some_and(|name| name == saved || display_id(name) == *saved)
+            })
+            .cloned()
+    });
+    Ok(preferred_monitor(
+        general.follow_active_window,
+        active,
+        named,
+        window.primary_monitor()?,
+        monitors.into_iter().next(),
+    ))
+}
+
+fn preferred_monitor<T>(
+    follow: bool,
+    active: Option<T>,
+    saved: Option<T>,
+    primary: Option<T>,
+    first: Option<T>,
+) -> Option<T> {
+    active.filter(|_| follow).or(saved).or(primary).or(first)
+}
+
+#[test]
+fn monitor_preference_survives_docking_and_primary_changes() {
+    let choose =
+        |follow, saved, primary| preferred_monitor(follow, Some(3), saved, primary, Some(1));
+    assert_eq!(choose(false, Some(2), Some(1)), Some(2));
+    assert_eq!(choose(false, None, Some(3)), Some(3));
+    assert_eq!(choose(false, None, None), Some(1));
+    assert_eq!(choose(false, Some(2), Some(3)), Some(2));
+    assert_eq!(choose(true, Some(2), Some(1)), Some(3));
+    assert_eq!(
+        preferred_monitor(true, None, Some(2), Some(1), None),
+        Some(2)
+    );
 }
 
 /// Moves and sizes the window for the chosen monitor's current scale.
@@ -74,7 +135,12 @@ pub fn place(window: &WebviewWindow) -> tauri::Result<()> {
     let (pos, size) = (monitor.position(), monitor.size());
     let anchor = monitor
         .name()
-        .and_then(|name| general.screen_anchors.get(name))
+        .and_then(|name| {
+            general
+                .screen_anchors
+                .get(&display_id(name))
+                .or_else(|| general.screen_anchors.get(name))
+        })
         .copied()
         .unwrap_or_default();
     let rect = island_window_rect(
@@ -168,6 +234,7 @@ pub fn island_memory(window: WebviewWindow, low: bool) {
 /// Mirrors `Monitor` in `src/ipc/settings.ts`.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MonitorInfo {
+    pub id: String,
     pub name: String,
     pub width: u32,
     pub height: u32,
@@ -192,6 +259,7 @@ pub fn settings_monitors(app: AppHandle) -> Vec<MonitorInfo> {
         .filter_map(|m| {
             let name = m.name()?.clone();
             Some(MonitorInfo {
+                id: display_id(&name),
                 primary: primary.as_ref() == Some(&name),
                 width: m.size().width,
                 height: m.size().height,
