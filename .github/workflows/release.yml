@@ -30,6 +30,7 @@ jobs:
 
   installer:
     name: Build release draft
+    environment: release
     needs: release_check
     if: needs.release_check.outputs.exists != 'true'
     runs-on: windows-latest
@@ -59,13 +60,42 @@ jobs:
           fi
       - run: pnpm test
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - run: pnpm tauri build
+      - name: Build signed Windows updater
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          UPDATER_PUBLIC_KEY: ${{ vars.UPDATER_PUBLIC_KEY }}
+        run: |
+          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD -or !$env:UPDATER_PUBLIC_KEY) {
+            throw "Configure the release environment signing keys and password first"
+          }
+          $config = @{
+            bundle = @{ createUpdaterArtifacts = $true }
+            plugins = @{ updater = @{
+              pubkey = $env:UPDATER_PUBLIC_KEY.Trim()
+              requireSignedVersion = $true
+              endpoints = @("https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/latest.json")
+            }}
+          }
+          $config | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8NoBOM updater.json
+          pnpm tauri build --config updater.json
       - name: Prepare draft for installer testing
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          cp "src-tauri/target/release/bundle/nsis/Topglint_${version}_x64-setup.exe" Topglint-Setup-x64.exe
+          installer="src-tauri/target/release/bundle/nsis/Topglint_${version}_x64-setup.exe"
+          test -s "$installer.sig"
+          cp "$installer" Topglint-Setup-x64.exe
+          cp "$installer.sig" Topglint-Setup-x64.exe.sig
+          export VERSION="$version"
+          SIGNATURE=$(cat "$installer.sig")
+          export SIGNATURE
+          export URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Topglint-Setup-x64.exe"
+          node scripts/latest-json.mjs > latest.json
+          cp latest.json "topglint-$version.json"
+          TOPGLINT_UPDATE_ARTIFACTS="$GITHUB_WORKSPACE" cargo test --locked --manifest-path src-tauri/Cargo.toml --test updates
           sha256sum Topglint-Setup-x64.exe > Topglint-Setup-x64.exe.sha256
-          gh release create "$GITHUB_REF_NAME" Topglint-Setup-x64.exe Topglint-Setup-x64.exe.sha256 --draft --verify-tag --title "Topglint $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          gh release create "$GITHUB_REF_NAME" Topglint-Setup-x64.exe Topglint-Setup-x64.exe.sha256 Topglint-Setup-x64.exe.sig latest.json "topglint-$version.json" --draft --verify-tag --title "Topglint $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
