@@ -1,5 +1,5 @@
 /**
- * The shape the shell springs toward for each state.
+ * The shape the shell uses for each state.
  */
 import type { Surface } from "../machine/island-machine";
 import type { ScreenAnchor } from "../ipc/settings";
@@ -38,24 +38,20 @@ const SIZES: Record<Exclude<Surface, "hidden">, Size> = {
   launcher: [640, 58, 28],
 };
 
-/** Hovering a compact island grows it slightly: "I see you". */
-const HOVER_GROWTH = { width: 10, height: 2, radius: 1 };
-
 /** `size` lets the module on screen ask for its own dimensions. */
-export function targetFor(surface: Surface, hovered: boolean, size?: Size): ShellTarget {
+export function targetFor(surface: Surface, size?: Size): ShellTarget {
   if (surface === "hidden") {
     const [width, height, radius] = SIZES.idle;
     return { width, height, topRadius: radius, bottomRadius: radius, fill: COMPACT_FILL, y: -(height + 4) };
   }
   const [wantedWidth, wantedHeight, radius] = size ?? SIZES[surface];
-  const grow = hovered && surface !== "expanded" && surface !== "launcher";
-  const width = Math.min(wantedWidth + (grow ? HOVER_GROWTH.width : 0), MAX_ISLAND_WIDTH);
-  const height = Math.min(wantedHeight + (grow ? HOVER_GROWTH.height : 0), MAX_ISLAND_HEIGHT);
+  const width = Math.min(wantedWidth, MAX_ISLAND_WIDTH);
+  const height = Math.min(wantedHeight, MAX_ISLAND_HEIGHT);
   return {
     width,
     height,
-    topRadius: radius + (grow ? HOVER_GROWTH.radius : 0),
-    bottomRadius: radius + (grow ? HOVER_GROWTH.radius : 0),
+    topRadius: radius,
+    bottomRadius: radius,
     fill: surface === "expanded" || surface === "launcher" ? EXPANDED_FILL : COMPACT_FILL,
     y: FLOAT_GAP,
   };
@@ -97,4 +93,32 @@ export function targetBox(t: ShellTarget, windowWidth: number, pad = 2, anchor: 
 
 export function containsPointer(box: Box | null, x: number, y: number): boolean {
   return box !== null && x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height;
+}
+
+/** Estimate a single-line activity title in CSS pixels, including wide scripts. */
+export function activityWidth(title: string, chrome: number, min: number, max: number) {
+  let width = chrome;
+  for (const char of title) {
+    width += /[ilI.,' ]/.test(char) ? 4 : /[MW@]/.test(char) ? 12 : char.codePointAt(0)! > 0x2ff ? 14 : 8;
+    if (width >= max) return max;
+  }
+  return Math.max(min, width);
+}
+
+/** Fit fixed-layout tools without clipping controls. Native dimensions are
+ * already converted to CSS pixels by the WebView at the monitor's DPI. */
+export function fitViewport(view: ShellTarget, width: number, height: number, stripWidth = 0, stripHeight = 0) {
+  const available = Math.max(1, width - silhouetteWidth(0) - 4);
+  const room = Math.max(1, height - FLOAT_GAP - 2);
+  const stripZoom = Math.min(1, available / Math.max(1, stripWidth), room / MAX_ISLAND_HEIGHT);
+  const contentHeight = view.height - stripHeight;
+  const zoom = Math.min(1, available / view.width, (room - stripHeight * stripZoom) / contentHeight);
+  const target = {
+    ...view,
+    width: Math.max(Math.floor(view.width * zoom), Math.floor(stripWidth * stripZoom)),
+    height: Math.floor(contentHeight * zoom + stripHeight * stripZoom),
+    topRadius: view.topRadius * zoom,
+    bottomRadius: view.bottomRadius * zoom,
+  };
+  return { target, zoom, stripZoom };
 }

@@ -40,6 +40,17 @@ export function nextRegion(
     held = [...held, { rects: state.current, until: now + holdMs }];
   }
   held = held.filter((h) => h.until > now);
+  // Native hit testing only uses wanted. Combine older paint bounds during
+  // rapid reversals so we never exceed the native 16-rectangle limit.
+  if (held.reduce((n, h) => n + h.rects.length, wanted.length) > 16) {
+    const previous = held.flatMap(h => h.rects);
+    const x = Math.min(...previous.map(r => r.x));
+    const y = Math.min(...previous.map(r => r.y));
+    held = [{ until: Math.max(...held.map(h => h.until)), rects: [{
+      x, y, width: Math.max(...previous.map(r => r.x + r.width)) - x,
+      height: Math.max(...previous.map(r => r.y + r.height)) - y,
+    }] }];
+  }
   const rects = [...wanted, ...held.flatMap((h) => h.rects)];
   const nextExpiry = held.length > 0 ? Math.min(...held.map((h) => h.until)) : null;
   return { state: { current: wanted, held }, rects, nextExpiry };

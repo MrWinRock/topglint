@@ -6,6 +6,18 @@ const large = { x: 40, y: 0, width: 600, height: 200 };
 const HOLD = 600;
 
 describe("nextRegion", () => {
+  it("keeps paint bounds within the native limit during rapid switches", () => {
+    let state = EMPTY_REGION;
+    for (let i = 0; i < 60; i++) {
+      const current = i % 2 ? small : large;
+      const step = nextRegion(state, [current], i * 7, HOLD);
+      expect(step.rects.length).toBeLessThanOrEqual(16);
+      expect(step.rects[0]).toEqual(current);
+      expect(step.rects).toContainEqual(large);
+      state = step.state;
+    }
+    expect(nextRegion(state, [small], 2000, HOLD).rects).toEqual([small]);
+  });
   it("applies the first region as is", () => {
     const r = nextRegion(EMPTY_REGION, [small], 0, HOLD);
     expect(r.rects).toEqual([small]);
