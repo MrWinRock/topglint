@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import * as shelf from "../../ipc/shelf";
 import type { ShelfItem } from "../../ipc/shelf";
+import { dragPaths } from "./batch";
 import { formatSize } from "./format";
 import { CloseIcon, PhoneIcon, TrayIcon } from "./icons";
 import { PhoneShare } from "./PhoneShare";
@@ -14,10 +15,17 @@ import "./shelf.css";
 const ignore = () => {};
 const DRAG_THRESHOLD = 5;
 
-function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
+function Tile({ item, onShare, selection, toggle, report }: {
+  item: ShelfItem;
+  selection: ShelfItem[];
+  onShare(): void;
+  toggle(): void;
+  report(message: string): void;
+}) {
   const messages = useT();
   const t = messages.shelf;
   const locale = localeOf(useLang());
+  const selected = selection.some(entry => entry.id === item.id);
   const icon = useRef<Promise<string> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -34,6 +42,7 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
       tabIndex={0}
       aria-label={item.name}
       className="shelf-tile"
+      data-selected={selected}
       initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94 }}
@@ -42,6 +51,8 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
       onPointerEnter={prepareIcon}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
+        report("");
+        e.currentTarget.setPointerCapture(e.pointerId);
         start.current = { x: e.clientX, y: e.clientY };
         dragged.current = false;
       }}
@@ -52,19 +63,32 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
         dragged.current = true;
         start.current = null;
         prepareIcon();
-        icon
-          .current!.then((iconPath) => startDrag({ item: [item.path], icon: iconPath, mode: "copy" }))
-          .catch(ignore);
+        const batch = selected ? selection : [item];
+        Promise.all([icon.current!, shelf.checkBatch(batch.map(entry => entry.id))])
+          .then(([iconPath, available]) => {
+            if (!dragged.current) return;
+            const paths = dragPaths(batch, available);
+            if (!paths) return report("File unavailable");
+            return startDrag({ item: paths, icon: iconPath, mode: "copy" });
+          })
+          .catch(() => report("Couldn’t drag files"));
       }}
-      onPointerUp={() => {
-        if (start.current && !dragged.current) shelf.openItem(item.id).catch(ignore);
+      onPointerCancel={() => { start.current = null; dragged.current = false; }}
+      onPointerUp={(e) => {
+        if (start.current && !dragged.current) {
+          if (e.ctrlKey || e.shiftKey) toggle();
+          else shelf.openItem(item.id).catch(() => report("File unavailable"));
+        }
         start.current = null;
+        dragged.current = false;
       }}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           e.stopPropagation();
-          shelf.openItem(item.id).catch(ignore);
+          if (e.key === " ") toggle();
+          else shelf.openItem(item.id).catch(() => report("File unavailable"));
         }
       }}
       onContextMenu={(e) => {
@@ -72,6 +96,8 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
         shelf.revealItem(item.id).catch(ignore);
       }}
     >
+      <input type="checkbox" className="shelf-check" checked={selected} aria-label={`Select ${item.name}`}
+        onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onChange={toggle} />
       <div className={`shelf-thumb shelf-thumb--${item.kind}`}>
         {!failed && <img src={item.thumbnail} alt="" draggable={false} onError={() => setFailed(true)} />}
         <button
@@ -116,6 +142,9 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
   const t = useT().shelf;
   const items = useShelf();
   const row = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [error, report] = useState("");
+  const selection = items.filter(item => selected.includes(item.id));
   const [sending, setSending] = useState<number[] | null>(null);
   const sent = sending && items.filter((i) => sending.includes(i.id));
 
@@ -134,7 +163,7 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
     return <TgEmptyState icon={<TrayIcon size={20} />} title={t.empty} />;
   }
 
-  const files = items.filter((i) => i.kind !== "folder");
+  const files = (selection.length ? selection : items).filter((i) => i.kind !== "folder");
 
   if (sent && sent.length > 0) {
     return (
@@ -147,8 +176,9 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
   return (
     <div className="shelf" onClick={(e) => e.stopPropagation()}>
       <div className="shelf-head">
-        <span className="shelf-count">{t.count(items.length)}</span>
+        <span className="shelf-count" role="status">{error || (selection.length ? `${selection.length} of ${items.length} selected` : t.count(items.length))}</span>
         <span className="shelf-head-actions">
+          {selection.length > 0 && <button className="shelf-clear" onClick={() => { setSelected([]); report(""); }}>Deselect</button>}
           {files.length > 0 && (
             <button
               type="button"
@@ -159,7 +189,7 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
               }}
             >
               <PhoneIcon size={11} />
-              {files.length > 1 ? t.sendAll : t.send}
+              {selection.length ? `Send ${files.length} to phone` : files.length > 1 ? t.sendAll : t.send}
             </button>
           )}
           <TgConfirmButton
@@ -181,7 +211,11 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
       >
         <AnimatePresence initial={false}>
           {items.map((item) => (
-            <Tile key={item.id} item={item} onShare={() => setSending([item.id])} />
+            <Tile key={item.id} item={item} onShare={() => setSending([item.id])}
+              selection={selection} report={report} toggle={() => {
+                report("");
+                setSelected(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id]);
+              }} />
           ))}
         </AnimatePresence>
       </div>
