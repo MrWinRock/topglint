@@ -7,7 +7,8 @@ import { benchRequested, runBench } from "../dev/bench";
 // Development only: loaded on demand, so neither it nor its CSS ships.
 const DebugPanel = import.meta.env.DEV ? lazy(() => import("../dev/DebugPanel").then((m) => ({ default: m.DebugPanel }))) : null;
 import { getFullscreen, onFullscreen } from "../ipc/system";
-import { BIRTH, FLOAT_GAP, MAX_ISLAND_HEIGHT, MAX_ISLAND_WIDTH, targetBox, targetFor, type ShellTarget, type Size } from "./geometry";
+import { visibility, islandShown } from "./visibility";
+import { activityWidth, fitViewport, BIRTH, FLOAT_GAP, MAX_ISLAND_HEIGHT, MAX_ISLAND_WIDTH, targetBox, targetFor, type ShellTarget, type Size } from "./geometry";
 import { IslandShell } from "./IslandShell";
 import { useMedia } from "../modules/media/store";
 import { useMediaActivity } from "../modules/media/useMediaActivity";
@@ -30,7 +31,7 @@ import { ClipboardView } from "../modules/clipboard/ClipboardView";
 import { startClipboard, useClipboard } from "../modules/clipboard/store";
 import { notificationsContentSize } from "../modules/notifications/format";
 import { NotificationsView } from "../modules/notifications/NotificationsView";
-import { startNotifications, useNotifications } from "../modules/notifications/store";
+import { startNotifications, useNotificationCount } from "../modules/notifications/store";
 import { ControlsView } from "../modules/controls/ControlsView";
 import { DevicesView } from "../modules/devices/DevicesView";
 import { devicesContentSize, lowBatteryCount } from "../modules/devices/format";
@@ -41,13 +42,15 @@ import type { Metric } from "../ipc/performance";
 import { useCapabilities } from "../ipc/capabilities";
 import { controlsContentSize } from "../modules/controls/format";
 import { useBrightness, useControls, useControlsRefresh, useOutputsOpen } from "../modules/controls/store";
+import { NotesView } from "../modules/notes/NotesView";
 import { Launcher } from "../modules/launcher/Launcher";
 import { launcherSize } from "../modules/launcher/search";
-import { onLauncher } from "../ipc/launcher";
+import { closeLauncher, onLauncher } from "../ipc/launcher";
 import { SYSTEM_PEEK_PREFIX, useSystemPeek, useSystemPeeks } from "../modules/system/store";
 import { SystemPeekView, systemPeekSize } from "../modules/system/SystemPeekView";
-import { getIslandAnchor, onIslandAnchor, onIslandNear, onIslandRest, onIslandToggle, setIslandMemory, setIslandPassThrough, type RegionRect } from "../ipc/island";
+import { getIslandAnchor, onIslandAnchor, onIslandRest, onIslandToggle, setIslandMemory, setIslandPassThrough, type RegionRect } from "../ipc/island";
 import type { ScreenAnchor } from "../ipc/settings";
+import { DismissIsland } from "./settingsAction";
 import { useIslandRegion } from "./region";
 import { useSettings } from "../settings/store";
 import { startWelcome, useWelcome } from "../modules/welcome/store";
@@ -75,6 +78,9 @@ import {
 import { PLAN_CARD_SIZE, agentNews, agentsLayout, diffCardSize, leadSession, needsYou, questionCardSize, requestDetail } from "../modules/agents/format";
 import { startAgents, useAgentSessions, useAgentsUsage } from "../modules/agents/store";
 import { PROGRESS_SIZE, ProgressPanel, ProgressPill, useProgress, type ProgressItem } from "../modules/progress/ProgressView";
+import { usePowerSaver } from "../ipc/power";
+import { PrivacyIndicators } from "../modules/devices/PrivacyIndicators";
+import { startPomodoro } from "../modules/timer/store";
 import { listen } from "@tauri-apps/api/event";
 import { agentKeyboard, agentSound, connectClaude, onAgentsOffer, type AgentSession, type AgentUsage } from "../ipc/agents";
 import { updateSettings } from "../settings/store";
@@ -149,12 +155,14 @@ function viewFor(
   pin: Metric | null,
   hasMedia: boolean,
   onLauncherRows: (rows: number) => void,
+  onNotes: () => void,
+  focusNotes: boolean,
   onSelectTab: (tab: Tab) => void,
 ): { key: string; content: ReactNode } {
   const { tab, dragging, peekId, welcome, timer, timerSet } = state;
   switch (surface) {
     case "launcher":
-      return { key: "launcher", content: <Launcher onRows={onLauncherRows} /> };
+      return { key: "launcher", content: <Launcher onRows={onLauncherRows} onNotes={onNotes} /> };
     case "hidden":
       return { key: surface, content: null };
     case "idle":
@@ -197,6 +205,7 @@ function viewFor(
       return { key: "peek:media", content: <MediaPeek /> };
     case "expanded":
       // The wheels and the countdown crossfade.
+      if (tab === "notes") return { key: "expanded:notes", content: <NotesView focusOnOpen={focusNotes} /> };
       if (tab === "timer") return { key: timerSet ? "expanded:timer" : "expanded:timer-pick", content: <TimerPanel /> };
       if (tab === "mirror") return { key: "expanded:mirror", content: <MirrorView /> };
       if (tab === "calendar") return { key: "expanded:calendar", content: <CalendarPanel events={calendar.all} /> };
@@ -242,39 +251,25 @@ function viewFor(
 /** A closed island this long asks for low memory. */
 const LOW_MEMORY_AFTER_MS = 4000;
 
-/**
- * How content enters. Blur stays off large expanded panels so frames stay
- * smooth even on software compositors; small pills keep a crisp subtle blur.
- */
-const ENTER: Record<Surface, { blur: number; scale: number }> = {
-  hidden: { blur: 0, scale: 1 },
-  idle: { blur: 0, scale: 1 },
-  activity: { blur: 4, scale: 1 },
-  peek: { blur: 4, scale: 1 },
-  expanded: { blur: 0, scale: 1 },
-  launcher: { blur: 0, scale: 0.985 },
-};
-
 export function Island() {
   const [state, dispatch] = useReducer(reduce, initialState);
   const controller = useMemo(() => createIslandController(dispatch), []);
   useEffect(() => () => controller.dispose(), [controller]);
 
   const settings = useSettings();
+  const saving = usePowerSaver();
+  const mode = settings.general.displayMode;
+  useEffect(() => performanceMonitor.setPowerSaver(saving), [saving]);
   const caps = useCapabilities();
   const hiddenTabs = caps.performance ? settings.tabs.hidden : [...settings.tabs.hidden, "performance"];
   const performanceEnabled = !hiddenTabs.includes("performance");
-  const pin = performanceEnabled ? settings.performance.pin : null;
-  useEffect(() => {
-    performanceMonitor.setBackground(performanceEnabled);
-    return () => performanceMonitor.setBackground(false);
-  }, [performanceEnabled]);
+  const pin = mode !== "minimal" && performanceEnabled ? settings.performance.pin : null;
   useEffect(() => {
     if (!performanceEnabled && state.tab === "performance") dispatch({ type: "tab.select", tab: "home" });
   }, [performanceEnabled, state.tab]);
   const systemReduced = useReducedMotion() ?? false;
   const motionSetting = settings.general.motion;
-  const reducedMotion = motionSetting === "reduced" || (motionSetting === "system" && systemReduced);
+  const reducedMotion = saving || motionSetting === "reduced" || (motionSetting === "system" && systemReduced);
   const [timeScale, setTimeScale] = useState(1);
   const [birth, setBirth] = useState(0);
   const [risen, setRisen] = useState(reducedMotion);
@@ -303,33 +298,31 @@ export function Island() {
   }, [controller]);
 
   const hideInFullscreen = settings.general.hideInFullscreen;
-  const [fullscreen, setFullscreen] = useState(false);
-  const [forced, setForced] = useState<boolean | null>(null);
+  const [display, updateDisplay] = useReducer(visibility, { fullscreen: false, override: null });
   useEffect(() => {
     let live = true;
     let unlisten: (() => void) | undefined;
-    const apply = (on: boolean) => {
-      if (!live) return;
-      setFullscreen(on);
-      setForced(null);
-    };
-    onFullscreen(apply)
+    let heard = false;
+    onFullscreen(fullscreen => {
+      heard = true;
+      if (live) updateDisplay({ fullscreen });
+    })
       .then((stop) => {
         if (live) unlisten = stop;
         else stop();
         return getFullscreen();
       })
-      .then(apply)
+      .then(fullscreen => { if (live && !heard) updateDisplay({ fullscreen }); })
       .catch(() => {});
     return () => {
       live = false;
       unlisten?.();
     };
   }, []);
-  const shown = forced ?? !(fullscreen && hideInFullscreen);
+  const shown = islandShown(display, hideInFullscreen);
   useEffect(() => dispatch({ type: "visibility", visible: shown }), [shown]);
-  const shownRef = useRef(shown);
-  shownRef.current = shown;
+  const hideRef = useRef(hideInFullscreen);
+  hideRef.current = hideInFullscreen;
 
   useEffect(() => {
     if (!state.visible) controller.resetPointer();
@@ -367,14 +360,14 @@ export function Island() {
   useEffect(() => startClipboard(), []);
   const clipItems = useClipboard();
   useEffect(() => startNotifications(), []);
-  const notifItems = useNotifications();
+  const notificationCount = useNotificationCount();
   const controls = useControls();
   const outputsOpen = useOutputsOpen();
   useEffect(() => startDevices(), []);
   const { devices } = useDevices();
   useEffect(() => startWeather(), []);
   const weather = useWeather();
-  const weatherInIdle = settings.weather.showInIdle && !hiddenTabs.includes("weather") && weather.data !== null;
+  const weatherInIdle = mode !== "minimal" && settings.weather.showInIdle && !hiddenTabs.includes("weather") && weather.data !== null;
 
   useEffect(() => startWelcome(), []);
   const welcome = useWelcome();
@@ -567,6 +560,13 @@ export function Island() {
   };
 
   const surface = reviewed && !state.launcher ? "activity" : surfaceOf(state);
+  // A visible pin owns its single-metric subscription. Only warm the other
+  // graphs while the user is browsing the open island.
+  const warmGraphs = !saving && performanceEnabled && surface === "expanded";
+  useEffect(() => {
+    performanceMonitor.setBackground(warmGraphs);
+    return () => performanceMonitor.setBackground(false);
+  }, [warmGraphs]);
 
   const [gridOpen, setGridOpen] = useState(false);
   useEffect(() => { setGridOpen(false); }, [surface, state.tab, state.dragging]);
@@ -590,14 +590,14 @@ export function Island() {
   const tabCounts: Partial<Record<Tab, number>> = {
     shelf: shelfItems.length,
     clipboard: clipItems.length,
-    notifications: notifItems.length,
+    notifications: notificationCount,
     calendar: coming.length,
     agents: agentSessions.length + agentsUsage.length,
     progress: progress.items.length,
   };
   const tabBadges: Partial<Record<Tab, number>> = {
     agents: agentSessions.filter(needsYou).length,
-    devices: lowBatteryCount(devices),
+    devices: lowBatteryCount(devices, settings.general.batteryWarning),
   };
   // Leave room for the connection row until Claude reports a session or limits.
   const connectionRoom = agentSessions.some(s => s.agent === "claude") || agentsUsage.some(u => u.agent === "claude") ? 0 : 44;
@@ -611,19 +611,14 @@ export function Island() {
   useEffect(() => controller.setOpenOnHover(openOnHover), [controller, openOnHover]);
 
   const closed = surface === "idle" || surface === "activity" || surface === "peek" || surface === "hidden";
-  const passThrough = settings.general.passThrough && closed && !state.hovered && !state.dragging && !reviewed;
+  const passThrough = settings.general.passThrough && shown && closed && !state.hovered && !state.dragging && !reviewed;
   useEffect(() => setIslandPassThrough(passThrough), [passThrough]);
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    if (!passThrough) setNear(false);
-  }, [passThrough]);
   useEffect(() => {
     let live = true;
     const stops: (() => void)[] = [];
     const keep = (stop: () => void) => (live ? stops.push(stop) : stop());
     onIslandRest(() => controller.pointerRest()).then(keep).catch(() => {});
-    onIslandNear((on) => setNear(on)).then(keep).catch(() => {});
-    onIslandToggle(() => setForced(!shownRef.current)).then(keep).catch(() => {});
+    onIslandToggle(() => updateDisplay({ toggle: true, hide: hideRef.current })).then(keep).catch(() => {});
     return () => {
       live = false;
       stops.forEach((stop) => stop());
@@ -660,19 +655,25 @@ export function Island() {
   }
   if (surface === "idle" && pin) size = idlePinSize(pin);
   else if (surface === "idle" && weatherInIdle) size = IDLE_WEATHER_SIZE;
+  if (surface === "idle" && mode === "minimal") size = [88, 34, 17];
+  if (surface === "idle" && mode === "expanded") size = [(size?.[0] ?? 136) + 100, 38, 19];
   if (surface === "peek" && state.peek?.id.startsWith(SYSTEM_PEEK_PREFIX)) size = systemPeekSize(systemPeek);
   if (surface === "launcher") size = launcherSize(launcherRows);
   if (surface === "activity" && welcoming) size = WELCOME_PILL_SIZE;
   if (surface === "activity" && timing) size = TIMER_ACTIVITY_SIZE;
-  if (surface === "activity" && meetingShown) size = CALENDAR_ACTIVITY_SIZE;
+  if (surface === "activity" && meetingShown && meeting) {
+    size = [activityWidth(meeting.title, 126, 186, 420), CALENDAR_ACTIVITY_SIZE[1], CALENDAR_ACTIVITY_SIZE[2]];
+  }
   if (surface === "peek" && state.peek?.id === CALENDAR_PEEK) size = CALENDAR_PEEK_SIZE;
   if (surface === "activity" && agentsShown && agentLead) size = agentLead.session.request ? requestSize(agentLead.session) : AGENTS_ACTIVITY_SIZE;
-  if (surface === "activity" && activeProgress && !reviewed) size = PROGRESS_SIZE;
+  if (surface === "activity" && activeProgress && !reviewed) {
+    size = [activityWidth(activeProgress.label, 172, 228, 440), PROGRESS_SIZE[1], PROGRESS_SIZE[2]];
+  }
   if (surface === "peek" && state.peek?.id === AGENTS_PEEK) size = AGENTS_PEEK_SIZE;
   if (surface === "peek" && state.peek?.id === AGENTS_OFFER_PEEK) size = AGENTS_OFFER_SIZE;
 
   if (surface === "expanded") {
-    const [w, h, r]: Size = state.tab === "performance"
+    const [w, h, r]: Size = state.tab === "notes" ? [534, 248, 26] : state.tab === "performance"
       ? [650, 316, 28]
       : state.tab === "progress"
         ? [460, Math.min(290, 20 + Math.max(1, progress.items.length) * 62), 28]
@@ -693,7 +694,7 @@ export function Island() {
                       : state.tab === "clipboard"
                         ? [...clipboardContentSize(clipItems.length), 26]
                         : state.tab === "notifications"
-                          ? [...notificationsContentSize(notifItems.length), 26]
+                          ? [...notificationsContentSize(notificationCount), 26]
                           : state.tab === "controls"
                             ? [...controlsContentSize(controls?.apps.length ?? 0, outputsOpen, brightness != null, controls?.outputs.length ?? 3), 26]
                             : state.tab === "devices"
@@ -708,9 +709,17 @@ export function Island() {
     size = [totalW, totalH, r];
   }
 
-  if (showingGrid) size = [558, 254, 26];
-  const target = risen ? targetFor(surface, state.hovered || (near && passThrough), size) : RISEN;
-  const viewSize = targetFor(surface, false, size);
+  if (showingGrid) size = [558, 320, 26];
+  const viewSize = targetFor(surface, size);
+  const [viewport, setViewport] = useState(() => [window.innerWidth, window.innerHeight]);
+  useEffect(() => {
+    const resize = () => setViewport([window.innerWidth, window.innerHeight]);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const { target: fitted, zoom, stripZoom } = fitViewport(viewSize, viewport[0], viewport[1],
+    showTabs ? TAB_BAR_WIDTH : 0, showTabs ? TAB_BAR_HEIGHT : 0);
+  const target = risen ? fitted : RISEN;
   const tabOffset = showTabs ? TAB_BAR_HEIGHT : 0;
 
   const [anchor, setAnchor] = useState<ScreenAnchor>("center");
@@ -725,10 +734,26 @@ export function Island() {
     }).catch(() => {});
     return () => { live = false; stop?.(); };
   }, []);
-  const islandBox = targetBox(risen ? target : BIRTH, window.innerWidth, 2, anchor);
+  const islandBox = targetBox(risen ? target : BIRTH, viewport[0], 2, anchor);
   useIslandRegion(islandBox ? [islandBox, ...debugRects] : debugRects, REGION_HOLD_MS);
 
-  const selectTab = (next: Tab) => {
+  const focusNotes = useRef(false);
+  useEffect(() => {
+    const stop = listen<string>("island://action", ({ payload }) => {
+      if (payload === "notes") {
+        void closeLauncher(false).catch(() => {});
+        focusNotes.current = true;
+        setGridOpen(false);
+        dispatch({type:"launcher.notes"});
+      } else if (payload === "pomodoro") startPomodoro();
+    });
+    return () => { void stop.then(fn => fn()).catch(() => {}); };
+  }, []);
+  useEffect(() => {
+    if (surface !== "expanded" || state.tab !== "notes") focusNotes.current = false;
+  }, [surface, state.tab]);
+  const selectTab = (next: Tab, focusEditor = true) => {
+    focusNotes.current = next === "notes" && focusEditor;
     setGridOpen(false);
     dispatch({ type: "tab.select", tab: next });
   };
@@ -769,6 +794,11 @@ export function Island() {
         pin,
         hasMedia,
         setLauncherRows,
+        () => {
+          focusNotes.current = true;
+          dispatch({ type: "launcher.notes" });
+        },
+        focusNotes.current,
         selectTab,
       );
   const content = !risen ? null : showingGrid
@@ -803,6 +833,7 @@ export function Island() {
         data-low-opacity={settings.general.theme !== "glass" && settings.general.opacity < 70 ? "true" : undefined}
         ref={stageRef}
       >
+      <DismissIsland.Provider value={controller.dismiss}>
       <IslandShell
         key={birth}
         target={target}
@@ -814,12 +845,13 @@ export function Island() {
         onPointerLeave={handlePointerLeave}
         onPress={controller.press}
       >
+        <PrivacyIndicators />
         <AnimatePresence initial={false}>
           {showTabs && (
             <motion.div
               key="tabs"
               className="island-view island-tab-strip"
-              style={{ width: TAB_BAR_WIDTH, height: TAB_BAR_HEIGHT }}
+              style={{ width: TAB_BAR_WIDTH, height: TAB_BAR_HEIGHT, zoom: stripZoom }}
               initial={{ opacity: 0 }}
               animate={{
                 opacity: 1,
@@ -853,17 +885,10 @@ export function Island() {
               data-agent-review={reviewedId}
               tabIndex={reviewed ? -1 : undefined}
               className="island-view"
-              style={{ top: tabOffset, width: viewSize.width, height: viewSize.height - tabOffset, x: "-50%" }}
-              initial={
-                reducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: showTabs ? 0 : 3, scale: ENTER[surface].scale, filter: `blur(${ENTER[surface].blur}px)` }
-              }
+              style={{ zoom, top: tabOffset * stripZoom / zoom, width: viewSize.width, height: viewSize.height - tabOffset, x: "-50%" }}
+              initial={{ opacity: 0 }}
               animate={{
                 opacity: 1,
-                y: 0,
-                scale: 1,
-                filter: "blur(0px)",
                 transition: {
                   duration: (reducedMotion ? 0.06 : DURATIONS.contentIn) * timeScale,
                   delay: (reducedMotion ? 0 : DURATIONS.contentInDelay) * timeScale,
@@ -880,6 +905,7 @@ export function Island() {
           )}
         </AnimatePresence>
       </IslandShell>
+      </DismissIsland.Provider>
 
       {DebugPanel && (
         <Suspense fallback={null}>

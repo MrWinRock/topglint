@@ -61,8 +61,8 @@ fn dev_log(message: String) {
 /// the log: the message and where, never what was on screen.
 #[tauri::command]
 fn frontend_error(message: String) {
-    let message: String = message.chars().take(600).collect();
-    log::error!("interface: {message}");
+    let _ = message;
+    log::error!("interface failure");
 }
 
 /// Development aid: puts files on the shelf as if they had been dropped
@@ -131,6 +131,11 @@ pub fn run() {
             island::setup(app.handle())?;
             island::passthrough::start(app.handle());
             recovery::watch(app.handle());
+            if recovery::safe_mode() {
+                system::start(app.handle());
+                settings::open_window_at(app.handle(), Some("about"));
+                return Ok(());
+            }
             shelf::watch_drops(app.handle());
             system::start(app.handle());
             media::start(app.handle());
@@ -202,6 +207,10 @@ pub fn run() {
             media::media_set_repeat,
             lyrics::lyrics_word_synced,
             settings::settings_get,
+            system::saving_power,
+            devices::privacy_activity,
+            peeks::focus_status,
+            peeks::focus_set,
             settings::settings_set,
             settings::settings_open,
             settings::welcome_needed,
@@ -239,6 +248,7 @@ pub fn run() {
             notifications::notifications_items,
             notifications::notification_open,
             notifications::notification_dismiss,
+            notifications::notification_dismiss_windows,
             notifications::notifications_clear,
             notifications::open_link,
             clipboard::clipboard_items,
@@ -269,7 +279,10 @@ pub fn run() {
 fn log_panics() {
     let default = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        log::error!("panic: {info}");
+        log::error!(
+            "panic at {:?}",
+            info.location().map(|p| (p.file(), p.line()))
+        );
         default(info);
     }));
 }

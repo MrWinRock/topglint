@@ -1,5 +1,7 @@
 import { TgSegmented, TgSwitch } from "../ui/primitives";
 import { shellOpacity, themes, themeStyle } from "./theme";
+import { ModuleManager } from "../modules/extensions/ModuleManager";
+import { SettingsBackup } from "./backup";
 import { Vista } from "./Vista";
 import { DEFAULT_SETTINGS, type Theme } from "../ipc/settings";
 import { matchesSection } from "./search";
@@ -113,7 +115,7 @@ function useSave() {
 
 const NO_HOTKEY: Hotkey = { ctrl: false, alt: false, shift: false, win: false, key: 0, label: "", double: false };
 
-function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey: Hotkey): void }) {
+function ShortcutRecorder({ value, onChange, action = false }: { action?: boolean; value: Hotkey; onChange(hotkey: Hotkey): void }) {
   const messages = useT();
   const t = messages.settings.general;
   const names = { shift: "Shift", space: "Space", none: t.noShortcut, twice: t.twice };
@@ -125,7 +127,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
 
   useEffect(() => {
     if (!recording) return;
-    setShortcutRecording(true);
+    if (!action) setShortcutRecording(true);
     let best: Hotkey | null = null;
     let alone = false;
     const down = (e: KeyboardEvent) => {
@@ -151,7 +153,8 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
       e.preventDefault();
       if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
       if (best) {
-        change.current(best);
+        if (action && isSingleKey(best)) setWarning(t.shortcutModifiers);
+        else change.current(best);
         setRecording(false);
       } else {
         setWarning(alone ? t.shortcutAlone : t.shortcutModifiers);
@@ -168,14 +171,14 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
       window.removeEventListener("keydown", down, true);
       window.removeEventListener("keyup", up, true);
       window.removeEventListener("blur", leave);
-      setShortcutRecording(false);
+      if (!action) setShortcutRecording(false);
       setPending("");
     };
   }, [recording]);
 
   const key = `${value.ctrl}${value.alt}${value.shift}${value.win}${value.key}${value.double}`;
   useEffect(() => {
-    if (!value.key) return;
+    if (action || !value.key) return;
     const timer = setTimeout(() => {
       islandShortcutHeld()
         .then((held) => setWarning(held ? null : t.shortcutTaken))
@@ -203,7 +206,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
           </button>
         )}
       </div>
-      {isSingleKey(value) && !recording && (
+      {!action && isSingleKey(value) && !recording && (
         <div className="hotkey-double">
           <span>{t.pressTwice}</span>
           <Toggle label={t.pressTwice} on={value.double} onChange={(double) => onChange({ ...value, double })} />
@@ -224,9 +227,10 @@ function IslandPreview({
   const messages = useT();
   const t = messages.settings.appearance;
   const g = settings.general;
-  const [mode, setMode] = useState<"media" | "idle" | "agent">("media");
+  const [mode, setMode] = useState<"media" | "idle" | "agent" | "alert">("idle");
   const palette = themes[g.theme] ?? themes.midnight;
   const previewStyle = {
+    ...themeStyle(g),
     "--preview-shell": palette.shell,
     // Match the 64% backing used by .island-clip at low opacity.
     "--preview-opacity": g.theme !== "glass" && liveOpacity < 70
@@ -239,6 +243,7 @@ function IslandPreview({
       <div className="preview-head">
         <div className="preview-caption">{palette.name}</div>
         <div className="preview-modes" role="group" aria-label={t.preview}>
+          <button type="button" className={mode === "alert" ? "preview-mode-btn preview-mode-btn--on" : "preview-mode-btn"} aria-pressed={mode === "alert"} onClick={() => setMode("alert")}>Notification</button>
           <button
             type="button"
             aria-pressed={mode === "idle"}
@@ -271,11 +276,13 @@ function IslandPreview({
         <div className={`preview-island ${mode === "idle" ? "preview-island--idle" : "preview-island--media"}`}>
           <div className="preview-island-bg" aria-hidden="true" />
           {mode === "idle" ? (
-            <div className="preview-idle-body">
-              <span className="clock-weekday">Fri</span>
+            <div className="preview-idle-body" style={{width:{minimal:88, compact:124, expanded:236}[g.displayMode]}}>
+              {g.displayMode !== "minimal" && <span className="clock-weekday">{g.displayMode === "expanded" ? "Fri, Jan 1" : "Fri"}</span>}
               <span className="preview-clock">16:30</span>
 
             </div>
+          ) : mode === "alert" ? (
+            <div className="preview-agent-body"><strong style={{color:"var(--theme-color)"}}>Calendar</strong><div>Team meeting in 5 minutes</div></div>
           ) : mode === "agent" ? (
             <div className="preview-agent-body">
               <div className="preview-agent-top">
@@ -325,28 +332,31 @@ function Appearance({
   navigate,
   settings,
   save,
-  liveOpacity,
-  onDraftOpacity,
 }: {
   settings: Settings;
   save: ReturnType<typeof useSave>["save"];
-  liveOpacity: number;
   navigate(section: Section): void;
-  onDraftOpacity(next: number | null): void;
 }) {
   const messages = useT();
   const t = messages.settings.appearance;
-  const g = settings.general;
-  const set = (patch: Partial<Settings["general"]>) =>
-    save((s) => ({ ...s, general: { ...s.general, ...patch } }));
+  const [draft, setDraft] = useState<Partial<Settings["general"]>>({});
+  const g = {...settings.general, ...draft};
+  const liveOpacity = g.opacity;
+  const set = (patch: Partial<Settings["general"]>) => setDraft(old => ({...old, ...patch}));
   const defaults = DEFAULT_SETTINGS.general;
   const accent = g.accent || themes[g.theme].accent;
 
   return (
     <>
-      <IslandPreview settings={settings} liveOpacity={liveOpacity} />
+      <IslandPreview settings={{...settings, general:g}} liveOpacity={liveOpacity} />
       <div className="finish-controls">
         <h1 className="page-title">{messages.settings.sections.appearance}</h1>
+        <Group>
+          <Row title="Display mode" description={{minimal:"Clock only between alerts and activities.",compact:"Show the clock with your idle widgets.",expanded:"Show the date alongside the clock and idle widgets."}[g.displayMode]}>
+            <TgSegmented radio label="Display mode" value={g.displayMode} onChange={displayMode => set({displayMode})}
+              options={[{value:"minimal",label:"Minimal"},{value:"compact",label:"Compact"},{value:"expanded",label:"Expanded"}]} />
+          </Row>
+        </Group>
         <h2 className="group-title">{t.theme}</h2>
         <section className="theme-presets" aria-label={t.theme}>
           {(Object.keys(themes) as Theme[]).map((id) => (
@@ -398,15 +408,7 @@ function Appearance({
                 step={1}
                 value={liveOpacity}
                 style={{ "--fill": liveOpacity + "%" } as React.CSSProperties}
-                onChange={(e) => onDraftOpacity(e.target.valueAsNumber)}
-                ref={(input) => {
-                  if (input) {
-                    input.onchange = () => {
-                      set({ opacity: input.valueAsNumber });
-                      onDraftOpacity(null);
-                    };
-                  }
-                }}
+                onChange={(e) => set({opacity:e.target.valueAsNumber})}
               />
               <output>{liveOpacity}%</output>
             </div>
@@ -423,8 +425,8 @@ function Appearance({
           type="button"
           className="tg-btn"
           onClick={() => {
-            onDraftOpacity(null);
             set({
+              displayMode: defaults.displayMode,
               theme: defaults.theme,
               accent: defaults.accent,
               opacity: defaults.opacity,
@@ -434,6 +436,11 @@ function Appearance({
         >
           <Icon d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /> {t.reset}
         </button>
+        <button className="tg-btn tg-btn--primary" disabled={!Object.keys(draft).length} onClick={() => {
+          save(s => ({...s, general:{...s.general,...draft}}));
+          setDraft({});
+        }}>Apply</button>
+        <button className="tg-btn" disabled={!Object.keys(draft).length} onClick={() => setDraft({})}>Discard</button>
         <details className="settings-summary">
           <summary>Configuration summary</summary>
           {([
@@ -454,9 +461,13 @@ function Appearance({
 }
 
 function General({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
+  const [warning, setWarning] = useState<number | null>(null);
   const [monitors, setMonitors] = useState<Monitor[]>([]);
   useEffect(() => {
-    getMonitors().then(setMonitors).catch(ignore);
+    const refresh = () => getMonitors().then(setMonitors).catch(ignore);
+    const stop = listen("system://monitors", refresh);
+    void refresh();
+    return () => { void stop.then(fn => fn()).catch(ignore); };
   }, []);
   const messages = useT();
   const t = messages.settings.general;
@@ -470,10 +481,11 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
           <Toggle label={t.startupLabel} on={g.startWithWindows} onChange={(on) => set({ startWithWindows: on })} />
         </Row>
         <Row icon="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-4 0h8" title={t.screen} description={t.screenHint}>
-          <select aria-label={t.screen} className="tg-select" value={g.screen ?? ""} onChange={(e) => set({ screen: e.target.value || null })}>
+          <select aria-label={t.screen} className="tg-select" value={monitors.find(m => m.name === g.screen)?.id ?? g.screen ?? ""} onChange={(e) => set({ screen: e.target.value || null })}>
             <option value="">{t.primaryScreen}</option>
+            {g.screen && !monitors.some(m => m.name === g.screen || m.id === g.screen) && <option value={g.screen}>Disconnected (using primary)</option>}
             {monitors.map((m) => (
-              <option key={m.name} value={m.name}>
+              <option key={m.id ?? m.name} value={m.id ?? m.name}>
                 {m.primary ? t.primary : ""}
                 {m.width} × {m.height} ({m.name.replace(/^\\\\\.\\/, "")})
               </option>
@@ -491,9 +503,9 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
               <div className="anchor-choices" role="group" aria-label={w.screenAnchor + " " + m.name}>
                 {(["left", "center", "right"] as const).map(anchor => (
                   <button type="button" key={anchor} title={w[anchor]} aria-label={w[anchor]}
-                    aria-pressed={(g.screenAnchors[m.name] ?? "center") === anchor}
+                    aria-pressed={(g.screenAnchors[m.id ?? m.name] ?? g.screenAnchors[m.name] ?? "center") === anchor}
                     onClick={() => save(s => ({ ...s, general: { ...s.general,
-                      screenAnchors: { ...s.general.screenAnchors, [m.name]: anchor },
+                      screenAnchors: { ...s.general.screenAnchors, [m.id ?? m.name]: anchor },
                     } }))}>
                     <span data-position={anchor} aria-hidden="true" />
                   </button>
@@ -512,6 +524,28 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
         </Row>
         <Row icon="M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M7 15h10" title={t.islandShortcut} description={t.islandShortcutHint}>
           <ShortcutRecorder value={g.islandShortcut} onChange={(islandShortcut) => set({ islandShortcut })} />
+        </Row>
+        <Row title="Open notes"><ShortcutRecorder action value={g.notesShortcut} onChange={notesShortcut => set({ notesShortcut })} /></Row>
+        <Row title="Start Pomodoro"><ShortcutRecorder action value={g.pomodoroShortcut} onChange={pomodoroShortcut => set({ pomodoroShortcut })} /></Row>
+        <Row title="Global shortcuts" description={`Launcher ${settings.launcher.enabled ? settings.launcher.shortcut : "off"} · Mute Ctrl+Alt+M · Agent review Ctrl+Alt+Shift+A`}>
+          <button className="tg-btn" onClick={() => set({ islandShortcut: DEFAULT_SETTINGS.general.islandShortcut, notesShortcut: NO_HOTKEY, pomodoroShortcut: NO_HOTKEY })}>Reset bindings</button>
+        </Row>
+        <Row title="Battery saver" description="Reduce motion and background sampling. Auto follows battery power.">
+          <TgSegmented radio label="Battery saver" value={g.powerSaver} onChange={powerSaver => set({powerSaver})}
+            options={[{value:"auto", label:"Auto"}, {value:"on", label:"On"}, {value:"off", label:"Off"}]} />
+        </Row>
+        <Row title="Device battery warning" description="Set to zero to disable warnings.">
+          <input aria-label="Device battery warning" className="range" type="range" min={0} max={100}
+            value={warning ?? g.batteryWarning}
+            style={{"--fill": (warning ?? g.batteryWarning) + "%"} as React.CSSProperties}
+            onChange={e => setWarning(e.target.valueAsNumber)}
+            ref={input => {
+              if (input) input.onchange = () => {
+                set({batteryWarning: input.valueAsNumber});
+                setWarning(null);
+              };
+            }}
+          /> {warning ?? g.batteryWarning}%
         </Row>
         <Row icon="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" title={t.fullscreen} description={t.fullscreenHint}>
           <Toggle label={t.fullscreen} on={g.hideInFullscreen} onChange={(on) => set({ hideInFullscreen: on })} />
@@ -667,6 +701,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
           ))}
         </Reorder.Group>
       </Group>
+      <ModuleManager hidden={hidden.includes("tools")} enable={() => show("tools", true)} />
       {performance && settings.performance.pin && (
         <div className="tab-pin-clear">
           <button type="button" className="tg-btn" onClick={() => save((s) => ({ ...s, performance: { pin: null } }))}>
@@ -1211,6 +1246,9 @@ function Notifications({ settings, save }: { settings: Settings; save: ReturnTyp
       <Row title={t.peek} disabled={!n.enabled} description={t.peekHint}>
         <Toggle label={t.peekLabel} on={n.peek} disabled={!n.enabled} onChange={(on) => set({ peek: on })} />
       </Row>
+      <Row title={t.foreground} disabled={!n.enabled || !n.peek} description={t.foregroundHint}>
+        <Toggle label={t.foreground} on={n.suppressForeground} disabled={!n.enabled || !n.peek} onChange={(on) => set({ suppressForeground: on })} />
+      </Row>
       <Row title={w.quietApps} description={w.quietAppsHint} stacked>
         <div className="saved-entry-actions">
           {n.quietApps.length === 0 ? (
@@ -1317,7 +1355,7 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
       ? t.checking
       : status.available
         ? t.available(status.available)
-        : t.upToDate;
+        : status.checked ? t.upToDate : t.unchecked;
   return (
     <Group title={t.title}>
       <Row title={text} description={installError ?? status.error ?? t.signed}>
@@ -1357,6 +1395,7 @@ function About({ settings, save }: { settings: Settings; save: ReturnType<typeof
   const status = useUpdateStatus();
   return (
     <div className="about">
+      <SettingsBackup />
       <div className="about-card">
         <div className="about-card-head">
           <img className="about-mark" src={logo} alt="" />
@@ -1426,11 +1465,9 @@ export function SettingsApp() {
   const settings = useSettings();
   const { save, error, clearError } = useSave();
   const [query, setQuery] = useState("");
-  const [draftOpacity, setDraftOpacity] = useState<number | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
   const nav = useRef<HTMLElement>(null);
-  const more = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const messages = useT();
   const systemReduced = useReducedMotion() ?? false;
@@ -1443,7 +1480,6 @@ export function SettingsApp() {
     return isSection(asked) ? asked : "appearance";
   });
 
-  const liveOpacity = draftOpacity ?? settings.general.opacity;
 
   function navigate(id: Section) {
     setPicking(false);
@@ -1506,22 +1542,19 @@ export function SettingsApp() {
               if (e.key === "Escape" && picking) {
                 e.preventDefault();
                 closePicker();
-                more.current?.focus();
+                nav.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
               }
             }}
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) closePicker(); }}
           >
-            {SECTIONS.filter(s => s.group === "desktop").map(s => (
-              <button key={s.id} type="button" aria-current={section === s.id ? "page" : undefined}
-                onClick={() => navigate(s.id)}>{s.icon}{t.sections[s.id]}</button>
+            {SECTIONS.map(s => (
+              <button key={s.id} type="button" title={t.sections[s.id]} aria-label={t.sections[s.id]}
+                aria-current={section === s.id ? "page" : undefined}
+                onClick={() => navigate(s.id)}>
+                {s.icon}
+                {s.group === "desktop" && <span>{t.sections[s.id]}</span>}
+              </button>
             ))}
-            <button type="button" ref={more} aria-expanded={picking} aria-controls="page-picker"
-              aria-current={SECTIONS.some(s => s.group === "desktop" && s.id === section) ? undefined : "page"}
-              onClick={() => { if (picking) closePicker(); else setPicking(true); }}>
-              <Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
-              More
-              <Icon d="m7 10 5 5 5-5" />
-            </button>
             <label className="settings-find">
               <Icon d="M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 6 6" />
               <input ref={search} type="search" aria-label={t.search} placeholder={t.search}
@@ -1545,7 +1578,7 @@ export function SettingsApp() {
                     <h2>{t.groups[group]}</h2>
                     {items.map(s => <button key={s.id} type="button"
                       aria-current={section === s.id ? "page" : undefined}
-                      onClick={() => { navigate(s.id); more.current?.focus(); }}>
+                      onClick={() => { navigate(s.id); nav.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus(); }}>
                       {s.icon}{t.sections[s.id]}
                     </button>)}
                   </section>;
@@ -1584,8 +1617,6 @@ export function SettingsApp() {
                       navigate={navigate}
                       settings={settings}
                       save={save}
-                      liveOpacity={liveOpacity}
-                      onDraftOpacity={setDraftOpacity}
                     />
                   )}
                   {section === "tabs" && <Tabs settings={settings} save={save} />}

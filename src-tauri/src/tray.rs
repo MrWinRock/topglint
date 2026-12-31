@@ -57,7 +57,7 @@ pub fn refresh(app: &AppHandle) {
     let _ = items.settings.set_text("Settings…");
     let _ = items.quit.set_text("Quit Topglint");
     let update = match crate::updates::available() {
-        Some(version) => format!("Install update {version}"),
+        Some(version) => format!("Install {version} and restart Topglint"),
         None => "Updates…".to_owned(),
     };
     let _ = items.update.set_text(update);

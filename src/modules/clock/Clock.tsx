@@ -1,3 +1,4 @@
+import { useSettings } from "../../settings/store";
 import { useEffect, useState } from "react";
 import type { CalendarEvent } from "../../ipc/calendar";
 import type { WeatherSnapshot } from "../../ipc/weather";
@@ -36,11 +37,14 @@ function useNow(): Date {
 
 /** The closed pill at rest. */
 export function IdleClock() {
+  const mode = useSettings().general.displayMode;
   const now = useNow();
   const locale = localeOf(useLang());
   return (
     <div className="clock-idle">
-      <span className="clock-weekday">{now.toLocaleDateString(locale, { weekday: "short" })}</span>
+      {mode !== "minimal" && <span className="clock-weekday" style={mode === "expanded" ? {display:"inline"} : undefined}>
+        {now.toLocaleDateString(locale, mode === "expanded" ? {weekday:"short", month:"short", day:"numeric"} : {weekday:"short"})}
+      </span>}
       <time dateTime={now.toISOString()}>{formatClock(now, locale)}</time>
     </div>
   );

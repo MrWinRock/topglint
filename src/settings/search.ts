@@ -26,6 +26,7 @@ export function matchesSection(messages: Messages, id: Section, query: string) {
       ...Object.values(tabs).filter((value): value is string => typeof value === "string"),
       "battery",
       "translate",
+      "island modules plugins extensions github npm world clock import json",
       "currency",
       "math",
       "weather",

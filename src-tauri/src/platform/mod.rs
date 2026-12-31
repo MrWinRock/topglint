@@ -15,7 +15,7 @@ mod macos;
 mod windows;
 
 #[cfg(target_os = "windows")]
-pub(crate) use windows::foreground_monitor_point;
+pub(crate) use windows::{bind_actions, dismiss_windows_notification, foreground_monitor_point};
 #[cfg(target_os = "windows")]
 pub(crate) use windows::{display_brightness, start_workflow_hotkeys, toggle_microphone};
 #[cfg(target_os = "windows")]
@@ -23,48 +23,48 @@ pub(crate) use windows::{launch_task_manager, sample_performance};
 
 #[cfg(target_os = "linux")]
 pub use linux::{
-    agent_window, allow_island_camera, capabilities, configure_background_command,
-    dismiss_notification, file_thumbnail, fixed_drives, focus_island, focus_window,
-    install_crash_logger, island_has_focus, lan_addresses, launch_app, list_apps,
-    lower_thread_priority, notifications_quiet, on_island_hotkey, play_system_sound, pointer,
-    prepare_island_window, process_running, raise_island, read_controls, read_device_batteries,
-    restore_focus, send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume,
-    set_autostart, set_default_output, set_island_click_through, set_island_hotkey,
-    set_island_region, set_launcher_hotkey, set_master_mute, set_master_volume, set_radio,
-    set_webview_memory_low, share_files, short_path, show_island_window, start_clipboard_watch,
-    start_in_terminal, start_launcher_hotkey, start_media, start_notification_watch,
-    start_peek_watch, start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview,
-    window_in_front, window_title, write_clipboard,
+    agent_window, allow_island_camera, capabilities, configure_background_command, file_thumbnail,
+    fixed_drives, focus_island, focus_window, foreground_app_id, install_crash_logger,
+    island_has_focus, lan_addresses, launch_app, list_apps, lower_thread_priority,
+    notifications_quiet, on_island_hotkey, play_system_sound, pointer, prepare_island_window,
+    process_running, raise_island, read_controls, read_device_batteries, restore_focus,
+    send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume, set_autostart,
+    set_default_output, set_island_click_through, set_island_hotkey, set_island_region,
+    set_launcher_hotkey, set_master_mute, set_master_volume, set_radio, set_webview_memory_low,
+    share_files, short_path, show_island_window, start_clipboard_watch, start_in_terminal,
+    start_launcher_hotkey, start_media, start_notification_watch, start_peek_watch,
+    start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview, window_in_front,
+    window_title, write_clipboard,
 };
 #[cfg(target_os = "macos")]
 pub use macos::{
-    agent_window, allow_island_camera, capabilities, configure_background_command,
-    dismiss_notification, file_thumbnail, fixed_drives, focus_island, focus_window,
-    install_crash_logger, island_has_focus, lan_addresses, launch_app, list_apps,
-    lower_thread_priority, notifications_quiet, on_island_hotkey, play_system_sound, pointer,
-    prepare_island_window, process_running, raise_island, read_controls, read_device_batteries,
-    restore_focus, send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume,
-    set_autostart, set_default_output, set_island_click_through, set_island_hotkey,
-    set_island_region, set_launcher_hotkey, set_master_mute, set_master_volume, set_radio,
-    set_webview_memory_low, share_files, short_path, show_island_window, start_clipboard_watch,
-    start_in_terminal, start_launcher_hotkey, start_media, start_notification_watch,
-    start_peek_watch, start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview,
-    window_in_front, window_title, write_clipboard,
+    agent_window, allow_island_camera, capabilities, configure_background_command, file_thumbnail,
+    fixed_drives, focus_island, focus_window, foreground_app_id, install_crash_logger,
+    island_has_focus, lan_addresses, launch_app, list_apps, lower_thread_priority,
+    notifications_quiet, on_island_hotkey, play_system_sound, pointer, prepare_island_window,
+    process_running, raise_island, read_controls, read_device_batteries, restore_focus,
+    send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume, set_autostart,
+    set_default_output, set_island_click_through, set_island_hotkey, set_island_region,
+    set_launcher_hotkey, set_master_mute, set_master_volume, set_radio, set_webview_memory_low,
+    share_files, short_path, show_island_window, start_clipboard_watch, start_in_terminal,
+    start_launcher_hotkey, start_media, start_notification_watch, start_peek_watch,
+    start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview, window_in_front,
+    window_title, write_clipboard,
 };
 #[cfg(target_os = "windows")]
 pub use windows::{
-    agent_window, allow_island_camera, capabilities, configure_background_command,
-    dismiss_notification, file_thumbnail, fixed_drives, focus_island, focus_window,
-    install_crash_logger, island_has_focus, lan_addresses, launch_app, list_apps,
-    lower_thread_priority, notifications_quiet, on_island_hotkey, play_system_sound, pointer,
-    prepare_island_window, process_running, raise_island, read_controls, read_device_batteries,
-    restore_focus, send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume,
-    set_autostart, set_default_output, set_island_click_through, set_island_hotkey,
-    set_island_region, set_launcher_hotkey, set_master_mute, set_master_volume, set_radio,
-    set_webview_memory_low, share_files, short_path, show_island_window, start_clipboard_watch,
-    start_in_terminal, start_launcher_hotkey, start_media, start_notification_watch,
-    start_peek_watch, start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview,
-    window_in_front, window_title, write_clipboard,
+    agent_window, allow_island_camera, capabilities, configure_background_command, file_thumbnail,
+    fixed_drives, focus_island, focus_window, foreground_app_id, install_crash_logger,
+    island_has_focus, lan_addresses, launch_app, list_apps, lower_thread_priority,
+    notifications_quiet, on_island_hotkey, play_system_sound, pointer, prepare_island_window,
+    process_running, raise_island, read_controls, read_device_batteries, restore_focus,
+    send_agent_message, serve_agent_pipe, set_app_mute, set_app_volume, set_autostart,
+    set_default_output, set_island_click_through, set_island_hotkey, set_island_region,
+    set_launcher_hotkey, set_master_mute, set_master_volume, set_radio, set_webview_memory_low,
+    share_files, short_path, show_island_window, start_clipboard_watch, start_in_terminal,
+    start_launcher_hotkey, start_media, start_notification_watch, start_peek_watch,
+    start_system_watch, wait_for_process_exit, watch_file_drops, watch_webview, window_in_front,
+    window_title, write_clipboard,
 };
 
 /// What the system tells the island about.
@@ -74,6 +74,8 @@ pub enum SystemEvent {
     DisplayChanged,
     #[cfg(windows)]
     ForegroundDisplayChanged,
+    #[cfg(windows)]
+    PowerChanged,
     /// Back from sleep or the lock screen.
     Resumed,
     /// Explorer restarted (the notification-area icon re-adds itself).
