@@ -687,3 +687,12 @@
 .ctl-app-val--muted {
   color: var(--danger);
 }
+
+.ctl-output:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}
+
+.ctl-dropdown[aria-busy="true"] .ctl-output {
+  cursor: progress;
+}
