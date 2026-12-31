@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "bangkok",
+  "name": "Bangkok",
+  "permissions": [
+    "time.read"
+  ],
+  "expanded": {
+    "source": "clock",
+    "target": "Asia/Bangkok"
+  }
+}

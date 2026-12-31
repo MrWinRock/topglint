@@ -1,0 +1,20 @@
+.module-list {
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.module-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+}
+.module-card + .module-card { border-top: 1px solid var(--border-subtle) }
+.module-body { display: grid; gap: 3px; flex: 1; min-width: 0; overflow-wrap: anywhere }
+.module-body small { color: var(--text-2); font-size: var(--text-xs) }
+.module-body output { color: var(--theme-color); font-variant-numeric: tabular-nums }
+.module-body output.tls-error { color: var(--text-2) }
+.module-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 10px }
+.module-review { background: var(--surface-2); border-radius: 12px; padding: 12px }
