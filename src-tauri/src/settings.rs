@@ -419,6 +419,7 @@ impl Default for Calendar {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Agents {
+    pub orca: bool,
     pub approve: bool,
     pub claude_asked: bool,
     /// Shows how much of each AI's usage limits is used.
@@ -432,6 +433,7 @@ pub struct Agents {
 impl Default for Agents {
     fn default() -> Self {
         Self {
+            orca: true,
             approve: true,
             claude_asked: false,
             usage: true,

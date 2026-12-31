@@ -56,6 +56,12 @@ Settings › AI agents › "Show the AIs' usage limits" turns this off.
 
 Settings › AI agents › Codex adds Topglint's hooks to `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`): `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, `SessionEnd`. Codex runs them through PowerShell on Windows. Codex asks to trust new hooks once: open Codex, type `/hooks`, then trust them. Codex takes a plain allow or deny: no "Always", no answers to questions.
 
+## Orca
+
+Settings › AI agents › Orca is on by default. When Codex finishes a turn in Orca Desktop, the island shows the project and plays the usual agent sound if enabled. This works with Full Access and requires no approval prompt or Codex hook.
+
+Topglint watches local Codex session records under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`). It checks the session metadata and recent turn events. Prompts and replies are never included in the popup. Older completions, canceled turns and subagents are ignored.
+
 ## From the phone
 
 Settings › AI agents › "Answer from your phone" shows a QR code. On the same Wi-Fi, the phone's page lists the permissions waiting, refreshed every two seconds, with Allow and Deny. The link works for 8 hours, only with its random token; it stops at once with "Unlink the phone". Risky commands, questions and plans are answered on the PC. The page has to stay open (it is not a push notification); on Android it vibrates on each new request.

@@ -974,6 +974,9 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
         >
           <Toggle on={opencode === "on"} onChange={(on) => change("opencode", on)} label="OpenCode" disabled={busy || unusable(opencode)} />
         </Row>
+        <Row title={t.orca} description={t.orcaHint}>
+          <Toggle on={settings.agents.orca} onChange={(orca) => save((s) => ({ ...s, agents: { ...s.agents, orca } }))} label={t.orca} />
+        </Row>
         {error && <div className="agents-note agents-note--error agents-error" role="alert">{t.failed(error)}</div>}
       </Group>
       <Group>

@@ -50,13 +50,15 @@ export function groupProjects(sessions: readonly AgentSession[]): AgentSession[]
 
 /**
  * What changed worth a peek between two lists: a session that has just
- * finished, or has just started to wait. Sessions new to the list are not
- * news: the island did not see them before.
+ * finished, or has just started to wait. Orca can report completion alone.
  */
 export function agentNews(before: readonly AgentSession[], after: readonly AgentSession[]): { session: AgentSession; kind: "done" | "waiting" } | null {
   let news: { session: AgentSession; kind: "done" | "waiting" } | null = null;
   for (const s of after) {
     const was = before.find((b) => b.id === s.id);
+    if (s.agent === "orca" && s.state === "done" && s.since !== was?.since && Date.now() - s.since < 10_000) {
+      news ??= { session: s, kind: "done" };
+    }
     if (!was || was.state === s.state) continue;
     if (needsYou(s) && !needsYou(was)) return { session: s, kind: "waiting" };
     if (s.state === "done" && was.state !== "done") news ??= { session: s, kind: "done" };

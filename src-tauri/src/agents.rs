@@ -17,6 +17,7 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 mod opencode;
+mod orca;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -1912,11 +1913,15 @@ fn read_codex_usage_in(
 /// Codex keeps its limits in its session records (`~/.codex/sessions`):
 /// the newest one's last word on them, read now and then. Only numbers are read.
 fn read_codex_usage(app: &AppHandle) -> Option<(Vec<UsageWindow>, Option<String>, Option<String>)> {
+    read_codex_usage_in(&codex_sessions_dir(app)?)
+}
+
+fn codex_sessions_dir(app: &AppHandle) -> Option<PathBuf> {
     let home = match std::env::var_os("CODEX_HOME") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
         _ => app.path().home_dir().ok()?.join(".codex"),
     };
-    read_codex_usage_in(&home.join("sessions"))
+    Some(home.join("sessions"))
 }
 
 fn antigravity_usage_command(program: &Path) -> std::process::Command {
@@ -2316,6 +2321,7 @@ struct DevWindow {
 }
 
 pub fn start(app: &AppHandle) {
+    orca::start(app.clone());
     let handle = app.clone();
     crate::platform::serve_agent_pipe(move |line, alive| {
         if let Ok(progress) = serde_json::from_str::<crate::progress::Envelope>(&line) {

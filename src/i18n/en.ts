@@ -320,7 +320,7 @@ export const en = {
     denied: "Windows blocks the camera: Settings › Privacy & security › Camera › “Let desktop apps access your camera”.",
   },
   agents: {
-    name: (agent: string) => (agent === "claude" ? "Claude" : agent === "codex" ? "Codex" : agent === "antigravity" ? "Antigravity" : agent === "opencode" ? "OpenCode" : agent),
+    name: (agent: string) => (agent === "orca" ? "Orca" : agent === "claude" ? "Claude" : agent === "codex" ? "Codex" : agent === "antigravity" ? "Antigravity" : agent === "opencode" ? "OpenCode" : agent),
     needsYou: "Needs your OK",
     asks: "Has a question",
     done: "Done",
@@ -626,6 +626,8 @@ export const en = {
       sound: "A sound when an agent is done or needs you",
       soundHint: "Windows' notification sounds. None in Do Not Disturb.",
       codex: "Codex",
+      orca: "Orca",
+      orcaHint: "Show a popup when Codex finishes a turn in Orca, even with Full Access. Uses local Codex session records.",
       codexHint: "The island follows Codex like Claude Code. Once on, open Codex and trust the new hooks (/hooks, then “Trust all”).",
       codexMissing: "Codex isn't installed on this PC: its .codex folder can't be found.",
       antigravity: "Antigravity",

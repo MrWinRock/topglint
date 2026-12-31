@@ -47,6 +47,14 @@ it("groups linked worktrees together and keeps equally named repositories distin
 });
 
 group("agentNews", () => {
+  it("announces fresh Orca completions without an approval or working state", () => {
+    const done = { ...session("o", "done", Date.now()), agent: "orca" };
+    const old = { ...done, since: done.since - 60_000 };
+    expect(agentNews([], [done])?.kind).toBe("done");
+    expect(agentNews([old], [done])?.kind).toBe("done");
+    expect(agentNews([done], [done])).toBeNull();
+    expect(agentNews([], [old])).toBeNull();
+  });
   it("announces a finished session, and one starting to wait first", () => {
     const before = [session("a", "working"), session("b", "working")];
     expect(agentNews(before, [session("a", "done"), session("b", "working")])).toMatchObject({ kind: "done" });

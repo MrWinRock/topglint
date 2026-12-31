@@ -51,7 +51,7 @@ export interface Settings {
   /** iCal links (secret), reminder lead time, and month view display preferences. */
   calendar: { links: string[]; remindMinutes: number; weekStart: WeekStart; showWeekNumbers: boolean };
   /** AI agents: answering their permissions from the island; Claude Code offered once. */
-  agents: { approve: boolean; claudeAsked: boolean; usage: boolean; usageAlert: boolean; sound: boolean };
+  agents: { orca: boolean; approve: boolean; claudeAsked: boolean; usage: boolean; usageAlert: boolean; sound: boolean };
   launcher: { enabled: boolean; shortcut: Shortcut; indexFiles: boolean; quicklinks: SavedEntry[] };
   media: { lyrics: boolean; netease: boolean; lyricsOffsetMs: number };
   notifications: { enabled: boolean; peek: boolean; quietApps: SavedEntry[] };
@@ -76,7 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tabs: { order: [], hidden: [] },
   performance: { pin: null },
   calendar: { links: [], remindMinutes: 10, weekStart: "monday", showWeekNumbers: false },
-  agents: { approve: true, claudeAsked: false, usage: true, usageAlert: true, sound: true },
+  agents: { orca: true, approve: true, claudeAsked: false, usage: true, usageAlert: true, sound: true },
   launcher: { enabled: true, shortcut: "Alt+Space", indexFiles: true, quicklinks: [] },
   media: { lyrics: true, netease: false, lyricsOffsetMs: 0 },
   notifications: { enabled: true, peek: true, quietApps: [] },
