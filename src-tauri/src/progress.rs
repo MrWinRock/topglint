@@ -13,6 +13,7 @@ pub const ARG: &str = "--progress";
 const CHANGED: &str = "progress://changed";
 const MAX_REPORTS: usize = 24;
 const RUNNING_MS: u64 = 2 * 60 * 60 * 1000;
+const TRANSFER_STALE_MS: u64 = 120_000;
 const COMPLETE_MS: u64 = 15 * 60 * 1000;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -21,6 +22,8 @@ pub enum State {
     Running,
     Succeeded,
     Failed,
+    #[serde(alias = "cancelled")]
+    Canceled,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -30,6 +33,8 @@ pub struct Report {
     label: String,
     state: State,
     percent: Option<u8>,
+    bytes: Option<u64>,
+    total_bytes: Option<u64>,
     detail: Option<String>,
     result: Option<String>,
 }
@@ -91,7 +96,15 @@ impl Report {
         if self.label.is_empty() {
             return None;
         }
-        self.percent = self.percent.map(|level| level.min(100));
+        self.percent = match (self.bytes, self.total_bytes) {
+            (Some(done), Some(total)) if done > total => return None,
+            (Some(done), Some(total)) if total > 0 => {
+                Some((u128::from(done) * 100 / u128::from(total)) as u8)
+            }
+            (None, Some(_)) => return None,
+            (Some(_), _) => None,
+            (None, None) => self.percent.map(|level| level.min(100)),
+        };
         self.detail = self
             .detail
             .map(|text| crate::clipboard::one_line(&text, 300));
@@ -109,26 +122,30 @@ impl Envelope {
             return false;
         };
         let updated = now_ms();
-        let expires = updated
-            + if report.state == State::Running {
-                RUNNING_MS
-            } else {
-                COMPLETE_MS
-            };
         let mut items = ACTIVITIES.lock().unwrap_or_else(|error| error.into_inner());
-        items.retain(|item| item.expires > updated && item.report.id != report.id);
-        items.insert(
-            0,
-            Activity {
-                report,
-                updated,
-                expires,
-            },
-        );
-        items.truncate(MAX_REPORTS);
+        update(&mut items, report, updated);
         let _ = app.emit(CHANGED, items.as_slice());
         true
     }
+}
+
+fn update(items: &mut Vec<Activity>, report: Report, updated: u64) {
+    let expires = updated
+        + match (report.state, report.bytes) {
+            (State::Running, Some(_)) => TRANSFER_STALE_MS + COMPLETE_MS,
+            (State::Running, None) => RUNNING_MS,
+            _ => COMPLETE_MS,
+        };
+    items.retain(|item| item.expires > updated && item.report.id != report.id);
+    items.insert(
+        0,
+        Activity {
+            report,
+            updated,
+            expires,
+        },
+    );
+    items.truncate(MAX_REPORTS);
 }
 
 #[tauri::command]
@@ -193,6 +210,38 @@ pub fn run_cli() -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn transfers_are_independent_and_expire_after_interrupt_or_cancel() {
+        let transfer = |id: &str, state: &str, total: Option<u64>| {
+            serde_json::from_value::<Report>(json!({
+                "id": id, "label": "Copy", "bytes": 75, "totalBytes": total, "state": state
+            }))
+            .unwrap()
+            .validated()
+        };
+        let mut items = vec![];
+        update(&mut items, transfer("a", "running", Some(100)).unwrap(), 0);
+        update(&mut items, transfer("b", "running", None).unwrap(), 0);
+        assert_eq!(items[0].report.percent, None);
+        assert_eq!(items[1].report.percent, Some(75));
+        assert!(transfer("bad", "running", Some(10)).is_none());
+        update(&mut items, transfer("a", "canceled", Some(100)).unwrap(), 1);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].report.state, State::Canceled);
+        update(
+            &mut items,
+            transfer("c", "failed", None).unwrap(),
+            COMPLETE_MS + 1,
+        );
+        assert_eq!(items[1].report.id, "b");
+        update(
+            &mut items,
+            transfer("c", "succeeded", None).unwrap(),
+            TRANSFER_STALE_MS + COMPLETE_MS,
+        );
+        assert_eq!(items.len(), 1);
+    }
 
     #[test]
     fn validates_percent_and_only_accepts_inert_result_targets() {
