@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topglint — Swiss Timetable</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:linear-gradient(155deg,#d9dfe7 0%,#c7d0dc 100%);color:#0e1521;position:relative}
+  .island-wrap{position:absolute;top:0;left:50%;transform:translateX(-50%);width:640px;background:#ffffff;border:1px solid #cfd6e0;border-top:0;border-radius:0 0 18px 18px;box-shadow:0 14px 36px rgba(19,34,56,.18);overflow:hidden}
+  .island-head{height:38px;background:#132238;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}
+  .sig-dot{width:9px;height:9px;border-radius:50%;background:#d92323}
+  .head-time{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .island-grid{display:grid;grid-template-columns:136px 1fr;min-height:192px}
+  .rail{background:#f2f3f5;border-right:1px solid #d8dee6;padding:8px;display:flex;flex-direction:column;gap:3px}
+  .rail-item{height:30px;padding:0 10px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:#415066}
+  .rail-item.on{background:#ffffff;color:#0e1521;box-shadow:inset 3px 0 0 #d92323}
+  .badge{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#d92323;color:#fff}
+  .stage{padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+  .stage-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .art{width:54px;height:54px;border-radius:8px;background:linear-gradient(135deg,#132238,#284b7a);display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;flex:none}
+  .meta{flex:1}
+  .k-label{font-size:11px;font-weight:700;color:#d92323;text-transform:uppercase;letter-spacing:.06em}
+  .track{font-size:18px;font-weight:700;color:#0e1521;margin-top:2px}
+  .artist{font-size:12.5px;color:#4f5d73}
+  .transport{display:flex;gap:6px}
+  .tbtn{width:34px;height:34px;border-radius:6px;border:1px solid #d5dce4;background:#f7f8fa;color:#0e1521;font-weight:700;display:grid;place-items:center}
+  .tbtn.main{background:#132238;border-color:#132238;color:#fff}
+  .needle-row{display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#4f5d73}
+  .trackbar{flex:1;height:4px;background:#e2e6ec;position:relative;border-radius:2px}
+  .trackbar i{position:absolute;left:0;top:0;height:100%;width:46%;background:#132238;border-radius:2px}
+  .trackbar b{position:absolute;left:46%;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#d92323}
+  .strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid #e2e6ec}
+  .cell{background:#f7f8fa;border:1px solid #dfe4ec;border-radius:6px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+  .cell strong{font-variant-numeric:tabular-nums}
+  .cell em{font-style:normal;font-weight:700;color:#16794b;font-size:11px}
+
+  .win{position:absolute;top:276px;left:50%;transform:translateX(-50%);width:980px;height:586px;background:#f2f3f5;border:1px solid #c3ccd8;border-radius:12px;box-shadow:0 24px 64px rgba(14,21,33,.22);overflow:hidden;display:flex;flex-direction:column}
+  .win-top{height:58px;background:#132238;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+  .win-brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+  .top-tabs{display:flex;gap:6px;height:100%;align-items:flex-end}
+  .top-tab{height:40px;padding:0 16px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#b8c7dc;border-bottom:3px solid transparent}
+  .top-tab.on{color:#fff;border-bottom-color:#d92323}
+  .search{width:200px;height:32px;border-radius:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#d6e1f0}
+  .win-sub{height:42px;background:#ffffff;border-bottom:1px solid #d8dee6;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:12.5px;font-weight:600;color:#526175}
+  .win-sub span.on{color:#0e1521;position:relative}
+  .win-sub span.on:after{content:"";position:absolute;left:0;right:0;bottom:-13px;height:2px;background:#132238}
+  .win-body{flex:1;padding:20px 24px;display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+  .panel{background:#ffffff;border:1px solid #d8dee6;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+  .p-head{padding:12px 16px;border-bottom:1px solid #e6ebf1;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .p-row{padding:13px 16px;border-bottom:1px solid #edf0f4;display:flex;justify-content:space-between;align-items:center;gap:14px}
+  .p-row:last-child{border-bottom:0}
+  .p-row h4{font-size:13.5px;font-weight:600}
+  .p-row p{font-size:12px;color:#556377;margin-top:2px}
+  .sw{width:38px;height:20px;border-radius:999px;background:#132238;position:relative;flex:none}
+  .sw:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .sw.red{background:#d92323}
+  .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 16px}
+  .swatch{border:1px solid #d5dce4;border-radius:6px;padding:8px 6px;text-align:center;font-size:11px;font-weight:700}
+  .swatch.on{border:2px solid #d92323;background:#fdf4f4}
+  .chip{height:18px;border-radius:4px;margin-bottom:5px}
+  .inspector{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .mini-desk{background:#dce3ec;border:1px solid #cbd3de;border-radius:8px;padding:0 16px 18px;display:flex;flex-direction:column;align-items:center}
+  .mini-isl{width:240px;background:#fff;border:1px solid #c3ccd8;border-top:0;border-radius:0 0 12px 12px;overflow:hidden}
+  .mini-bar{height:20px;background:#132238;color:#fff;font-size:10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:0 10px}
+  .mini-cnt{padding:10px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .stat-table{border-top:1px solid #e6ebf1}
+  .stat-r{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf0f4;font-size:12px}
+  .stat-r strong{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+  <div class="island-wrap">
+    <div class="island-head">
+      <div class="brand"><span class="sig-dot"></span>Topglint · Now Playing</div>
+      <div class="head-time">09:41 · Thu 24 Dec</div>
+    </div>
+    <div class="island-grid">
+      <div class="rail">
+        <div class="rail-item on">Home</div>
+        <div class="rail-item">Agents <span class="badge">1</span></div>
+        <div class="rail-item">Timer</div>
+        <div class="rail-item">Calendar</div>
+        <div class="rail-item">More · 9</div>
+      </div>
+      <div class="stage">
+        <div class="stage-top">
+          <div class="art">NT</div>
+          <div class="meta">
+            <div class="k-label">Spotify · Playing</div>
+            <div class="track">Night Train</div>
+            <div class="artist">June Park · Transit Sessions</div>
+          </div>
+          <div class="transport">
+            <div class="tbtn">‹</div>
+            <div class="tbtn main">❚❚</div>
+            <div class="tbtn">›</div>
+          </div>
+        </div>
+        <div class="needle-row">
+          <span>01:42</span>
+          <div class="trackbar"><i></i><b></b></div>
+          <span>03:58</span>
+        </div>
+        <div class="strip">
+          <div class="cell"><span>Next · Design Review</span><strong>10:00</strong></div>
+          <div class="cell"><span>Claude Code · want-ok</span><em>READY</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="win">
+    <div class="win-top">
+      <div class="win-brand"><span class="sig-dot"></span>Topglint Preferences</div>
+      <div class="top-tabs">
+        <div class="top-tab on">Desktop</div>
+        <div class="top-tab">Tools</div>
+        <div class="top-tab">Alerts</div>
+        <div class="top-tab">About</div>
+      </div>
+      <div class="search"><span>Find a setting</span><span>Ctrl F</span></div>
+    </div>
+    <div class="win-sub">
+      <span>General</span>
+      <span class="on">Appearance</span>
+      <span>Navigation &amp; Tabs</span>
+      <span>Shortcuts</span>
+    </div>
+    <div class="win-body">
+      <div class="panel">
+        <div class="p-head"><span>Enamel Palette</span><span>Zurich Light</span></div>
+        <div class="swatches">
+          <div class="swatch on"><div class="chip" style="background:linear-gradient(90deg,#132238 50%,#d92323 50%)"></div>Zurich</div>
+          <div class="swatch"><div class="chip" style="background:linear-gradient(90deg,#0b1e3b 50%,#2979ff 50%)"></div>Ocean</div>
+          <div class="swatch"><div class="chip" style="background:linear-gradient(90deg,#113226 50%,#16794b 50%)"></div>Alpine</div>
+          <div class="swatch"><div class="chip" style="background:linear-gradient(90deg,#3b1a16 50%,#d9532f 50%)"></div>Ember</div>
+          <div class="swatch"><div class="chip" style="background:linear-gradient(90deg,#242830 50%,#64748b 50%)"></div>Slate</div>
+        </div>
+        <div class="p-row"><div><h4>Open on edge rest</h4><p>Expand smoothly when the pointer rests at the top bezel.</p></div><div class="sw"></div></div>
+        <div class="p-row"><div><h4>Signal-red urgent alerts</h4><p>Highlight pending AI agent approvals with the timetable datum.</p></div><div class="sw red"></div></div>
+        <div class="p-row"><div><h4>Click-through when closed</h4><p>Pass clicks directly to browser tabs beneath the idle pill.</p></div><div class="sw"></div></div>
+      </div>
+      <div class="panel">
+        <div class="p-head"><span>Live Island Inspector</span><span>100% DPI</span></div>
+        <div class="inspector">
+          <div class="mini-desk">
+            <div class="mini-isl">
+              <div class="mini-bar"><span>09:41</span><span style="color:#ff8080">● LIVE</span></div>
+              <div class="mini-cnt"><span>Night Train</span><span style="color:#d92323;font-variant-numeric:tabular-nums">01:42</span></div>
+            </div>
+          </div>
+          <div class="stat-table">
+            <div class="stat-r"><span>Dock Anchor</span><strong>Top Center</strong></div>
+            <div class="stat-r"><span>Primary Rail</span><strong>Home · Agents · Timer · Cal</strong></div>
+            <div class="stat-r"><span>Frame Rate Cap</span><strong>120 FPS</strong></div>
+            <div class="stat-r"><span>Reduced Motion</span><strong>System</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

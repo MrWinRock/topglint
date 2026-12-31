@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topglint — Orienteering Course Sheet</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:linear-gradient(155deg,#e2e7dd 0%,#d3dacd 100%);color:#162019;position:relative}
+  .island{position:absolute;top:0;left:50%;transform:translateX(-50%);width:636px;background:#f7f8f5;border:1px solid #c9d1c2;border-top:0;border-radius:0 0 18px 18px;box-shadow:0 14px 36px rgba(22,32,25,.14);overflow:hidden}
+  .bar{height:38px;background:#eef1ea;border-bottom:1px solid #d5dccf;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .legs{display:flex;gap:12px;align-items:center}
+  .leg{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4f5e53}
+  .leg.on{color:#6d28d9}
+  .ring{width:14px;height:14px;border-radius:50%;border:2px solid #9aa79c;display:grid;place-items:center;font-size:9px}
+  .leg.on .ring{border-color:#6d28d9;color:#6d28d9}
+  .grid{padding:14px 16px;display:grid;grid-template-columns:1fr 224px;gap:14px}
+  .sheet{background:#ffffff;border:1px solid #d5dccf;border-radius:10px;padding:12px 14px}
+  .sh-top{display:flex;align-items:center;gap:12px}
+  .art{width:50px;height:50px;border-radius:8px;background:#ede9fe;border:1.5px solid #6d28d9;color:#6d28d9;display:grid;place-items:center;font-weight:700;font-size:18px}
+  .tr{font-size:16.5px;font-weight:700}
+  .ar{font-size:12px;color:#526156;margin-top:2px}
+  .course-line{margin-top:12px;height:3px;background:#e3e7de;position:relative}
+  .course-line i{display:block;width:52%;height:100%;background:#6d28d9}
+  .course-line b{position:absolute;left:52%;top:50%;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:50%;border:2.5px solid #6d28d9;background:#f7f8f5}
+  .legend{background:#ffffff;border:1px solid #d5dccf;border-radius:10px;overflow:hidden}
+  .l-row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #ebeEE6;font-size:12px}
+  .l-row:last-child{border-bottom:0}
+  .l-num{font-weight:700;color:#6d28d9;font-variant-numeric:tabular-nums}
+
+  .win{position:absolute;top:236px;left:50%;transform:translateX(-50%);width:980px;height:620px;background:#f7f8f5;border:1px solid #c5cec0;border-radius:14px;box-shadow:0 24px 60px rgba(22,32,25,.16);display:flex;flex-direction:column;overflow:hidden}
+  .w-head{height:56px;background:#ffffff;border-bottom:1px solid #d5dccf;padding:0 22px;display:flex;align-items:center;justify-content:space-between}
+  .w-brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+  .c-mark{width:16px;height:16px;border-radius:50%;border:2.5px solid #6d28d9}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:#4f5e53}
+  .tab.on{background:#6d28d9;color:#ffffff}
+  .w-body{flex:1;padding:20px 24px;display:grid;grid-template-columns:1fr 330px;gap:18px}
+  .table{background:#ffffff;border:1px solid #d5dccf;border-radius:10px;overflow:hidden}
+  .t-head{padding:11px 16px;background:#eef1ea;border-bottom:1px solid #d5dccf;font-size:12px;font-weight:700;color:#3d4d42;display:flex;justify-content:space-between}
+  .t-row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #ecefe8}
+  .t-row:last-child{border-bottom:0}
+  .t-row h4{font-size:13.5px;font-weight:600}
+  .t-row p{font-size:12px;color:#556459;margin-top:2px}
+  .tog{width:38px;height:20px;border-radius:999px;background:#6d28d9;position:relative}
+  .tog:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+  .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 16px;border-bottom:1px solid #ecefe8}
+  .sw{border:1px solid #d5dccf;border-radius:8px;padding:8px 5px;text-align:center;font-size:11px;font-weight:700}
+  .sw.on{border:2px solid #6d28d9;background:#f5f3ff;color:#6d28d9}
+  .sw-ring{width:16px;height:16px;border-radius:50%;border:3px solid;margin:0 auto 5px}
+</style>
+</head>
+<body>
+  <div class="island">
+    <div class="bar">
+      <div class="legs">
+        <span class="leg on"><i class="ring">1</i>Home</span>
+        <span class="leg"><i class="ring">2</i>Timer</span>
+        <span class="leg"><i class="ring">3</i>Calendar</span>
+        <span class="leg"><i class="ring">4</i>Tools</span>
+        <span class="leg">More · 9</span>
+      </div>
+      <span style="font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">09:41</span>
+    </div>
+    <div class="grid">
+      <div class="sheet">
+        <div class="sh-top">
+          <div class="art">NT</div>
+          <div><div class="tr">Night Train</div><div class="ar">June Park · Leg 01:42 / 03:58</div></div>
+        </div>
+        <div class="course-line"><i></i><b></b></div>
+      </div>
+      <div class="legend">
+        <div class="l-row"><span class="l-num">01</span><span>Claude approval</span><strong style="color:#b45309">WAIT</strong></div>
+        <div class="l-row"><span class="l-num">02</span><span>Design sync</span><strong>10:00</strong></div>
+        <div class="l-row"><span class="l-num">03</span><span>Focus timer</span><strong>14:20</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="win">
+    <div class="w-head">
+      <div class="w-brand"><span class="c-mark"></span>Topglint Course</div>
+      <div class="tabs"><span class="tab">Desktop</span><span class="tab on">Appearance</span><span class="tab">Modules</span><span class="tab">Tools</span><span class="tab">Alerts</span></div>
+      <span style="font-size:12px;color:#4f5e53;font-weight:600">Ctrl F</span>
+    </div>
+    <div class="w-body">
+      <div class="table">
+        <div class="t-head"><span>Course Ink &amp; Paper Terrain</span><span>Course Violet</span></div>
+        <div class="swatches">
+          <div class="sw on"><div class="sw-ring" style="border-color:#6d28d9"></div>Course</div>
+          <div class="sw"><div class="sw-ring" style="border-color:#0369a1"></div>Fjord</div>
+          <div class="sw"><div class="sw-ring" style="border-color:#15803d"></div>Forest</div>
+          <div class="sw"><div class="sw-ring" style="border-color:#c2410c"></div>Ochre</div>
+          <div class="sw"><div class="sw-ring" style="border-color:#334155"></div>Slate</div>
+        </div>
+        <div class="t-row"><span class="l-num">01</span><div><h4>Single active course layer</h4><p>Terrain stays quiet; vivid course violet highlights only the active focus.</p></div><div class="tog"></div></div>
+        <div class="t-row"><span class="l-num">02</span><div><h4>Open on hover</h4><p>Expand smoothly when cursor rests at the top edge.</p></div><div class="tog"></div></div>
+        <div class="t-row"><span class="l-num">03</span><div><h4>Pass clicks when idle</h4><p>Underlying browser tabs remain clickable while closed.</p></div><div class="tog"></div></div>
+      </div>
+      <div class="table">
+        <div class="t-head"><span>Control Description Summary</span><span>Active</span></div>
+        <div class="t-row"><span class="l-num">A</span><div><h4>Idle Pill</h4><p>09:41 · 22° · Course marker</p></div><strong>100%</strong></div>
+        <div class="t-row"><span class="l-num">B</span><div><h4>Primary Bar</h4><p>Home + 4 fixed legs</p></div><strong>5</strong></div>
+        <div class="t-row"><span class="l-num">C</span><div><h4>Agent Prompt</h4><p>Full monospace command</p></div><strong>SAFE</strong></div>
+        <div class="t-row"><span class="l-num">D</span><div><h4>Refresh Cap</h4><p>Synced lyrics &amp; timers</p></div><strong>120 FPS</strong></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
