@@ -41,8 +41,9 @@ export function settingsNow(): Settings {
 }
 
 /** Changes one part of the settings and saves them. */
-export function updateSettings(change: (draft: Settings) => Settings): Promise<void> {
+export function updateSettings(change: (draft: Settings) => Settings, optimistic = true): Promise<void> {
   const next = change(current);
+  if (!optimistic) return saveSettings(next).then(() => publish(next));
   publish(next);
   return saveSettings(next).catch((e) => {
     // Saving failed: what is in force is still the old file's.
