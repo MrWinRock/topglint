@@ -144,7 +144,32 @@ impl Shape {
 static SHAPE: LazyLock<Mutex<Shape>> = LazyLock::new(Mutex::default);
 static GATE: LazyLock<Mutex<Gate>> = LazyLock::new(Mutex::default);
 /// The interface wants clicks to go through (the island is closed).
+static WATCHER: std::sync::OnceLock<std::thread::Thread> = std::sync::OnceLock::new();
 static WANTED: AtomicBool = AtomicBool::new(false);
+
+static SUBSCRIBED: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+pub(crate) fn subscription(active: bool) {
+    SUBSCRIBED.store(active, Ordering::Relaxed);
+    motion();
+}
+#[cfg(windows)]
+pub(crate) fn motion() {
+    if WANTED.load(Ordering::Acquire)
+        && let Some(thread) = WATCHER.get()
+    {
+        thread.unpark();
+    }
+}
+fn idle_delay(subscribed: bool, saver: bool) -> Duration {
+    Duration::from_millis(if !subscribed {
+        80
+    } else if saver {
+        1000
+    } else {
+        500
+    })
+}
 
 pub fn remember_origin(x: i32, y: i32) {
     SHAPE.lock().unwrap_or_else(|e| e.into_inner()).origin = (x, y);
@@ -169,14 +194,35 @@ pub fn start(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("topglint-pointer".into())
         .spawn(move || {
+            let _ = WATCHER.set(std::thread::current());
+            let mut previous = None;
+            let mut delay = EVERY;
             loop {
-                std::thread::sleep(EVERY);
-                if !WANTED.load(Ordering::Relaxed) {
+                while !WANTED.load(Ordering::Acquire) {
+                    std::thread::park();
+                }
+                if delay == EVERY {
+                    // Coalesce high-rate mouse packets during active motion.
+                    std::thread::sleep(EVERY);
+                } else {
+                    std::thread::park_timeout(delay);
+                }
+                if !WANTED.load(Ordering::Acquire) {
                     continue;
                 }
                 let Some((at, down, inside)) = pointer_inside() else {
                     continue;
                 };
+                // Keep full speed during movement, drag and hover detection.
+                delay = if !inside && !down && previous == Some(at) {
+                    idle_delay(
+                        SUBSCRIBED.load(Ordering::Relaxed),
+                        crate::system::saving_power(),
+                    )
+                } else {
+                    EVERY
+                };
+                previous = Some(at);
                 let step = GATE.lock().unwrap_or_else(|e| e.into_inner()).step(
                     inside,
                     at,
@@ -205,18 +251,92 @@ pub fn start(app: &AppHandle) {
 /// The interface: clicks go through the island (closed), or not (open).
 #[tauri::command]
 pub fn island_pass_through(on: bool) {
-    WANTED.store(on, Ordering::Relaxed);
+    WANTED.store(false, Ordering::Release);
     if on {
         let inside = pointer_inside().is_some_and(|(_, _, inside)| inside);
         GATE.lock().unwrap_or_else(|e| e.into_inner()).reset(inside);
     }
     platform::set_island_click_through(on);
+    if on {
+        WANTED.store(true, Ordering::Release);
+        if let Some(thread) = WATCHER.get() {
+            thread.unpark();
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Real wall clock, simulated stationary pointer and motion packets.
+    /// Keep scheduling variability out of the normal test suite.
+    #[test]
+    #[ignore = "timing experiment, run alone with --nocapture"]
+    fn measure_pointer_wakeups() {
+        use std::sync::{Arc, mpsc};
+        use std::thread;
+
+        for (mode, subscribed, saver) in [
+            ("poll", false, false),
+            ("events", true, false),
+            ("saver", true, true),
+        ] {
+            let delay = idle_delay(subscribed, saver);
+            let (ready, waiting) = mpsc::channel();
+            let (ack, received) = mpsc::channel();
+            let pending = Arc::new(AtomicBool::new(false));
+            let packet = pending.clone();
+            let worker = thread::spawn(move || {
+                let start = Instant::now();
+                let mut wakes = 0;
+                while start.elapsed() < ms(3200) {
+                    thread::park_timeout(delay.min(ms(3200).saturating_sub(start.elapsed())));
+                    wakes += 1;
+                }
+                let elapsed = start.elapsed();
+                for _ in 0..10 {
+                    ready.send(()).unwrap();
+                    loop {
+                        thread::park_timeout(delay);
+                        if packet.swap(false, Ordering::Acquire) {
+                            ack.send(Instant::now()).unwrap();
+                            break;
+                        }
+                    }
+                }
+                (wakes, elapsed)
+            });
+
+            let mut latency = Vec::new();
+            for offset in [5, 15, 25, 35, 45, 5, 15, 25, 35, 45] {
+                waiting.recv_timeout(ms(6000)).unwrap();
+                thread::sleep(ms(offset));
+                let sent = Instant::now();
+                pending.store(true, Ordering::Release);
+                if subscribed {
+                    worker.thread().unpark();
+                }
+                let handled = received.recv_timeout(ms(3000)).unwrap();
+                latency.push(handled.duration_since(sent).as_secs_f64() * 1000.);
+            }
+            let (wakes, elapsed) = worker.join().unwrap();
+            latency.sort_by(f64::total_cmp);
+            println!(
+                "{mode}: {wakes} wakes in {elapsed:?}, {:.2}/s, median {:.3} ms, max {:.3} ms",
+                f64::from(wakes) / elapsed.as_secs_f64(),
+                (latency[4] + latency[5]) / 2.,
+                latency[9]
+            );
+        }
+    }
+
+    #[test]
+    fn idle_subscription_has_a_bounded_fallback() {
+        assert_eq!(idle_delay(false, false), ms(80));
+        assert_eq!(idle_delay(true, false), ms(500));
+        assert_eq!(idle_delay(true, true), ms(1000));
+    }
     fn ms(n: u64) -> Duration {
         Duration::from_millis(n)
     }

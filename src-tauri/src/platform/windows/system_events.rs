@@ -4,10 +4,34 @@
 //!   session unlock and Explorer restarts (broadcasts skip message-only
 //!   windows, so it must be top-level);
 //! - WinEvent hooks follow the foreground window to detect fullscreen apps.
-//!   Location changes are only watched for the foreground app's process, so
-//!   mouse movement elsewhere does not wake the thread.
+//!   Location changes are watched only for the foreground app's process.
+//! - raw mouse input signals the separate pointer worker without reading
+//!   payloads. A bounded timeout covers missed signals.
 
+use crate::island::passthrough;
 use std::cell::RefCell;
+use windows::Win32::UI::Input::{
+    RAWINPUTDEVICE, RIDEV_INPUTSINK, RIDEV_REMOVE, RegisterRawInputDevices,
+};
+use windows::Win32::UI::WindowsAndMessaging::{PBT_APMPOWERSTATUSCHANGE, WM_INPUT};
+
+fn subscribe_mouse(window: Option<HWND>) {
+    // Only a wake signal. No event contents are read, copied or logged.
+    let device = RAWINPUTDEVICE {
+        usUsagePage: 1,
+        usUsage: 2,
+        dwFlags: if window.is_some() {
+            RIDEV_INPUTSINK
+        } else {
+            RIDEV_REMOVE
+        },
+        hwndTarget: window.unwrap_or_default(),
+    };
+    // SAFETY: a single valid descriptor on the message-loop thread.
+    let ok =
+        unsafe { RegisterRawInputDevices(&[device], size_of::<RAWINPUTDEVICE>() as u32) }.is_ok();
+    passthrough::subscription(ok && window.is_some());
+}
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -44,6 +68,8 @@ struct Watch {
 
 /// The timer that lets a fullscreen change settle before it is reported.
 const SETTLE_TIMER: usize = 1;
+// Some games change display mode without moving their foreground HWND.
+const RECHECK_TIMER: usize = 2;
 /// While a game loads or Alt+Tab runs, the foreground flips several times a
 /// second: reported at once, the island blinked in and out. A change is
 /// reported once it has lasted this long.
@@ -124,6 +150,8 @@ unsafe fn run(handler: Handler) -> windows::core::Result<()> {
             log::warn!("no foreground hook: fullscreen apps will not hide the island");
         }
         follow_foreground();
+        subscribe_mouse(Some(hwnd));
+        SetTimer(Some(hwnd), RECHECK_TIMER, 2000, None);
         log::info!("system event watcher started");
 
         let mut msg = MSG::default();
@@ -131,6 +159,7 @@ unsafe fn run(handler: Handler) -> windows::core::Result<()> {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        subscribe_mouse(None);
         Ok(())
     }
 }
@@ -283,17 +312,31 @@ unsafe extern "system" fn window_proc(
 ) -> LRESULT {
     let taskbar_created = WATCH.with_borrow(|w| w.as_ref().map_or(0, |w| w.taskbar_created));
     match msg {
+        WM_INPUT => passthrough::motion(),
+        WM_POWERBROADCAST if wparam.0 as u32 == PBT_APMPOWERSTATUSCHANGE => {
+            emit(SystemEvent::PowerChanged)
+        }
         WM_DISPLAYCHANGE => {
             emit(SystemEvent::DisplayChanged);
             check_fullscreen();
         }
         WM_SETTINGCHANGE if wparam.0 as u32 == SPI_SETWORKAREA.0 => {
-            emit(SystemEvent::DisplayChanged)
+            emit(SystemEvent::DisplayChanged);
+            check_fullscreen();
         }
         WM_POWERBROADCAST if wparam.0 as u32 == PBT_APMRESUMEAUTOMATIC => {
-            emit(SystemEvent::Resumed)
+            subscribe_mouse(Some(hwnd));
+            emit(SystemEvent::Resumed);
+            follow_foreground();
         }
-        WM_WTSSESSION_CHANGE if wparam.0 as u32 == WTS_SESSION_UNLOCK => emit(SystemEvent::Resumed),
+        WM_WTSSESSION_CHANGE if wparam.0 as u32 == WTS_SESSION_UNLOCK => {
+            subscribe_mouse(Some(hwnd));
+            emit(SystemEvent::Resumed);
+            follow_foreground();
+        }
+        WM_TIMER if wparam.0 == RECHECK_TIMER => {
+            check_fullscreen();
+        }
         WM_TIMER if wparam.0 == SETTLE_TIMER => settle_fullscreen(hwnd),
         m if m != 0 && m == taskbar_created => emit(SystemEvent::TaskbarCreated),
         _ => {}

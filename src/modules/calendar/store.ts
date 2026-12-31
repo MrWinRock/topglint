@@ -46,6 +46,7 @@ export function useNextMeeting(remindMs: number): CalendarEvent | null {
         return same ? previous : next;
       });
     check();
+    if (!list.length) return;
     const timer = setInterval(check, 15_000);
     return () => clearInterval(timer);
   }, [list, remindMs]);

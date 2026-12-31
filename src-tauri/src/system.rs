@@ -22,11 +22,49 @@ pub fn get_fullscreen() -> bool {
     FULLSCREEN.load(Ordering::Relaxed)
 }
 
+static SAVER: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+pub fn saving_power() -> bool {
+    SAVER.load(Ordering::Relaxed)
+}
+
+#[test]
+fn power_mode_restores_after_unplug_and_reconnect() {
+    assert!(!saver_enabled("auto", false));
+    assert!(saver_enabled("auto", true));
+    assert!(!saver_enabled("auto", false));
+    assert!(saver_enabled("on", false));
+    assert!(!saver_enabled("off", true));
+}
+
+fn saver_enabled(mode: &str, battery: bool) -> bool {
+    mode == "on" || (mode == "auto" && battery)
+}
+
+pub fn update_power(handle: &AppHandle) {
+    #[cfg(windows)]
+    let battery = {
+        use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+        let mut status = SYSTEM_POWER_STATUS::default();
+        // SAFETY: Windows writes into a local status structure.
+        unsafe { GetSystemPowerStatus(&mut status) }.is_ok() && status.ACLineStatus == 0
+    };
+    #[cfg(not(windows))]
+    let battery = false;
+    let enabled = saver_enabled(&crate::settings::get().general.power_saver, battery);
+    if SAVER.swap(enabled, Ordering::Relaxed) != enabled {
+        let _ = handle.emit("system://saver", enabled);
+    }
+}
+
 pub fn start(handle: &AppHandle) {
+    update_power(handle);
     let handle = handle.clone();
     platform::start_system_watch(move |event| {
         log::info!("system: {event:?}");
         match event {
+            #[cfg(windows)]
+            SystemEvent::PowerChanged => update_power(&handle),
             #[cfg(windows)]
             SystemEvent::ForegroundDisplayChanged => {
                 if MOVE_QUEUED.swap(true, Ordering::Relaxed) {
@@ -53,6 +91,8 @@ pub fn start(handle: &AppHandle) {
                 }
             }
             SystemEvent::DisplayChanged | SystemEvent::Resumed | SystemEvent::TaskbarCreated => {
+                update_power(&handle);
+                let _ = handle.emit("system://monitors", ());
                 let main = handle.clone();
                 let result = handle.run_on_main_thread(move || {
                     if let Some(window) = main.get_webview_window(island::LABEL) {

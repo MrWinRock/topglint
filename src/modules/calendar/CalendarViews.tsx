@@ -146,7 +146,7 @@ export function CalendarActivity({ event }: { event: CalendarEvent }) {
   return (
     <div className="cal-activity">
       <CalendarIcon size={16} />
-      <span className="cal-activity-title">{event.title}</span>
+      <span className="cal-activity-title" title={event.title}>{event.title}</span>
       <span className="cal-activity-when">{countdown}</span>
     </div>
   );
