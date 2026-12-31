@@ -317,7 +317,7 @@
 
 .timer-presets {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr 1fr 2.5fr 1fr;
   gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
@@ -350,3 +350,15 @@
 .timer-preset:active {
   transform: scale(0.97);
 }
+
+.timer-duration {
+  display: grid;
+  justify-items: center;
+  font: 600 var(--text-xs) var(--font-ui);
+  color: var(--text-2);
+  width: 100px;
+}
+.timer-duration .timer-wheel { width: 72px; height: 68px; }
+.timer-duration .timer-wheel-rows, .timer-duration .timer-wheel-unit { top: 20px; }
+.timer-picker:has(.timer-duration) .timer-presets { grid-template-columns: 1fr 2fr; }
+.timer-presets .timer-preset { white-space: nowrap; }

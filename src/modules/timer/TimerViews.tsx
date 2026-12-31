@@ -5,7 +5,8 @@ import { useT } from "../../i18n";
 import { primeChime } from "./chime";
 import { formatCountdown } from "./duration";
 import { leftAt, progressAt, type Timer } from "./state";
-import { pauseTimer, restartTimer, resumeTimer, startTimer, stopTimer, useTimer } from "./store";
+import { durations, labels, nextInterval, saveDurations, type Interval } from "./pomodoro";
+import { skipTimer, pauseTimer, restartTimer, resumeTimer, startTimer, stopTimer, useTimer } from "./store";
 import "./timer.css";
 
 /** The closed island while a timer runs. */
@@ -69,7 +70,7 @@ export function useTimerNow(timer: Timer | null): number {
     const tick = () => {
       const at = Date.now();
       setNow(at);
-      handle = setTimeout(tick, ((timer.endsAt - at) % 1000) + 5);
+      if (timer.endsAt > at) handle = setTimeout(tick, ((timer.endsAt - at) % 1000) + 5);
     };
     tick();
     return () => clearTimeout(handle);
@@ -108,7 +109,7 @@ export function TimerActivity() {
         <span className="timer-bell">
           <TimerIcon size={15} />
         </span>
-        <span className="timer-activity-time">{t.done}</span>
+        <span className="timer-activity-time">{timer.session ? labels[nextInterval(timer.session).interval] : t.done}</span>
       </div>
     );
   }
@@ -129,10 +130,9 @@ const PRESETS = [
   { label: "5m", ms: 5 * 60_000, pomodoro: false },
   { label: "10m", ms: 10 * 60_000, pomodoro: false },
   { label: "15m", ms: 15 * 60_000, pomodoro: false },
-  { label: "25m", ms: 25 * 60_000, pomodoro: true },
 ] as const;
 
-function Wheel({ value, max, unit, label, onChange }: { value: number; max: number; unit: string; label: string; onChange(v: number): void }) {
+function Wheel({ value, max, unit, label, onChange, offset = 0 }: { offset?: number; value: number; max: number; unit: string; label: string; onChange(v: number): void }) {
   const ref = useRef<HTMLDivElement>(null);
   const y = useMotionValue(-value * ROW);
   const target = useRef(value);
@@ -176,9 +176,9 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
       role="spinbutton"
       tabIndex={0}
       aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={shown}
+      aria-valuemin={offset}
+      aria-valuemax={max + offset}
+      aria-valuenow={shown + offset}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (e.key === "ArrowUp") {
@@ -224,7 +224,7 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
       <motion.div className="timer-wheel-rows" style={{ y }}>
         {Array.from({ length: max + 1 }, (_, i) => (
           <div key={i} className={`timer-wheel-row ${i === shown ? "timer-wheel-row--on" : ""}`}>
-            {String(i).padStart(2, "0")}
+            {String(i + offset).padStart(2, "0")}
           </div>
         ))}
       </motion.div>
@@ -256,11 +256,35 @@ function launchTimer(ms: number, pomodoro: boolean) {
 /** Precision picker with tactile wheels plus 1-click quick presets. */
 function TimerPicker() {
   const t = useT().timer;
+  const [config, setConfig] = useState(durations);
+  const [editing, setEditing] = useState(false);
   const [initial] = useState(readLast);
   const [h, setH] = useState(Math.floor(initial / 3_600_000));
   const [m, setM] = useState(Math.floor((initial % 3_600_000) / 60_000));
   const [s, setS] = useState(Math.floor((initial % 60_000) / 1000));
   const ms = ((h * 60 + m) * 60 + s) * 1000;
+
+  if (editing) return (
+    <div className="timer-picker" onClick={(e) => e.stopPropagation()}>
+      <div className="timer-picker-main">
+        {(Object.keys(labels) as Interval[]).map((key) => (
+          <div className="timer-duration" key={key}>
+            <span>{labels[key]}</span>
+            <Wheel value={config[key] - 1} max={119} unit="m" label={labels[key]} offset={1}
+              onChange={(n) => {
+                const next = { ...config, [key]: n + 1 };
+                saveDurations(next);
+                setConfig(next);
+              }} />
+          </div>
+        ))}
+      </div>
+      <div className="timer-presets">
+        <button className="timer-preset" onClick={() => setEditing(false)}>Back</button>
+        <button className="timer-preset" onClick={() => launchTimer(config.work * 60_000, true)}>Start Pomodoro</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="timer-picker" onClick={(e) => e.stopPropagation()}>
@@ -298,6 +322,8 @@ function TimerPicker() {
             {p.label}
           </button>
         ))}
+        <button className="timer-preset" onClick={() => launchTimer(config.work * 60_000, true)}>Pomodoro {config.work}m</button>
+        <button className="timer-preset" onClick={() => setEditing(true)}>Edit</button>
       </div>
     </div>
   );
@@ -315,10 +341,12 @@ export function TimerPanel() {
   };
   const ringing = timer.phase === "ringing";
   const paused = timer.phase === "paused";
-  const name = timer.pomodoro ? t.pomodoro : t.title;
+  const session = timer.session;
+  const next = session && labels[nextInterval(session).interval];
+  const name = session ? `${labels[session.interval]} · ${session.cycle}/4` : t.title;
   const progress = Math.min(1, Math.max(0, progressAt(timer, now)));
   const [mainLabel, mainAction, mainGlyph] = ringing
-    ? [t.restart, restartTimer, <RepeatGlyph />]
+    ? next ? [`Start ${next}`, skipTimer, <PlayGlyph />] as const : [t.restart, restartTimer, <RepeatGlyph />] as const
     : paused
       ? [t.resume, resumeTimer, <PlayGlyph />]
       : [t.pause, pauseTimer, <PauseGlyph />];
@@ -328,9 +356,10 @@ export function TimerPanel() {
       <div className="timer-live-top">
         <div className="timer-live-text">
           <span className="timer-live-name">{paused ? `${name} · ${t.paused}` : name}</span>
-          <span className="timer-live-time">{ringing ? t.done : formatCountdown(leftAt(timer, now))}</span>
+          <span className="timer-live-time">{ringing ? next ?? t.done : formatCountdown(leftAt(timer, now))}</span>
         </div>
         <div className="timer-live-buttons">
+          {session && !ringing && <button type="button" className="timer-action timer-action--ghost" aria-label={`Skip to ${next}`} title={`Skip to ${next}`} onClick={press(skipTimer)}>Skip</button>}
           <button type="button" className="timer-action timer-action--ghost" aria-label={t.stop} title={t.stop} onClick={press(stopTimer)}>
             <CloseGlyph />
           </button>

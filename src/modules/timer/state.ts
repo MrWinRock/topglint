@@ -3,13 +3,16 @@
  * with what is left, or ringing once it is over. Only one at a time: a new
  * one replaces it.
  */
-export type Timer =
+import { defaults, type Session } from "./pomodoro";
+
+export type Timer = { session?: Session } & (
   | { phase: "running"; total: number; pomodoro: boolean; endsAt: number }
   | { phase: "paused"; total: number; pomodoro: boolean; left: number }
-  | { phase: "ringing"; total: number; pomodoro: boolean };
+  | { phase: "ringing"; total: number; pomodoro: boolean });
 
-export function started(ms: number, pomodoro: boolean, now: number): Timer {
-  return { phase: "running", total: ms, pomodoro, endsAt: now + ms };
+export function started(ms: number, pomodoro: boolean, now: number, session?: Session): Timer {
+  return { phase: "running", total: ms, pomodoro, endsAt: now + ms,
+    session: pomodoro ? session ?? { interval: "work", cycle: 1, durations: defaults } : undefined };
 }
 
 export function leftAt(timer: Timer, now: number): number {
@@ -29,10 +32,10 @@ export function paused(timer: Timer, now: number): Timer {
 
 export function resumed(timer: Timer, now: number): Timer {
   return timer.phase === "paused"
-    ? { phase: "running", total: timer.total, pomodoro: timer.pomodoro, endsAt: now + timer.left }
+    ? { session: timer.session, phase: "running", total: timer.total, pomodoro: timer.pomodoro, endsAt: now + timer.left }
     : timer;
 }
 
 export function ringing(timer: Timer): Timer {
-  return { phase: "ringing", total: timer.total, pomodoro: timer.pomodoro };
+  return { session: timer.session, phase: "ringing", total: timer.total, pomodoro: timer.pomodoro };
 }
