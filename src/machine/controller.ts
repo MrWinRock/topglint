@@ -10,6 +10,8 @@
  * - peek duration.
  */
 import type { IslandEvent } from "./island-machine";
+import { focusBlocksPeek } from "../modules/system/focus";
+import { invoke } from "@tauri-apps/api/core";
 
 export interface Timing {
   hoverIntentMs: number;
@@ -37,6 +39,7 @@ export interface IslandController {
   /** The pointer rested on the island (seen by the backend while clicks go through): no intent delay. */
   pointerRest(): void;
   press(): void;
+  dismiss(): void;
   /** Shows a peek for `holdMs` (the usual duration by default). */
   showPeek(id: string, holdMs?: number): void;
   /** Off: hovering only grows the island; a click opens it. */
@@ -55,7 +58,9 @@ type Timer = ReturnType<typeof setTimeout>;
 export function createIslandController(
   dispatch: (event: IslandEvent) => void,
   timing: Timing = TIMING,
+  isQuiet = () => invoke<boolean>("agents_quiet"),
 ): IslandController {
+  let request = 0;
   let hovered = false;
   let intent: Timer | null = null;
   let open: Timer | null = null;
@@ -88,6 +93,14 @@ export function createIslandController(
     hovered = true;
     dispatch({ type: "hover.start" });
     scheduleOpen();
+  };
+
+  const resetPointer = () => {
+    request++;
+    intent = clear(intent);
+    open = clear(open);
+    grace = clear(grace);
+    hovered = false;
   };
 
   return {
@@ -160,22 +173,36 @@ export function createIslandController(
     },
 
     showPeek(id, holdMs = timing.peekHoldMs) {
-      peek = clear(peek);
-      dispatch({ type: "peek.show", id });
-      peek = setTimeout(() => {
-        peek = null;
-        dispatch({ type: "peek.expire", id });
-      }, holdMs);
+      if (focusBlocksPeek(id)) return;
+      const token = ++request;
+      const show = () => {
+        if (request !== token || focusBlocksPeek(id)) return;
+        peek = clear(peek);
+        dispatch({ type: "peek.show", id });
+        peek = setTimeout(() => {
+          peek = null;
+          dispatch({ type: "peek.expire", id });
+        }, holdMs);
+      };
+      // System events already passed the native quiet-mode check.
+      if (id === "calendar" || id === "agents" || id.startsWith("agents:") || id.startsWith("media:")) {
+        void isQuiet().then((quiet) => { if (!quiet) show(); }, () => {});
+      } else {
+        show();
+      }
     },
 
-    resetPointer() {
-      intent = clear(intent);
-      open = clear(open);
-      grace = clear(grace);
-      hovered = false;
+    resetPointer,
+
+    dismiss() {
+      resetPointer();
+      dropHold = clear(dropHold);
+      dispatch({ type: "close" });
+      dispatch({ type: "hover.end" });
     },
 
     dispose() {
+      request++;
       intent = clear(intent);
       open = clear(open);
       grace = clear(grace);

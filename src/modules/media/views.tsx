@@ -30,6 +30,7 @@ import { Marquee } from "./Marquee";
 import { formatRemaining, formatTime, positionAt, trackKey } from "./progress";
 import { markMediaSkip, setOptimisticPlaying, setOptimisticRepeat, setOptimisticShuffle, useMedia } from "./store";
 import { useT } from "../../i18n";
+import { activityWidth } from "../../island/geometry";
 import { frameCadence } from "./cadence";
 import { useSettings } from "../../settings/store";
 import "./media.css";
@@ -46,6 +47,7 @@ export function mediaSize(
   if (surface === "activity") {
     if (lyrics === "word") return [236, 34, 17];
     if (lyrics === "phrase") return [320, 34, 17];
+    if (state?.title) return [activityWidth(state.title, 92, 148, 398), 34, 17];
     return undefined;
   }
   if (surface === "expanded") {
@@ -179,7 +181,7 @@ export function MediaActivity() {
       {state && lines ? (
         <CurrentWord key={trackKey(state)} lines={lines} state={state} />
       ) : state?.title ? (
-        <span className="media-activity-title">{state.title}</span>
+        <span className="media-activity-title" title={state.title}>{state.title}</span>
       ) : null}
       <Bars playing={state?.playing ?? false} />
     </div>

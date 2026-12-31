@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import type { SystemPeek } from "../../ipc/peeks";
-import type { Size } from "../../island/geometry";
+import { activityWidth, type Size } from "../../island/geometry";
 import { CheckIcon, LinkIcon } from "../clipboard/icons";
 import { MicIcon } from "../controls/icons";
 import { AppIcon } from "../notifications/NotificationsView";
@@ -27,7 +27,7 @@ export function systemPeekSize(peek: SystemPeek | null): Size {
     case "copied":
       return [300, 40, 20];
     case "notification":
-      return [400, 60, 26];
+      return [activityWidth(peek.title || peek.body, 102, 300, 520), 60, 26];
     default:
       return [240, 38, 19];
   }
