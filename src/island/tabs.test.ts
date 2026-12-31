@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shortcuts, orderTabs, visibleTabs, tabDestination, TABS } from "./tabs";
+import { TAB_ACTION_WIDTH, TAB_BAR_WIDTH, tabWidth, orderTabs, visibleTabs, tabDestination, TABS } from "./tabs";
 
 const ids = (order: string[]) => orderTabs(order).map((t) => t.id);
 
@@ -44,15 +44,16 @@ it("navigates only visible tabs and wraps at either edge", () => {
   expect(tabDestination("Tab", 0, 3)).toBeNull();
 });
 
-describe("shortcuts", () => {
-  it("respects order and hidden tools, keeping Home pinned", () => {
-    expect(shortcuts(visibleTabs(["agents", "shelf"], ["timer"])).map(t => t.id))
-      .toEqual(["home", "agents", "shelf", "calendar"]);
+describe("tab strip", () => {
+  it("fits all 14 tools and both actions at the minimum panel width", () => {
+    const width = tabWidth(TABS.length);
+    expect(width).toBeGreaterThanOrEqual(26);
+    expect(width * TABS.length + TAB_ACTION_WIDTH * 2 + 26).toBeLessThanOrEqual(TAB_BAR_WIDTH);
   });
 
-  it("shows a selected grid tool in the last position without changing preferences", () => {
-    const tabs = visibleTabs([], []);
-    expect(shortcuts(tabs, "clipboard").map(t => t.id)).toEqual(["home", "timer", "calendar", "clipboard"]);
-    expect(shortcuts(tabs)[3].id).toBe("weather");
+  it("keeps every tab in the same position when the active tool changes", () => {
+    const order = ["clipboard", "timer", "devices"];
+    const preview = visibleTabs(order, ["weather"]);
+    for (const {id} of preview) expect(visibleTabs(order, ["weather"], id)).toEqual(preview);
   });
 });

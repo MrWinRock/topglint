@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import { motion } from "motion/react";
 import type { Tab } from "../machine/island-machine";
 import { NoteIcon } from "../modules/media/icons";
 import { ClipboardIcon } from "../modules/clipboard/icons";
@@ -15,15 +14,15 @@ import { MirrorIcon } from "../modules/mirror/MirrorView";
 import { AgentsIcon } from "../modules/agents/AgentsViews";
 import { ProgressIcon } from "../modules/progress/ProgressView";
 import { useT, type Messages } from "../i18n";
-import { shortcuts, visibleTabs, tabDestination } from "./tabs";
-import { openSettings } from "../ipc/settings";
-import { SPRINGS } from "./springs";
+import { TAB_ACTION_WIDTH, tabWidth, visibleTabs, tabDestination } from "./tabs";
+import { useIslandSettings } from "./settingsAction";
+
 import "./tabs.css";
 
 /** Height the tab bar adds on top of the open panel. */
 export const TAB_BAR_HEIGHT = 32;
 /** Keep the navigation anchored independently of each tool's content width. */
-export const TAB_BAR_WIDTH = 466;
+export { TAB_BAR_WIDTH } from "./tabs";
 
 export function ClockIcon({ size = 15 }: { size?: number }) {
   return (
@@ -100,7 +99,6 @@ interface TabBarProps {
   hidden: readonly string[];
   gridOpen: boolean;
   onToggleGrid(): void;
-  reducedMotion?: boolean;
   onSelect(tab: Tab): void;
 }
 
@@ -114,18 +112,15 @@ export function TabBar({
   hidden,
   gridOpen,
   onToggleGrid,
-  reducedMotion = false,
   onSelect,
 }: TabBarProps) {
+  const openSettings = useIslandSettings();
   const labels = useT().tabs;
-  const all = visibleTabs(order, hidden, tab);
-  const tabs = shortcuts(all, tab);
-  const urgent = all.some(({id}) => (badges?.[id] ?? 0) > 0 && !tabs.some(t => t.id === id));
-  const tabWidth = Math.min(104, Math.floor((TAB_BAR_WIDTH - 106) / tabs.length));
-  const strokeTransition = reducedMotion ? { duration: 0.08 } : SPRINGS.indicator;
+  const tabs = visibleTabs(order, hidden, tab);
+  const width = tabWidth(tabs.length);
 
   return (
-    <div className="tabs" style={{ "--tab-width": `${tabWidth}px` } as CSSProperties}>
+    <div className="tabs" style={{ "--tab-width": `${width}px`, "--tab-action-width": `${TAB_ACTION_WIDTH}px` } as CSSProperties}>
       <div className="tab-list" role="tablist" aria-label="Island navigation">
         {tabs.map(({ id }, index) => {
           const { label, icon } = tabFace(id, labels, hasMedia, 16);
@@ -167,17 +162,10 @@ export function TabBar({
               }}
             >
               <span className="tab-icon">{icon}</span>
-              <span className="tab-name">{label}</span>
               {badge > 0 && (
                 <span aria-hidden="true" className={id === "agents" || id === "devices" ? "tab-dot tab-dot--urgent" : "tab-dot"} />
               )}
-              {selected && (
-                <motion.span
-                  layoutId="tab-accent-stroke"
-                  className="tab-stroke"
-                  transition={strokeTransition}
-                />
-              )}
+              {selected && <span className="tab-stroke" />}
             </button>
           );
         })}
@@ -190,7 +178,6 @@ export function TabBar({
             <rect x="1" y="1" width="7" height="7" rx="2"/><rect x="12" y="1" width="7" height="7" rx="2"/>
             <rect x="1" y="12" width="7" height="7" rx="2"/><rect x="12" y="12" width="7" height="7" rx="2"/>
           </svg>
-          {urgent && <span className="tab-dot tab-dot--urgent" />}
         </button>
         <button
           type="button"
@@ -213,6 +200,7 @@ export function TabBar({
 
 export function ToolGrid({ tab, hasMedia, order, hidden, counts, badges, onSelect }:
   Pick<TabBarProps, "tab" | "hasMedia" | "order" | "hidden" | "counts" | "badges" | "onSelect">) {
+  const openSettings = useIslandSettings();
   const labels = useT().tabs;
   return (
     <div className="tool-grid" role="group" aria-label="All tools">

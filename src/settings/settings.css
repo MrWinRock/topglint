@@ -227,13 +227,15 @@ button {
 .tab-bar-preview-strip {
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: center;
+  gap:4px;
 }
 
 .tab-bar-preview-item {
-  display:flex; align-items:center; gap:5px; padding:6px 10px; font-size:12px; border-radius:18px; color:var(--text-2);
+  display:grid; place-items:center; width:32px; height:30px; padding:0; border:none; border-radius:12px; background:none; color:var(--text-2); cursor:pointer;
 }
 
+.tab-bar-preview-item:hover { background:var(--fill-hover) }
 .tab-bar-preview-item--on {
   color: var(--accent-brand);
   background:var(--accent-soft);

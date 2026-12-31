@@ -37,20 +37,17 @@ export function orderTabs(order: readonly string[]): TabDef[] {
   return [...TABS].sort((a, b) => rank(a) - rank(b));
 }
 
-
 /** Activity changes badges, never the order or presence of enabled tools. */
 export function visibleTabs(order: readonly string[], hidden: readonly string[], current: Tab = "home") {
   return orderTabs(order).filter(({ id, hideable }) => !hideable || id === current || !hidden.includes(id));
 }
 
-export const SHORTCUT_COUNT = 4;
-
-/** Keep Home and the first three enabled tools in the quick-access row. */
-export function shortcuts(tabs: TabDef[], current: Tab = "home") {
-  const row = tabs.slice(0, SHORTCUT_COUNT);
-  const selected = tabs.find(t => t.id === current);
-  if (selected && !row.includes(selected)) row[row.length - 1] = selected;
-  return row;
+/** Reserve the grid, Settings and edge padding even when tools are hidden. */
+export const TAB_BAR_WIDTH = 466;
+export const TAB_ACTION_WIDTH = 31;
+export function tabWidth(count: number) {
+  const available = TAB_BAR_WIDTH - 20 - 6 - 2 * TAB_ACTION_WIDTH;
+  return Math.min(36, Math.floor(available / Math.max(1, count)));
 }
 
 export function tabDestination(key: string, index: number, count: number): number | null {

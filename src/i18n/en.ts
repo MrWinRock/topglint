@@ -650,7 +650,7 @@ export const en = {
       previewBar: "Navigation preview",
       show: (name: string) => `Show the ${name} tab`,
       drag: "Drag to move",
-      hint: "Drag to reorder. The first three enabled tools sit beside Home. Open the grid to see all tools.",
+      hint: "Every enabled tab appears beside Home. Select an icon above to find its switch, or drag a row to reorder.",
     },
     appearance: {
       theme: "Theme",

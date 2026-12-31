@@ -19,7 +19,7 @@ import { getHeldShortcut, getMonitors, SHORTCUTS, type Hotkey, type Monitor, typ
 import { updateSettings, useSettings } from "./store";
 import { localeOf, useLang, useT } from "../i18n";
 import type { Tab } from "../machine/island-machine";
-import { orderTabs, shortcuts, visibleTabs } from "../island/tabs";
+import { orderTabs, visibleTabs } from "../island/tabs";
 import { useCapabilities } from "../ipc/capabilities";
 import { tabFace } from "../island/TabBar";
 import { NoteIcon, PauseIcon, SkipIcon } from "../modules/media/icons";
@@ -540,14 +540,12 @@ function Grip() {
 }
 
 function SortableTab({
-  inBar,
   id,
   on,
   onToggle,
   onStart,
   onEnd,
 }: {
-  inBar: boolean;
   id: Tab;
   on: boolean;
   onToggle(next: boolean): void;
@@ -562,6 +560,7 @@ function SortableTab({
     <Reorder.Item
       value={id}
       className="tab-row"
+      id={`tab-row-${id}`}
       aria-label={label}
       aria-describedby="tab-order-hint"
       dragListener={false}
@@ -577,7 +576,7 @@ function SortableTab({
       <div className="row-text">
         <div className="row-title">{label}</div>
       </div>
-      <span className={on ? "tab-placement tab-placement--primary" : "tab-placement tab-placement--hidden"}>{on ? (inBar ? t.inBar : "All tools") : t.hidden}</span>
+      <span className={on ? "tab-placement tab-placement--primary" : "tab-placement tab-placement--hidden"}>{on ? t.inBar : t.hidden}</span>
       <Toggle label={t.show(label)} on={on} onChange={onToggle} />
     </Reorder.Item>
   );
@@ -597,7 +596,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
   useEffect(() => setOrder(arrange()), [saved, performance]);
   const hidden = settings.tabs.hidden;
   const effectiveHidden = performance ? hidden : [...hidden, "performance"];
-  const preview = shortcuts(visibleTabs(order, effectiveHidden));
+  const preview = visibleTabs(order, effectiveHidden);
 
   const commit = (next: Tab[]) =>
     save((s) => {
@@ -627,11 +626,17 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
         <div className="tab-bar-preview-caption">{t.previewBar}</div>
         <div className="tab-bar-preview-strip">
           {preview.map(({ id }, idx) => {
-            const { label, icon } = tabFace(id, messages.tabs, false, 13);
+            const { label, icon } = tabFace(id, messages.tabs, false, 16);
             return (
-              <span key={id} title={label} aria-label={label} role="img" className={`tab-bar-preview-item ${idx === 0 ? "tab-bar-preview-item--on" : ""}`}>
-                {icon} {label}
-              </span>
+              <button type="button" key={id} title={label} aria-label={label}
+                className={idx === 0 ? "tab-bar-preview-item tab-bar-preview-item--on" : "tab-bar-preview-item"}
+                onClick={() => {
+                  const row = document.getElementById("tab-row-" + id);
+                  row?.scrollIntoView({ block: "nearest" });
+                  (row?.querySelector<HTMLElement>('[role="switch"]') ?? row)?.focus({ preventScroll: true });
+                }}>
+                {icon}
+              </button>
             );
           })}
         </div>
@@ -640,7 +645,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
       <p className="tab-hint" id="tab-order-hint">{t.hint}</p>
 
       <Group>
-        <div className="tab-row tab-row--fixed">
+        <div className="tab-row tab-row--fixed" id="tab-row-home" tabIndex={-1}>
           <span className="tab-row-grip" />
           <span className="tab-row-icon">{tabFace("home", messages.tabs, false, 15).icon}</span>
           <div className="row-text">
@@ -652,7 +657,6 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
         <Reorder.Group axis="y" values={order} onReorder={reorder} className="settings-tab-list">
           {order.map((id) => (
             <SortableTab
-              inBar={preview.some(item => item.id === id)}
               key={id}
               id={id}
               on={!hidden.includes(id)}

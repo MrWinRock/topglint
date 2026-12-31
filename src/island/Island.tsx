@@ -840,7 +840,6 @@ export function Island() {
                 badges={tabBadges}
                 order={settings.tabs.order}
                 hidden={hiddenTabs}
-                reducedMotion={reducedMotion}
                 onSelect={selectTab}
               />
             </motion.div>
