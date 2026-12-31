@@ -490,6 +490,19 @@ mod tests {
     }
 
     #[test]
+    fn pinned_image_survives_copy_and_clear_until_unpinned() {
+        let mut h = History::default();
+        let id = image(&mut h, 5);
+        h.set_pinned(id, true);
+        h.touch(id, 11);
+        h.clear();
+        assert!(h.get(id).unwrap().item.pinned);
+        h.set_pinned(id, false);
+        h.clear();
+        assert!(h.get(id).is_none());
+    }
+
+    #[test]
     fn links_and_previews() {
         assert_eq!(
             link_host("https://www.github.com/topglint?x=1").as_deref(),

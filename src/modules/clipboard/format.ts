@@ -21,3 +21,10 @@ export function ordered(items: ClipItem[]): ClipItem[] {
 export function clipboardContentSize(count: number): [width: number, height: number] {
   return count === 0 ? [380, 120] : [560, 150];
 }
+
+export function filterClips(items: ClipItem[], query: string, pinned: boolean): ClipItem[] {
+  const q = query.trim().toLowerCase();
+  return ordered(items.filter((item) =>
+    (!pinned || item.pinned) && (item.preview.toLowerCase().includes(q) || item.host?.toLowerCase().includes(q))
+  ));
+}
