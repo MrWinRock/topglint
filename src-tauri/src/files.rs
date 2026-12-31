@@ -215,7 +215,12 @@ pub fn parse_query(query: &str) -> (Option<Kind>, Vec<&str>) {
 }
 
 /// Walks `roots` into a fresh index.
+#[cfg(test)]
 fn walk(roots: &[PathBuf]) -> Index {
+    walk_until(roots, || false)
+}
+
+fn walk_until(roots: &[PathBuf], cancelled: impl Fn() -> bool) -> Index {
     let mut index = Index::default();
     // (folder on disk, its node, whether it is a drive)
     let mut stack: Vec<(PathBuf, u32, bool)> = Vec::new();
@@ -224,6 +229,9 @@ fn walk(roots: &[PathBuf]) -> Index {
         stack.push((root.clone(), id, true));
     }
     while let Some((dir, id, at_root)) = stack.pop() {
+        if cancelled() {
+            break;
+        }
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -265,7 +273,21 @@ pub fn refresh() {
             // Nobody waits on it: it gives way to everything else.
             platform::lower_thread_priority();
             let started = Instant::now();
-            let mut index = walk(&platform::fixed_drives());
+            let generation = GENERATION.load(Ordering::Relaxed);
+            let cancelled = || GENERATION.load(Ordering::Relaxed) != generation;
+            if !crate::settings::get().launcher.indexing_enabled() {
+                WALKING.store(false, Ordering::Relaxed);
+                return;
+            }
+            let mut index = walk_until(&platform::fixed_drives(), cancelled);
+            let mut current = INDEX.write().unwrap_or_else(|e| e.into_inner());
+            if cancelled() {
+                drop(current);
+                WALKING.store(false, Ordering::Relaxed);
+                // Search may have been re-enabled while this walk was stopping.
+                refresh_if_stale();
+                return;
+            }
             index.built = Some(Instant::now());
             log::info!(
                 "file index: {} entries ({} MB of names) in {:.1} s",
@@ -273,7 +295,7 @@ pub fn refresh() {
                 (index.names.len() + index.lowers.len()) / 1_000_000,
                 started.elapsed().as_secs_f32()
             );
-            *INDEX.write().unwrap_or_else(|e| e.into_inner()) = index;
+            *current = index;
             GENERATION.fetch_add(1, Ordering::Relaxed);
             WALKING.store(false, Ordering::Relaxed);
         });
@@ -284,9 +306,12 @@ pub fn refresh() {
 
 /// Builds the index a little after start.
 pub fn start() {
+    if !crate::settings::get().launcher.indexing_enabled() {
+        return;
+    }
     std::thread::spawn(|| {
         std::thread::sleep(FIRST_WALK_DELAY);
-        if crate::settings::get().launcher.index_files {
+        if crate::settings::get().launcher.indexing_enabled() {
             refresh();
         }
     });
@@ -294,13 +319,14 @@ pub fn start() {
 
 /// Drops the index (file search turned off): its memory goes back.
 pub fn clear() {
-    *INDEX.write().unwrap_or_else(|e| e.into_inner()) = Index::default();
+    let mut current = INDEX.write().unwrap_or_else(|e| e.into_inner());
+    *current = Index::default();
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Rebuilds the index if it is old (called when the launcher opens).
 pub fn refresh_if_stale() {
-    if !crate::settings::get().launcher.index_files {
+    if !crate::settings::get().launcher.indexing_enabled() {
         return;
     }
     let stale = INDEX
@@ -378,7 +404,7 @@ pub struct FileHit {
 
 /// The best matches for `query`, best first.
 pub fn search(query: &str, limit: usize) -> Vec<FileHit> {
-    if !crate::settings::get().launcher.index_files {
+    if !crate::settings::get().launcher.indexing_enabled() {
         return Vec::new();
     }
     let query = fold(query.trim());
@@ -636,6 +662,23 @@ mod tests {
                 hits.iter().map(|h| &h.name).collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn disabled_launcher_skips_indexing_and_cancellation_stops_the_walk() {
+        let mut prefs = crate::settings::Launcher::default();
+        assert!(prefs.indexing_enabled());
+        prefs.enabled = false;
+        assert!(!prefs.indexing_enabled());
+        prefs.enabled = true;
+        prefs.index_files = false;
+        assert!(!prefs.indexing_enabled());
+        let root = temp_tree("cancelled");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("example.txt"), "").unwrap();
+        let index = walk_until(std::slice::from_ref(&root), || true);
+        assert!(!names(&index).contains(&"example.txt"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -38,6 +38,8 @@ const LAUNCHER_KEY: i32 = 1;
 const ISLAND_KEY: i32 = 2;
 const AGENT_REVIEW_KEY: i32 = 3;
 const MICROPHONE_KEY: i32 = 4;
+const NOTES_KEY: i32 = 5;
+const POMODORO_KEY: i32 = 6;
 
 /// What the island's shortcut does.
 static ISLAND_HANDLER: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
@@ -127,6 +129,17 @@ pub fn start_launcher_hotkey(handler: impl Fn() + Send + 'static) {
                                 });
                             }
                         }
+                        WM_HOTKEY if matches!(msg.wParam.0 as i32, NOTES_KEY | POMODORO_KEY) => {
+                            use tauri::Emitter;
+                            if let Some(app) = WORKFLOW_APP.get() {
+                                let action = if msg.wParam.0 as i32 == NOTES_KEY {
+                                    "notes"
+                                } else {
+                                    "pomodoro"
+                                };
+                                let _ = app.emit("island://action", action);
+                            }
+                        }
                         WM_HOTKEY => handler(),
                         WM_APP => {
                             for (change, answer) in rx.try_iter() {
@@ -168,6 +181,86 @@ pub(crate) fn start_workflow_hotkeys(app: &tauri::AppHandle) {
             log::warn!("could not register workflow shortcut {id}");
         }
     }
+    let g = crate::settings::get().general;
+    for (id, key) in [
+        (NOTES_KEY, g.notes_shortcut),
+        (POMODORO_KEY, g.pomodoro_shortcut),
+    ] {
+        if !key.is_none() && !request(Change::Keys(id, hotkey_keys(&key))) {
+            log::warn!("Action shortcut {id} unavailable");
+        }
+    }
+}
+
+fn conflict(g: &crate::settings::General, launcher: Option<Shortcut>) -> bool {
+    let ctrl_alt = MOD_CONTROL.0 | MOD_ALT.0;
+    let mut used = vec![
+        (HOT_KEY_MODIFIERS(ctrl_alt), u32::from(b'M')),
+        (HOT_KEY_MODIFIERS(ctrl_alt | MOD_SHIFT.0), u32::from(b'A')),
+    ];
+    used.extend(launcher.map(keys));
+    for binding in [&g.island_shortcut, &g.notes_shortcut, &g.pomodoro_shortcut] {
+        if let Some(keys) = hotkey_keys(binding) {
+            if used.contains(&keys) {
+                return true;
+            }
+            used.push(keys);
+        }
+    }
+    false
+}
+
+#[test]
+fn detects_duplicate_bindings_by_virtual_key() {
+    let mut g = crate::settings::General::default();
+    assert!(!conflict(&g, Some(Shortcut::AltSpace)));
+    g.notes_shortcut = g.island_shortcut.clone();
+    g.notes_shortcut.label.clear();
+    assert!(conflict(&g, None));
+    g.notes_shortcut.key = u32::from(b'M');
+    assert!(conflict(&g, None));
+    g.notes_shortcut.key = 32;
+    assert!(conflict(&g, Some(Shortcut::CtrlAltSpace)));
+}
+
+pub(crate) fn bind_actions(
+    old: &crate::settings::General,
+    new: &crate::settings::General,
+) -> Result<(), String> {
+    if conflict(new, crate::launcher::launcher_shortcut()) {
+        return Err("That shortcut is already assigned in Topglint.".into());
+    }
+    let mut bound = Vec::new();
+    for (id, before, after) in [
+        (NOTES_KEY, &old.notes_shortcut, &new.notes_shortcut),
+        (POMODORO_KEY, &old.pomodoro_shortcut, &new.pomodoro_shortcut),
+        (ISLAND_KEY, &old.island_shortcut, &new.island_shortcut),
+    ] {
+        if before == after {
+            continue;
+        }
+        let apply = |id, key: &Hotkey| {
+            if id == ISLAND_KEY {
+                set_island_hotkey(key)
+            } else {
+                request(Change::Keys(id, hotkey_keys(key)))
+            }
+        };
+        bound.push((id, before));
+        if (id != ISLAND_KEY
+            && !after.is_none()
+            && (after.double || !(after.ctrl || after.win || after.alt)))
+            || !apply(id, after)
+        {
+            for (id, key) in bound.into_iter().rev() {
+                apply(id, key);
+            }
+            return Err(
+                "Shortcut unavailable. Use an unused Ctrl, Alt or Windows key combination.".into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Holds `shortcut` (or none). False when another app already holds it.
