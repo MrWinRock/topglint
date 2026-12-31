@@ -1,4 +1,10 @@
+import type { NotificationItem } from "../../ipc/notifications";
 import { en } from "../../i18n/en";
+
+export function matchesNotification(item: { app: string; title: string; body: string }, query: string) {
+  const needle = query.trim().toLocaleLowerCase();
+  return !needle || [item.app, item.title, item.body].some((value) => value.toLocaleLowerCase().includes(needle));
+}
 
 export interface Part {
   text: string;
@@ -38,6 +44,22 @@ export function arrivedLabel(at: number, now: number, locale = "en-GB", yesterda
 
 /** The notifications panel: up to three rows show, the rest scrolls. */
 export function notificationsContentSize(count: number): [width: number, height: number] {
-  if (count === 0) return [380, 120];
-  return [460, 38 + Math.min(count, 3) * 70];
+  if (count === 0) return [460, 152];
+  return [460, 108 + Math.min(count, 3) * 74];
+}
+
+/** Never combine unidentifiable senders or infer identity from message bodies. */
+export function groupNotifications(items: NotificationItem[]) {
+  const groups = new Map<string, NotificationItem[]>();
+  for (const item of [...items].sort((a, b) => b.arrivedAt - a.arrivedAt)) {
+    const conversation = item.conversationId?.trim();
+    const sender = item.sender?.trim() || item.title.trim();
+    const key = item.appId.trim() && (conversation || sender)
+      ? JSON.stringify([item.appId, conversation ? "conversation" : "sender", conversation || sender])
+      : String(item.id);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return [...groups].map(([key, entries]) => ({ key, entries }));
 }
