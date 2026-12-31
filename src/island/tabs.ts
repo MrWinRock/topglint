@@ -22,6 +22,7 @@ export const TABS: readonly TabDef[] = [
   { id: "notifications", hideable: true },
   { id: "shelf", hideable: true },
   { id: "clipboard", hideable: true },
+  { id: "notes", hideable: true },
 ];
 
 /**
@@ -43,7 +44,7 @@ export function visibleTabs(order: readonly string[], hidden: readonly string[],
 }
 
 /** Reserve the grid, Settings and edge padding even when tools are hidden. */
-export const TAB_BAR_WIDTH = 466;
+export const TAB_BAR_WIDTH = 478;
 export const TAB_ACTION_WIDTH = 31;
 export function tabWidth(count: number) {
   const available = TAB_BAR_WIDTH - 20 - 6 - 2 * TAB_ACTION_WIDTH;
@@ -59,4 +60,24 @@ export function tabDestination(key: string, index: number, count: number): numbe
     case "End": return count - 1;
     default: return null;
   }
+}
+
+/** A high-resolution scroll stream includes inertial events after the fingers lift. */
+export function wheelStep(
+  gesture: { last: number; distance: number; moved: boolean },
+  event: Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" | "timeStamp">,
+): -1 | 0 | 1 {
+  const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+  if (!delta) return 0;
+  if (event.timeStamp - gesture.last >= 170) {
+    gesture.distance = 0;
+    gesture.moved = false;
+  }
+  gesture.last = event.timeStamp;
+  if (gesture.moved) return 0;
+  if (gesture.distance * delta < 0) gesture.distance = 0;
+  gesture.distance += delta * (event.deltaMode === 0 ? 1 : 24);
+  if (Math.abs(gesture.distance) < 22) return 0;
+  gesture.moved = true;
+  return gesture.distance > 0 ? 1 : -1;
 }

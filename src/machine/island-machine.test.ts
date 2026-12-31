@@ -188,3 +188,13 @@ describe("dragging files", () => {
     expect(run({ type: "peek.show", id: "p" }, { type: "drag.enter" }).peek).toBeNull();
   });
 });
+
+it("opens notes from the launcher and restores manual hiding on dismissal", () => {
+  const hidden = reduce(initialState, { type: "visibility", visible: false });
+  const launcher = reduce(hidden, { type: "launcher.open" });
+  const notes = reduce(launcher, { type: "launcher.notes" });
+  expect(surfaceOf(notes)).toBe("expanded");
+  expect(notes.tab).toBe("notes");
+  expect(surfaceOf(reduce(notes, { type: "launcher.close" }))).toBe("expanded");
+  expect(surfaceOf(reduce(notes, { type: "close" }))).toBe("hidden");
+});

@@ -16,3 +16,15 @@ it("keeps navigation icon-only with four tabs or every tool enabled", () => {
     expect(html.replace(/<[^>]+>/g, "").trim()).toBe("");
   }
 });
+
+it("keeps badge changes inside the same icon slots", () => {
+  const render = (notes: number) => renderToStaticMarkup(
+    <TabBar tab="notes" hasMedia={false} counts={{ notes }} order={[]} hidden={[]}
+      gridOpen={false} onToggleGrid={() => {}} onSelect={() => {}} />
+  );
+  const first = render(0);
+  const many = render(100);
+  expect(many).toContain('aria-label="Notes (99+)"');
+  expect(many.match(/--tab-width:[^;]+/)?.[0]).toEqual(first.match(/--tab-width:[^;]+/)?.[0]);
+  expect(many.replace(/<[^>]+>/g, "").trim()).toBe("");
+});
