@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceBattery } from "../../ipc/devices";
-import { batteryTone, devicesContentSize, lowBatteryCount } from "./format";
+import { describeActivity } from "./PrivacyIndicators";
+import { batteryStatus, batteryTone, devicesContentSize, lowBatteryCount } from "./format";
 
 function device(overrides: Partial<DeviceBattery> = {}): DeviceBattery {
   return {
+    connected: true, lastCharge: null, sampledAt: null,
     id: "dev:1",
     name: "PRO X 2",
     kind: "mouse",
@@ -52,4 +54,19 @@ describe("lowBatteryCount", () => {
     ];
     expect(lowBatteryCount(items)).toBe(2);
   });
+});
+
+
+it("distinguishes absent readings, offline devices and low battery alerts", () => {
+  const missing = device({ percent: null });
+  expect(batteryStatus(missing, 1000)).toBe("No battery data");
+  expect(batteryStatus({ ...missing, connected: false, sampledAt: 10 }, 15000)).toBe("Disconnected · 5s ago");
+  expect(lowBatteryCount([device({ percent: 25 })], 25)).toBe(1);
+  expect(lowBatteryCount([device({ percent: 0 })], 0)).toBe(0);
+});
+
+it("describes simultaneous capture, revocation and release independently of mute", () => {
+  expect(describeActivity({ microphone: true, camera: true })).toBe("Microphone in use · Camera in use");
+  expect(describeActivity({ microphone: null, camera: false })).toBe("Microphone unavailable · Camera idle");
+  expect(describeActivity({ microphone: false, camera: false })).not.toContain("in use");
 });

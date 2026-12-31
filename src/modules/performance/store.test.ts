@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PerformanceSnapshot, SampleRequest } from "../../ipc/performance";
 import { targetFor } from "../../island/geometry";
 import { initialState, reduce, surfaceOf, TIMER_ACTIVITY, type IslandEvent } from "../../machine/island-machine";
-import { chartPath, idlePinSize, missingLabel, processMissingLabel } from "./PerformanceView";
+import { reading, chartPath, idlePinSize, missingLabel, processMissingLabel } from "./PerformanceView";
 import { createMonitor } from "./store";
 
 const snapshot: PerformanceSnapshot = {
@@ -174,7 +174,7 @@ describe("idle pin precedence and geometry", () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it("reserves wider idle pills for memory and network than for percent metrics", () => {
-    const base = targetFor("idle", false).width;
+    const base = targetFor("idle").width;
     expect(idlePinSize("cpu")[0]).toBeGreaterThan(base);
     expect(idlePinSize("gpu")[0]).toBe(idlePinSize("cpu")[0]);
     expect(idlePinSize("memory")[0]).toBeGreaterThan(idlePinSize("cpu")[0]);
@@ -218,4 +218,33 @@ describe("idle pin precedence and geometry", () => {
     }
     stop?.();
   });
+});
+
+
+it("renders rates and percentages consistently with missing GPU counters", () => {
+  expect(reading(snapshot, "gpu", "en", "Unavailable")).toBe("Unavailable");
+  expect(reading({ ...snapshot, gpu: 0 }, "gpu", "en", "Unavailable")).toBe("0%");
+  expect(reading(snapshot, "memory", "en", "Unavailable")).toBe("20%");
+  expect(reading({ ...snapshot, received: 1024 }, "network", "en", "Unavailable")).toBe("↓ 1 KiB/s");
+});
+
+it("slows background samples on power saver and marks delayed readings stale", async () => {
+  vi.useFakeTimers();
+  try {
+    const collect = vi.fn(async () => snapshot)
+      .mockResolvedValueOnce(snapshot)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const store = createMonitor(collect);
+    store.setIntervalMs(3000);
+    store.setPowerSaver(true);
+    const stop = store.watch("gpu", false);
+    await vi.advanceTimersByTimeAsync(5999);
+    expect(collect).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(3001);
+    expect(collect).toHaveBeenCalledTimes(2);
+    expect(store.get()).toMatchObject({ latest: null, stale: true });
+    stop();
+  } finally {
+    vi.useRealTimers();
+  }
 });

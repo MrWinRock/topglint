@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { DeviceBattery } from "../../ipc/devices";
 import { useT } from "../../i18n";
 import { TgEmptyState } from "../../ui/primitives";
-import { batteryTone, type BatteryTone } from "./format";
+import { PrivacyStatus } from "./PrivacyIndicators";
+import { useSettings } from "../../settings/store";
+import { batteryStatus, batteryTone, type BatteryTone } from "./format";
 import { BatteryTabIcon, BoltIcon, DeviceIcon, RefreshIcon } from "./icons";
 import { refreshDevicesNow, useDevices } from "./store";
 import "./devices.css";
@@ -15,7 +17,7 @@ function DeviceRing({ device, tone }: { device: DeviceBattery; tone: BatteryTone
   const stroke = 2.6;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
-  const fillRatio = device.percent !== null ? Math.max(0.03, Math.min(1, device.percent / 100)) : 1;
+  const fillRatio = device.percent !== null ? Math.max(0.03, Math.min(1, device.percent / 100)) : 0;
 
   return (
     <span className={`dev-ring dev-ring--${tone}`} aria-hidden="true">
@@ -45,16 +47,17 @@ function DeviceRing({ device, tone }: { device: DeviceBattery; tone: BatteryTone
   );
 }
 
-function DeviceCard({ device }: { device: DeviceBattery }) {
+function DeviceCard({ device, now }: { device: DeviceBattery; now: number }) {
   const messages = useT();
   const t = messages.devices;
-  const tone = batteryTone(device);
+  const tone = batteryTone(device, useSettings().general.batteryWarning);
   const transportLabel = t.transport[device.transport];
+  const percent = device.percent ?? device.lastCharge;
   const levelText =
-    device.percent !== null
-      ? `${device.approximate ? "~" : ""}${messages.percent(device.percent)}`
-      : (device.status ?? t.wired);
-  const subLabel = device.charging
+    percent !== null
+      ? `${device.approximate ? "~" : ""}${messages.percent(percent)}`
+      : (device.status ?? (device.wired ? t.wired : "—"));
+  const subLabel = device.transport === "bluetooth" ? batteryStatus(device, now) : device.charging
     ? t.charging
     : device.status && device.percent !== null
       ? `${device.status} · ${transportLabel}`
@@ -83,10 +86,13 @@ function DeviceCard({ device }: { device: DeviceBattery }) {
 
 export function DevicesView() {
   const t = useT().devices;
+  const [now, setNow] = useState(Date.now);
   const { devices, refreshing } = useDevices();
 
   useEffect(() => {
     void refreshDevicesNow();
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
   }, []);
 
   return (
@@ -96,6 +102,7 @@ export function DevicesView() {
           <span className="dev-title">{t.title}</span>
           {devices.length > 0 && <span className="dev-count">{t.count(devices.length)}</span>}
         </div>
+        <PrivacyStatus />
         <button
           type="button"
           className={`tg-icon-btn ${refreshing ? "tg-icon-btn--busy" : ""}`}
@@ -117,7 +124,7 @@ export function DevicesView() {
       ) : (
         <div className={`dev-grid ${devices.length === 1 ? "dev-grid--single" : ""}`}>
           {devices.map((device) => (
-            <DeviceCard key={device.id} device={device} />
+            <DeviceCard key={device.id} device={device} now={now} />
           ))}
         </div>
       )}

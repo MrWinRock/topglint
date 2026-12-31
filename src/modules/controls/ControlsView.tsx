@@ -4,7 +4,7 @@ import * as ctl from "../../ipc/controls";
 import type { Controls, RadioKind } from "../../ipc/controls";
 import { levelAt, shownLevel, stepLevel } from "./format";
 import { BluetoothIcon, HeadphonesIcon, MicIcon, SpeakerIcon, SunIcon, WifiIcon } from "./icons";
-import { applyBrightness, refreshControls, setOutputsOpen, useBrightness, useControls, useOutputsOpen } from "./store";
+import { applyBrightness, switchOutput, refreshControls, setOutputsOpen, useBrightness, useControls, useOutputsOpen } from "./store";
 import { useT } from "../../i18n";
 import "./controls.css";
 
@@ -216,14 +216,38 @@ function AppIcon({ src, name }: { src: string; name: string }) {
   );
 }
 
-function OutputDropdown({ outputs }: { outputs: Controls["outputs"] }) {
+function OutputDropdown({ outputs, close }: { outputs: Controls["outputs"]; close: () => void }) {
   const t = useT().controls;
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [cursor, setCursor] = useState(outputs.find(o => o.default)?.id ?? outputs[0]?.id);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const focused = outputs.some(o => o.id === cursor) ? cursor : outputs[0]?.id;
+  useEffect(() => {
+    buttons.current.get(focused)?.focus();
+  }, [focused]);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => { live.current = false; };
+  }, []);
   return (
     <motion.div
       key="outputs-dropdown"
       className="ctl-dropdown"
       role="listbox"
+      aria-busy={busy}
+      onKeyDown={event => {
+        const i = outputs.findIndex(o => o.id === focused);
+        const n = outputs.length;
+        const next = event.key === "ArrowDown" ? (i + 1) % n
+          : event.key === "ArrowUp" ? (i + n - 1) % n
+          : event.key === "Home" ? 0 : event.key === "End" ? n - 1 : null;
+        if (next == null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setCursor(outputs[next].id);
+      }}
       aria-label={t.outputs}
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
@@ -231,30 +255,32 @@ function OutputDropdown({ outputs }: { outputs: Controls["outputs"] }) {
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="ctl-dropdown-inner">
+        {error && <div className="ctl-error" role="alert">Couldn’t confirm output. Try again.</div>}
         {outputs.map((o) => {
-          const active = chosen ? chosen === o.id : o.default;
+          const active = o.default;
           const kindLabel = t.deviceKind[o.form] ?? t.deviceKind.other;
           return (
             <button
               key={o.id}
               type="button"
               role="option"
+              aria-disabled={busy}
+              ref={el => { if (el) buttons.current.set(o.id, el); else buttons.current.delete(o.id); }}
+              tabIndex={focused === o.id ? 0 : -1}
+              onFocus={() => setCursor(o.id)}
               aria-selected={active}
               className={`ctl-output ${active ? "ctl-output--on" : ""}`}
               title={o.name}
-              onClick={(e) => {
+              onClick={async e => {
                 e.stopPropagation();
-                setChosen(o.id);
-                ctl
-                  .setOutput(o.id)
-                  .catch(ignore)
-                  .finally(() => {
-                    refreshControls();
-                    setTimeout(() => {
-                      setChosen(null);
-                      setOutputsOpen(false);
-                    }, 220);
-                  });
+                if (busy) return;
+                setBusy(true);
+                setError(false);
+                const confirmed = await switchOutput(o.id);
+                if (!live.current) return;
+                setBusy(false);
+                if (confirmed) close();
+                else setError(true);
               }}
             >
               <span className={`ctl-output-badge ${active ? "ctl-output-badge--on" : ""}`}>
@@ -493,6 +519,11 @@ export function ControlsView() {
   const controls = useControls();
   const brightness = useBrightness();
   const outputsOpen = useOutputsOpen();
+  const trigger = useRef<HTMLButtonElement>(null);
+  function closeOutputs() {
+    setOutputsOpen(false);
+    trigger.current?.focus();
+  }
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -500,11 +531,12 @@ export function ControlsView() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        setOutputsOpen(false);
+        e.preventDefault();
+        closeOutputs();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [outputsOpen]);
 
   if (!controls) return <div className="ctl" />;
@@ -544,6 +576,7 @@ export function ControlsView() {
       </div>
 
       <div className="ctl-audio-card">
+        {!outputs.length && <span role="status">{t.output} · {t.noOutput}</span>}
         {outputs.length > 0 && (
           <div className="ctl-output-wrap">
             <button
@@ -551,6 +584,13 @@ export function ControlsView() {
               className={`ctl-current ${outputsOpen ? "ctl-current--open" : ""}`}
               aria-expanded={outputsOpen}
               aria-haspopup="listbox"
+              ref={trigger}
+              onKeyDown={event => {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setOutputsOpen(true);
+                }
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 setOutputsOpen(!outputsOpen);
@@ -561,7 +601,7 @@ export function ControlsView() {
               </span>
               <span className="ctl-current-text">
                 <span className="ctl-current-label">{t.output}</span>
-                <span className="ctl-current-name">{current?.name ?? t.noOutput}</span>
+                <span className="ctl-current-name" aria-live="polite">{current?.name ?? t.noOutput}</span>
               </span>
               {current?.battery != null && (
                 <span className={`ctl-output-battery ${current.battery <= 15 ? "ctl-output-battery--low" : ""}`}>
@@ -575,7 +615,7 @@ export function ControlsView() {
             </button>
 
             <AnimatePresence initial={false}>
-              {outputsOpen && <OutputDropdown outputs={outputs} />}
+              {outputsOpen && <OutputDropdown outputs={outputs} close={closeOutputs} />}
             </AnimatePresence>
           </div>
         )}

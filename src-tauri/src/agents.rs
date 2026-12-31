@@ -2441,7 +2441,7 @@ pub fn start(app: &AppHandle) {
     // Topglint moved (a new install folder), or listens to more than it did:
     // the hooks follow. Not from a development build, which would point
     // them at itself.
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) || std::env::var_os("TOPGLINT_IDLE_BENCH").is_some() {
         return;
     }
     let handle = app.clone();
@@ -3044,7 +3044,10 @@ pub fn agents_quiet() -> bool {
 /// Do Not Disturb, nor when the setting is off.
 #[tauri::command]
 pub fn agents_sound(kind: String) {
-    if !crate::settings::get().agents.sound || crate::platform::notifications_quiet() {
+    if !crate::settings::get().agents.sound
+        || crate::peeks::focus_blocks_agents()
+        || crate::platform::notifications_quiet()
+    {
         return;
     }
     let alias = match kind.as_str() {

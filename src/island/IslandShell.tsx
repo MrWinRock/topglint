@@ -1,8 +1,8 @@
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { containsPointer, FLOAT_GAP, type Box, type ShellTarget } from "./geometry";
 import { bodyPath, SIDE_PAD, silhouetteWidth } from "./shell";
-import { DURATIONS, slowed, SPRINGS, type Spring } from "./springs";
+import { shellTransition } from "./springs";
 
 interface IslandShellProps {
   /** Where the shell is heading. A new target can interrupt an animation. */
@@ -19,10 +19,7 @@ interface IslandShellProps {
   children?: ReactNode;
 }
 
-/**
- * Resize from the current bounds without inheriting spring velocity when a
- * hover or rapid tab switch interrupts a transition. The clip follows the same values.
- */
+/** Retarget from the displayed bounds, with no momentum from the previous resize. */
 export function IslandShell({
   target,
   initial,
@@ -42,24 +39,24 @@ export function IslandShell({
   const y = useMotionValue(initial.y);
 
   const { width: tw, height: th, topRadius: ttr, bottomRadius: tbr, fill: tfill, y: ty } = target;
-  useEffect(() => {
-    const spring = (s: Spring, zeroVelocity = false) =>
-      reducedMotion
-        ? { type: "tween" as const, duration: 0.1, ease: "easeOut" as const }
-        : { ...slowed(s, timeScale), ...(zeroVelocity ? { velocity: 0 } : {}) };
-    const tween = (seconds: number) => ({
-      duration: (reducedMotion ? 0.08 : seconds) * timeScale,
-      ease: "easeOut" as const,
+  useLayoutEffect(() => {
+    const values = [width, height, topRadius, bottomRadius, fill, y];
+    const from = values.map(value => value.get());
+    const to = [tw, th, ttr, tbr, tfill, ty];
+    if (to.every((end, i) => end === from[i])) return;
+    if (reducedMotion) {
+      values.forEach((value, i) => value.set(to[i]));
+      return;
+    }
+    const distance = Math.hypot(tw - from[0], th - from[1]);
+    const closing = th < from[1] || (th === from[1] && tw < from[0]);
+    const animation = animate(0, 1, {
+      ...shellTransition(closing, reducedMotion, timeScale, distance),
+      onUpdate(progress) {
+        values.forEach((value, i) => value.set(from[i] + (to[i] - from[i]) * progress));
+      },
     });
-    // Zero initial velocity on retargeting lets critically damped springs reverse
-    // cleanly on rapid hover or tab switches without inheriting opposing momentum.
-    const resize = spring(SPRINGS.shell, true);
-    animate(width, tw, resize);
-    animate(height, th, resize);
-    animate(topRadius, ttr, resize);
-    animate(bottomRadius, tbr, resize);
-    animate(y, ty, spring(SPRINGS.y));
-    animate(fill, tfill, tween(DURATIONS.fill));
+    return () => animation.stop();
   }, [tw, th, ttr, tbr, tfill, ty, timeScale, reducedMotion, width, height, topRadius, bottomRadius, fill, y]);
 
   // A shrinking shell can receive enter before the pointer reaches the compact notch.

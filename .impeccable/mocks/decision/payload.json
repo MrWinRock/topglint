@@ -1,0 +1,259 @@
+{
+  "title": "Choose Topglint's new visual world",
+  "question": "Replace Quiera's dark notch and sidebar layout with a completely original Topglint identity, theme, and layout. Pick a world, steer, or re-roll.",
+  "options": [
+    {
+      "id": "swiss-timetable",
+      "kind": "assigned",
+      "label": "Swiss Timetable",
+      "kicker": "THE ROLL",
+      "lineage": "SBB modular railway timetables and European station signage",
+      "thesis": "Daylight enamel precision with a deep railway-navy command header and signal-red live needles.",
+      "palette": [
+        "#f2f3f5",
+        "#132238",
+        "#ffffff",
+        "#d92323",
+        "#16794b"
+      ],
+      "materials": [
+        "enamel ground",
+        "hairline timetable grid",
+        "signal red datum"
+      ],
+      "viewport": "Top-docked crisp light-enamel island with a compact left navigation rail and tabular live cells; Settings switches from a sidebar to a deep-navy top command ribbon over a 2-column visual modular grid.",
+      "risk": "Feels clinical if whitespace and active signal-red emphasis are under-calibrated.",
+      "raised": [
+        {
+          "from": "Emigre Bitmap Specimen",
+          "raise": "Unapologetic typographic scale contrast between hero tabular numerals and crisp hairline metadata."
+        },
+        {
+          "from": "Factory Records Catalog Sleeve",
+          "raise": "Zero redundant labeling — every module states each title and status once in its cleanest form."
+        },
+        {
+          "from": "Jet-Age Ticket Wallet",
+          "raise": "Committed deep-navy header authority anchoring high-contrast white work cells below."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/swiss-timetable.html",
+      "comp": ".impeccable/mocks/decision/swiss-timetable.png"
+    },
+    {
+      "id": "alabaster-drafting",
+      "kind": "pick",
+      "label": "Alabaster Drafting Studio",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Architectural drafting vellum and blueprint specification sheets",
+      "thesis": "Warm daylight paper and blueprint cobalt craft built like an architect's desk instrument.",
+      "palette": [
+        "#f4f2ec",
+        "#fcfbf8",
+        "#17191c",
+        "#1d4ed8",
+        "#c83a2b"
+      ],
+      "materials": [
+        "warm limestone paper",
+        "vellum cards",
+        "blueprint cobalt rule"
+      ],
+      "viewport": "Detached warm-alabaster top capsule with a 2px cobalt bottom measurement bar; Settings uses a horizontal studio ribbon and live two-column inspector with tactile blueprint switches.",
+      "risk": "Familiar contemporary daylight studio lane — the safest departure from pitch-black utilities.",
+      "html": ".impeccable/mocks/decision/alabaster-drafting.html",
+      "comp": ".impeccable/mocks/decision/alabaster-drafting.png"
+    },
+    {
+      "id": "midnight-transit",
+      "kind": "challenger",
+      "catalogId": "wayfinding-cartography-signage-midnight-transit-diagram",
+      "label": "Midnight Transit Enamel",
+      "verdict": "competitive",
+      "lineage": "Midnight-blue enamel metropolitan rail murals",
+      "thesis": "Luminous midnight-blue enamel (never flat black) where color-coded routes organize live streams.",
+      "palette": [
+        "#0b1e3b",
+        "#132c52",
+        "#f8fafc",
+        "#e53935",
+        "#38bdf8",
+        "#f59e0b"
+      ],
+      "materials": [
+        "vitreous midnight enamel",
+        "porcelain typography",
+        "orthogonal route inks"
+      ],
+      "viewport": "Deep midnight-blue enamel island with color-coded orthogonal route indicators for Music, Agents, Timer, and Calendar; Settings uses a horizontal route bar and split live-preview canvas.",
+      "case": "Gives dark-desktop users a rich, unmistakable enamel identity completely distinct from Quiera's flat black.",
+      "risk": "Multi-line route colors turn noisy if more than one live stream lights up simultaneously.",
+      "html": ".impeccable/mocks/decision/midnight-transit.html",
+      "comp": ".impeccable/mocks/decision/midnight-transit.png",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram.webp"
+    },
+    {
+      "id": "split-flap-concourse",
+      "kind": "challenger",
+      "catalogId": "signals-instruments-split-flap-concourse",
+      "label": "Split-Flap Concourse",
+      "verdict": "competitive",
+      "lineage": "European rail concourse split-flap departure boards",
+      "thesis": "Brushed warm steel and cellular departure columns where layout never shifts, only live values update.",
+      "palette": [
+        "#252930",
+        "#16191e",
+        "#f4f5f7",
+        "#f59e0b",
+        "#ef4444"
+      ],
+      "materials": [
+        "brushed steel frame",
+        "matte mechanical cells",
+        "amber status lamps"
+      ],
+      "viewport": "Industrial titanium-framed top bar with crisp cellular time, media, and agent columns plus amber waiting lamps; Settings adopts a fixed-column concourse header and crisp cell controls.",
+      "case": "Physically embodies zero-shift spatial stability in a tactile dark mechanical world far from Quiera.",
+      "risk": "Heavy cell borders can feel overly utilitarian if spacing is not kept generous.",
+      "html": ".impeccable/mocks/decision/split-flap-concourse.html",
+      "comp": ".impeccable/mocks/decision/split-flap-concourse.png",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse.webp"
+    },
+    {
+      "id": "orienteering-course",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-orienteering-map",
+      "label": "Orienteering Course Sheet",
+      "verdict": "competitive",
+      "lineage": "ISOM orienteering maps and ranked control description tables",
+      "thesis": "Crisp white terrain underneath with a vivid course-violet layer reserved strictly for the active task.",
+      "palette": [
+        "#f7f8f5",
+        "#eef1ea",
+        "#162019",
+        "#6d28d9",
+        "#b45309"
+      ],
+      "materials": [
+        "crisp map paper",
+        "ranked legend cells",
+        "course-violet focus rings"
+      ],
+      "viewport": "Light high-contrast island with ranked control-table rows and circular course-violet markers on the active task; Settings uses a top course-tab strip with compact symbol-table rows.",
+      "case": "Carries violet focus lineage onto a clean daylight surface with unmatched structured scanability.",
+      "risk": "Can feel stark if olive-neutral secondary tints are pushed too light.",
+      "html": ".impeccable/mocks/decision/orienteering-course.html",
+      "comp": ".impeccable/mocks/decision/orienteering-course.png",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-orienteering-map-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/notation-diagram-systems-orienteering-map.webp"
+    },
+    {
+      "id": "emigre-bitmap",
+      "kind": "challenger",
+      "catalogId": "emigre-bitmap-specimen",
+      "label": "Emigre Bitmap Specimen",
+      "verdict": "declined",
+      "lineage": "1980s Emigre digital bitmap typography specimens",
+      "thesis": "Coarse pixel-locked display headings over dense newsprint columns.",
+      "palette": [
+        "#f5f3ee",
+        "#111111",
+        "#ff2a6d"
+      ],
+      "materials": [
+        "newsprint",
+        "coarse pixel type",
+        "dot matrix"
+      ],
+      "viewport": "Pixel-stepped display clock over newsprint columns.",
+      "case": "Coarse bitmap letterforms hurt glanceable legibility across 100%–200% Windows DPI scaling.",
+      "kept": "Unapologetic typographic scale contrast between hero numerals and hairline metadata.",
+      "risk": "Sacrifices Windows desktop legibility for graphic nostalgia.",
+      "hero": "https://impeccable.style/worlds/cards/emigre-bitmap-specimen-hero.webp"
+    },
+    {
+      "id": "saville-catalog",
+      "kind": "challenger",
+      "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+      "label": "Factory Records Catalog Sleeve",
+      "verdict": "declined",
+      "lineage": "Peter Saville Factory Records catalog sleeves",
+      "thesis": "Matte black sleeve with coded color blocks replacing text labels.",
+      "palette": [
+        "#0b0b0c",
+        "#ffffff",
+        "#3b82f6",
+        "#ef4444"
+      ],
+      "materials": [
+        "matte black card",
+        "white hairline plots",
+        "color-code strips"
+      ],
+      "viewport": "Unlabeled matte-black surface with encoded color strip.",
+      "case": "Matte black repeats Quiera's discarded mood, and hidden labels fail immediate tool operation.",
+      "kept": "Zero redundant labeling — every module states each title and status once.",
+      "risk": "Cryptic controls slow down rapid task completion.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    },
+    {
+      "id": "jet-age-wallet",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+      "label": "Jet-Age Ticket Wallet",
+      "verdict": "declined",
+      "lineage": "Mid-century airline coupon wallets and baggage tags",
+      "thesis": "Sequential tear-off carbon coupons in carrier navy and red.",
+      "palette": [
+        "#ffffff",
+        "#142544",
+        "#c82829",
+        "#4c3f91"
+      ],
+      "materials": [
+        "coupon paper stock",
+        "carbon numerals",
+        "stamped status marks"
+      ],
+      "viewport": "Stacked coupon tabs representing sequential legs.",
+      "case": "Sequential tear-off travel coupons do not map cleanly to parallel desktop utilities.",
+      "kept": "Committed deep-navy header authority over high-contrast white work cards.",
+      "risk": "Retro travel metaphor adds costume friction to daily developer work.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-jet-age-ticket-wallet-hero.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "code",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Windows 11 Fluent Native",
+    "thesis": "Pure native Windows 11 Mica surface, Segoe UI Variable hierarchy, and system accent — clean and familiar with zero Quiera black-notch styling.",
+    "palette": [
+      "#f3f3f3",
+      "#ffffff",
+      "#1b1b1b",
+      "#0067c0"
+    ],
+    "materials": [
+      "Mica daylight backdrop",
+      "1px subtle elevation stroke",
+      "Windows 11 Fluent controls"
+    ],
+    "viewport": "Detached top Fluent flyout bar and standard Windows 11 top-header Settings cards.",
+    "risk": "Blends seamlessly into Windows 11 rather than standing out with its own signature personality.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

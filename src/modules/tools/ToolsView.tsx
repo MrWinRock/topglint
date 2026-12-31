@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { setIslandKeyboard } from "../../ipc/island";
 import { translateText, type TranslateResult } from "../../ipc/tools";
-import type { Size } from "../../island/geometry";
+import { useModules } from "../extensions/library";
+import { ModulePanel } from "../extensions/ModulePanel";
+import { MODULE_SIZE } from "../extensions/runtime";
 import { localeOf, useLang, useT } from "../../i18n";
 import { TgSegmented } from "../../ui/primitives";
 import { calculate, formatNumber } from "../launcher/calc";
@@ -18,9 +20,9 @@ import {
 import { ensureRates, useRates } from "./ratesStore";
 import "./tools.css";
 
-export const TOOLS_PANEL_SIZE: Size = [460, 268, 26];
+export const TOOLS_PANEL_SIZE = MODULE_SIZE;
 
-type ToolMode = "translate" | "convert";
+type ToolMode = "translate" | "convert" | "modules";
 
 const STORAGE_FROM = "topglint.tools.trFrom";
 const STORAGE_TO = "topglint.tools.trTo";
@@ -372,7 +374,9 @@ function ConvertPane() {
 /** The Tools tab: Translate, Quick Math, Units, and Live Currency Converter. */
 export function ToolsView() {
   const t = useT().tools;
-  const [mode, setMode] = useState<ToolMode>(lastMode);
+  const items = useModules();
+  const [selected, setMode] = useState<ToolMode>(lastMode);
+  const mode = selected === "modules" && !items?.length ? "translate" : selected;
 
   useEffect(() => {
     lastMode = mode;
@@ -389,9 +393,10 @@ export function ToolsView() {
         options={[
           { value: "translate", label: t.translate },
           { value: "convert", label: t.mathCurrency },
+          ...(items?.length ? [{ value: "modules" as const, label: "Modules" }] : []),
         ]}
       />
-      {mode === "translate" ? <TranslatePane /> : <ConvertPane />}
+      {mode === "modules" && items ? <ModulePanel items={items} /> : mode === "translate" ? <TranslatePane /> : <ConvertPane />}
     </div>
   );
 }

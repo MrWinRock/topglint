@@ -17,20 +17,28 @@ export function devicesContentSize(count: number): [width: number, height: numbe
 
 export type BatteryTone = "good" | "warn" | "low" | "wired";
 
-export function batteryTone(device: Pick<DeviceBattery, "percent" | "charging" | "wired">): BatteryTone {
+export function batteryTone(device: Pick<DeviceBattery, "percent" | "charging" | "wired">, threshold = LOW_BATTERY_THRESHOLD): BatteryTone {
   if (device.charging) return "good";
   if (device.percent === null) return "wired";
-  if (device.percent <= LOW_BATTERY_THRESHOLD) return "low";
+  if (threshold > 0 && device.percent <= threshold) return "low";
   if (device.percent <= WARN_BATTERY_THRESHOLD) return "warn";
   return "good";
 }
 
-export function lowBatteryCount(devices: readonly DeviceBattery[]): number {
+export function lowBatteryCount(devices: readonly DeviceBattery[], threshold = LOW_BATTERY_THRESHOLD): number {
   let count = 0;
   for (const d of devices) {
-    if (!d.charging && !d.wired && d.percent !== null && d.percent <= LOW_BATTERY_THRESHOLD) {
+    if (threshold > 0 && d.connected && !d.charging && !d.wired && d.percent !== null && d.percent <= threshold) {
       count++;
     }
   }
   return count;
+}
+
+export function batteryStatus(device: DeviceBattery, now: number): string {
+  const age = device.sampledAt == null ? null : Math.max(0, Math.floor(now / 1000) - device.sampledAt);
+  const when = age === null ? "" : age < 60 ? age + "s ago" : Math.floor(age / 60) + "m ago";
+  if (!device.connected) return ["Disconnected", when].filter(Boolean).join(" · ");
+  if (device.percent === null) return when ? "Last read " + when : "No battery data";
+  return when;
 }

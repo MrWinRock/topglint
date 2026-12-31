@@ -10,7 +10,7 @@ import {
 } from "../../ipc/performance";
 import type { Size } from "../../island/geometry";
 import { updateSettings, useSettings } from "../../settings/store";
-import { HISTORY_MS, monitor, type HistoryPoint, type MonitorState, type Sample } from "./store";
+import { HISTORY_MS, monitor, setIntervalPreference, type HistoryPoint, type MonitorState, type Sample } from "./store";
 import "./performance.css";
 
 /** Compact idle island size reserving width for the clock and changing digits. */
@@ -62,9 +62,9 @@ function useMonitor(metric: Metric, panel: boolean, active: boolean) {
   return useSyncExternalStore(monitor.subscribe, monitor.get);
 }
 
-/** Consistent readable byte units across all performance views (KB / MB / GB / TB). */
+/** Consistent readable byte units across all performance views (KiB / MiB / GiB / TiB). */
 function compactBytes(value: number, lang: Lang, rate = false) {
-  const units = ["B", "KB", "MB", "GB", "TB"];
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
   const index = Math.min(4, Math.floor(Math.log(Math.max(1, value)) / Math.log(1024)));
   const amount = (value / 1024 ** index).toLocaleString(localeOf(lang), { maximumFractionDigits: index >= 2 ? 1 : 0 });
   return `${amount} ${units[index]}${rate ? "/s" : ""}`;
@@ -94,29 +94,20 @@ function formatDuration(secs: number) {
   return `${m}m`;
 }
 
-function reading(s: PerformanceSnapshot | null, metric: Metric, lang: Lang, missing: string) {
+export function reading(s: PerformanceSnapshot | null, metric: Metric, lang: Lang, missing: string) {
   if (!s) return missing;
   if (metric === "network") return s.received == null ? missing : "↓ " + compactBytes(s.received, lang, true);
-  if (metric === "memory") return s.memoryUsed == null ? missing : compactBytes(s.memoryUsed, lang);
+  if (metric === "memory") return s.memoryUsed == null || !s.memoryTotal ? missing : formatPct(Math.round((100 * s.memoryUsed) / s.memoryTotal), lang);
   const value = s[metric];
-  return value == null ? missing : Math.round(value).toLocaleString(localeOf(lang), { style: "unit", unit: "percent" });
+  return value == null ? missing : formatPct(Math.round(value), lang);
 }
 
 function cardReading(s: PerformanceSnapshot | null, tab: PanelTab, lang: Lang) {
   if (!s) return "—";
-  if (tab === "cpu") return s.cpu == null ? "—" : formatPct(Math.round(s.cpu), lang);
-  if (tab === "gpu") return s.gpu == null ? "—" : formatPct(Math.round(s.gpu), lang);
-  if (tab === "memory") {
-    if (s.memoryUsed == null || !s.memoryTotal) return "—";
-    return formatPct(Math.round((100 * s.memoryUsed) / s.memoryTotal), lang);
-  }
+  if (isPinnableMetric(tab)) return reading(s, tab, lang, "—");
   if (tab === "drives") {
     if (s.diskRead == null && s.diskWrite == null) return "—";
     return compactBytes((s.diskRead ?? 0) + (s.diskWrite ?? 0), lang, true);
-  }
-  if (tab === "network") {
-    if (s.received == null && s.sent == null) return "—";
-    return compactBytes((s.received ?? 0) + (s.sent ?? 0), lang, true);
   }
   if (tab === "battery") {
     return s.battery ? formatPct(s.battery.percent, lang) : "—";
@@ -395,7 +386,7 @@ function HorizontalBars({
             <div
               className="perf-hbar-fill"
               style={{
-                width: `${Math.max(2, Math.min(100, item.pct)).toFixed(1)}%`,
+                width: `${Math.max(0, Math.min(100, item.pct)).toFixed(1)}%`,
                 background: item.color,
               }}
             />
@@ -750,7 +741,7 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
           <div className="perf-hbar-row">
             <div className="perf-hbar-head">
               <span>{t.inUse}</span>
-              <strong>{total ? `${compactBytes(used, lang)} / ${compactBytes(total, lang)}` : "—"}</strong>
+              <strong>{s?.memoryUsed != null && total ? `${compactBytes(used, lang)} / ${compactBytes(total, lang)}` : "—"}</strong>
             </div>
             <div className="perf-hbar-track perf-hbar-track--multi">
               <div className="perf-hbar-fill" style={{ width: `${usedPct.toFixed(1)}%`, background: "var(--accent-brand)" }} />
@@ -760,7 +751,7 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
           <div className="perf-hbar-row">
             <div className="perf-hbar-head">
               <span>{t.committed}</span>
-              <strong>{commitLimit ? `${compactBytes(committed, lang)} / ${compactBytes(commitLimit, lang)}` : "—"}</strong>
+              <strong>{s?.memoryCommitted != null && commitLimit ? `${compactBytes(committed, lang)} / ${compactBytes(commitLimit, lang)}` : "—"}</strong>
             </div>
             <div className="perf-hbar-track">
               <div className="perf-hbar-fill" style={{ width: `${Math.min(100, commitPct).toFixed(1)}%`, background: "var(--highlight)" }} />
@@ -828,8 +819,8 @@ function MiddleBottom({ tab, s, lang }: { tab: PanelTab; s: PerformanceSnapshot 
         <SectionHeading label={t.throughput} />
         <HorizontalBars
           items={[
-            { label: `↓ ${t.receive}`, valueText: compactBytes(rx, lang, true), pct: (100 * rx) / peak, color: "var(--accent-brand)" },
-            { label: `↑ ${t.send}`, valueText: compactBytes(tx, lang, true), pct: (100 * tx) / peak, color: "var(--success)" },
+            { label: `↓ ${t.receive}`, valueText: s?.received == null ? "—" : compactBytes(rx, lang, true), pct: (100 * rx) / peak, color: "var(--accent-brand)" },
+            { label: `↑ ${t.send}`, valueText: s?.sent == null ? "—" : compactBytes(tx, lang, true), pct: (100 * tx) / peak, color: "var(--success)" },
           ]}
         />
       </>
@@ -860,7 +851,7 @@ export function PerformanceView({ active = true }: { active?: boolean }) {
   const pinnable = isPinnableMetric(tab);
   const pinned = pinnable && settingsPin === tab;
   const s = state.latest;
-  const missing = missingLabel(state, t.collecting, t.unavailable);
+  const missing = state.stale ? "Stale" : missingLabel(state, t.collecting, t.unavailable);
   const resourceButtons = useRef<(HTMLButtonElement | null)[]>([]);
 
   const visibleTabs: PanelTab[] = s?.battery
@@ -893,44 +884,57 @@ export function PerformanceView({ active = true }: { active?: boolean }) {
   return (
     <section className="perf" onClick={(event) => event.stopPropagation()}>
       <div className="perf-cards" style={{ gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))` }}>
-        {visibleTabs.map((key, index) => (
-          <button
-            key={key}
-            type="button"
-            ref={(el) => {
-              resourceButtons.current[index] = el;
-            }}
-            className="perf-card"
-            aria-pressed={key === effectiveTab}
-            onClick={() => selectTab(key)}
-            onKeyDown={(event) => onResourceKeyDown(event, index)}
-          >
-            <div className="perf-card-top">
-              <span className="perf-card-label">{t[key]}</span>
-              <strong className="perf-card-value">{cardReading(s, key, lang)}</strong>
-            </div>
-            {key === "battery" ? (
-              <div className="perf-card-bar">
-                <div
-                  className="perf-card-bar-fill"
-                  style={{
-                    width: `${s?.battery?.percent ?? 0}%`,
-                    background: batteryColor(s?.battery?.percent ?? 0),
-                  }}
-                />
+        {visibleTabs.map((key, index) => {
+          const value = cardReading(s, key, lang);
+          const description = value === "—" ? missing : value;
+          return (
+            <button
+              key={key}
+              type="button"
+              ref={(el) => {
+                resourceButtons.current[index] = el;
+              }}
+              className="perf-card"
+              title={description}
+              aria-label={[t[key], description].join(" ")}
+              aria-pressed={key === effectiveTab}
+              onClick={() => selectTab(key)}
+              onKeyDown={(event) => onResourceKeyDown(event, index)}
+            >
+              <div className="perf-card-top">
+                <span className="perf-card-label">{t[key]}</span>
+                <strong className="perf-card-value">{state.stale ? missing : value}</strong>
               </div>
-            ) : (
-              <MiniSparkline history={state.history} tab={key} />
-            )}
-          </button>
-        ))}
+              {key === "battery" ? (
+                <div className="perf-card-bar">
+                  <div
+                    className="perf-card-bar-fill"
+                    style={{
+                      width: `${s?.battery?.percent ?? 0}%`,
+                      background: batteryColor(s?.battery?.percent ?? 0),
+                    }}
+                  />
+                </div>
+              ) : (
+                <MiniSparkline history={state.history} tab={key} />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="perf-body">
         <LeftColumn tab={effectiveTab} s={s} lang={lang} missing={missing} />
 
         <div className="perf-col-mid">
-          <SectionHeading label={t.usageHistory} />
+          <div className="perf-section-head">
+            {t.usageHistory}
+            <select className="perf-interval" aria-label="Refresh interval" title="Refresh interval"
+              value={state.interval} onChange={e => setIntervalPreference(Number(e.target.value))}>
+              <option value={0}>Auto</option>
+              {[1, 2, 3].map(seconds => <option key={seconds} value={seconds * 1000}>{seconds} s</option>)}
+            </select>
+          </div>
           <UsageHistory history={state.history} tab={effectiveTab} lang={lang} />
           <MiddleBottom tab={effectiveTab} s={s} lang={lang} />
         </div>
@@ -993,7 +997,7 @@ export function PerformancePin({ metric, active = true }: { metric: Metric; acti
   const state = useMonitor(metric, false, active);
   const t = useT().performance;
   const lang = useLang();
-  const value = reading(state.latest, metric, lang, "—");
+  const value = reading(state.latest, metric, lang, state.stale ? "Stale" : missingLabel(state, t.collecting, t.unavailable));
   return (
     <span className="perf-pin" title={metric === "network" ? t.receive : t[metric]}>
       <span>{t[metric]}</span> {value}

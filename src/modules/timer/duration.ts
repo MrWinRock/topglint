@@ -1,3 +1,4 @@
+import { durations } from "./pomodoro";
 import { normalize } from "../launcher/search";
 
 /** A timer the launcher offers to start. */
@@ -11,7 +12,6 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 /** Longer is not a timer any more. */
 const MAX_MS = 24 * HOUR;
-const POMODORO_MS = 25 * MINUTE;
 /** Offered when only the word "timer" is typed. */
 const SUGGESTED_MINUTES = [1, 5, 10, 15];
 
@@ -67,7 +67,7 @@ export function parseDuration(text: string, bare = false): number | null {
  */
 export function timerRequests(query: string): TimerRequest[] {
   const q = normalize(query).trim();
-  if (q.length >= 4 && "pomodoro".startsWith(q)) return [{ ms: POMODORO_MS, pomodoro: true }];
+  if (q.length >= 4 && "pomodoro".startsWith(q)) return [{ ms: durations().work * MINUTE, pomodoro: true }];
   const keyword = KEYWORDS.find((k) => q.startsWith(k));
   const rest = keyword ? q.slice(keyword.length).trim() : q;
   if (keyword && !rest) return SUGGESTED_MINUTES.map((m) => ({ ms: m * MINUTE, pomodoro: false }));

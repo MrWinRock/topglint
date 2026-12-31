@@ -7,6 +7,7 @@ export interface UpdateStatus {
   manualOnly: boolean;
   /** The newer version found, if any. */
   available: string | null;
+  checked: boolean;
   checking: boolean;
   installing: boolean;
   /** Why the last check or install failed. */

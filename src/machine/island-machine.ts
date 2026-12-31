@@ -19,7 +19,7 @@ export interface PeekState {
 }
 
 /** What the open panel shows: "home" is the player, or the clock without music. */
-export type Tab = "home" | "timer" | "calendar" | "weather" | "tools" | "agents" | "controls" | "devices" | "performance" | "mirror" | "shelf" | "clipboard" | "notifications" | "progress";
+export type Tab = "home" | "timer" | "calendar" | "weather" | "tools" | "agents" | "controls" | "devices" | "performance" | "mirror" | "shelf" | "clipboard" | "notifications" | "progress" | "notes";
 
 /** The notification peek: opening the island over it leads to its tab. */
 export const NOTIFICATION_PEEK = "system:notification";
@@ -99,6 +99,7 @@ export type IslandEvent =
   | { type: "drag.enter" }
   | { type: "drag.leave" }
   | { type: "drag.drop" }
+  | { type: "launcher.notes" }
   | { type: "launcher.open" }
   | { type: "launcher.close" };
 
@@ -129,6 +130,9 @@ export function reduce(state: IslandState, event: IslandEvent): IslandState {
     case "launcher.open":
       // It replaces whatever shows, even over a fullscreen app.
       return { ...state, launcher: true, open: false, peek: null, dragging: false };
+
+    case "launcher.notes":
+      return { ...state, launcher: false, open: true, tab: "notes", dragging: false, peek: null };
 
     case "launcher.close":
       return state.launcher ? { ...state, launcher: false } : state;
@@ -200,7 +204,8 @@ export function reduce(state: IslandState, event: IslandEvent): IslandState {
 
 export function surfaceOf(state: IslandState): Surface {
   if (state.launcher) return "launcher";
-  if (!state.visible) return "hidden";
+  // A launcher command may open Notes temporarily over a hidden island.
+  if (!state.visible && !(state.open && state.tab === "notes")) return "hidden";
   if (state.open) return "expanded";
   if (state.peek) return "peek";
   if (primaryActivity(state.activities)) return "activity";

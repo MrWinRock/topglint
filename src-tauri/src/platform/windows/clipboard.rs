@@ -131,6 +131,11 @@ fn read_change(hwnd: HWND) {
     let Some(content) = read_content() else {
         return;
     };
+    // A different app may have replaced the clipboard since the privacy check.
+    // The listener will evaluate that sequence separately.
+    if unsafe { GetClipboardSequenceNumber() } != sequence {
+        return;
+    }
     if let Some(handler) = HANDLER.get()
         && let Ok(handler) = handler.lock()
     {

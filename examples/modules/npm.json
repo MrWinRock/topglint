@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "react",
+  "name": "React releases",
+  "permissions": [
+    "npm.version"
+  ],
+  "expanded": {
+    "source": "npm",
+    "target": "react"
+  }
+}

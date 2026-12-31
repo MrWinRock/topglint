@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
-use crate::peeks::{BluetoothKind, SystemPeek, battery_low};
+use crate::peeks::{BluetoothKind, SystemPeek};
 use crate::platform;
 
 pub const CHANGED_EVENT: &str = "devices://changed";
@@ -75,6 +75,10 @@ pub enum DeviceTransport {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceBattery {
+    pub connected: bool,
+    pub last_charge: Option<u8>,
+    /// Unix seconds of the last successful Bluetooth battery scan.
+    pub sampled_at: Option<u64>,
     pub id: String,
     pub name: String,
     pub kind: DeviceKind,
@@ -151,7 +155,10 @@ pub fn merge_readings(raw: Vec<DeviceBattery>) -> Vec<DeviceBattery> {
         let norm = normalized_name(&device.name);
         if !norm.is_empty()
             && let Some(existing) = merged.iter_mut().find(|existing| {
-                existing.kind == device.kind && normalized_name(&existing.name) == norm
+                !(existing.transport == DeviceTransport::Bluetooth
+                    && device.transport == DeviceTransport::Bluetooth)
+                    && existing.kind == device.kind
+                    && normalized_name(&existing.name) == norm
             })
         {
             if existing.percent.is_none() && device.percent.is_some() {
@@ -182,7 +189,7 @@ pub fn merge_readings(raw: Vec<DeviceBattery>) -> Vec<DeviceBattery> {
 
 struct KnownDevice {
     connected: bool,
-    percent: Option<u8>,
+    last: DeviceBattery,
     low_announced: bool,
     last_seen: Instant,
 }
@@ -194,20 +201,27 @@ struct WatchTracker {
 }
 
 impl WatchTracker {
-    /// Updates tracker state from the latest snapshot and returns any peeks to announce.
+    #[cfg(test)]
     fn update(&mut self, devices: &[DeviceBattery], now: Instant) -> Vec<SystemPeek> {
+        self.scan(&mut devices.to_vec(), now, 20, 123)
+    }
+
+    fn scan(
+        &mut self,
+        devices: &mut Vec<DeviceBattery>,
+        now: Instant,
+        threshold: u8,
+        timestamp: u64,
+    ) -> Vec<SystemPeek> {
         let mut peeks = Vec::new();
         let present: HashSet<&str> = devices.iter().map(|d| d.id.as_str()).collect();
-
         for (id, entry) in self.known.iter_mut() {
             if !present.contains(id.as_str()) {
                 entry.connected = false;
-                entry.low_announced = false;
             }
         }
 
-        for device in devices {
-            // Laptop system battery is already handled by WM_POWERBROADCAST power peeks.
+        for device in devices.iter_mut() {
             if device.transport == DeviceTransport::System {
                 continue;
             }
@@ -215,50 +229,63 @@ impl WatchTracker {
                 .known
                 .entry(device.id.clone())
                 .or_insert_with(|| KnownDevice {
-                    connected: !self.initialized,
-                    percent: device.percent,
-                    low_announced: device.percent.is_some_and(battery_low),
+                    connected: false,
+                    last: device.clone(),
+                    low_announced: false,
                     last_seen: now,
                 });
-
             let newly_connected = self.initialized && !entry.connected;
+            if device.transport == DeviceTransport::Bluetooth {
+                device.last_charge = device.percent.or(entry.last.last_charge);
+                device.sampled_at = device.percent.map(|_| timestamp).or(entry.last.sampled_at);
+            }
             if let Some(level) = device.percent {
-                let low = !device.charging && !device.wired && battery_low(level);
-                if newly_connected {
-                    // Audio devices already trigger the AudioDevice peek with their battery.
-                    if !device.kind.is_audio() {
-                        peeks.push(SystemPeek::Bluetooth {
-                            name: device.name.clone(),
-                            device: device.kind.to_peek_kind(),
-                            battery: level,
-                            low,
-                        });
-                        if low {
-                            entry.low_announced = true;
-                        }
-                    }
-                } else if self.initialized && low && !entry.low_announced {
-                    entry.low_announced = true;
+                // A reconnect, missing reading or charging flag alone does not rearm alerts.
+                if threshold > 0 && level > threshold {
+                    entry.low_announced = false;
+                }
+                let low = threshold > 0 && level <= threshold && !device.charging && !device.wired;
+                if self.initialized
+                    && ((low && !entry.low_announced)
+                        || (!low && newly_connected && !device.kind.is_audio()))
+                {
                     peeks.push(SystemPeek::Bluetooth {
                         name: device.name.clone(),
                         device: device.kind.to_peek_kind(),
                         battery: level,
-                        low: true,
+                        low,
                     });
-                } else if !low {
-                    entry.low_announced = false;
                 }
-                entry.percent = Some(level);
+                entry.low_announced |= low;
             }
-
+            entry.last = device.clone();
             entry.connected = true;
             entry.last_seen = now;
         }
 
-        // Forget long-disconnected entries so the map stays tiny.
+        // Retain warnings for the session. Hide disconnected cards after an hour.
         self.known.retain(|_, v| {
-            v.connected || now.saturating_duration_since(v.last_seen) < Duration::from_secs(3600)
+            v.connected
+                || v.low_announced
+                || now.saturating_duration_since(v.last_seen) < Duration::from_secs(3600)
         });
+        let mut offline: Vec<_> = self
+            .known
+            .values()
+            .filter(|v| {
+                !v.connected
+                    && now.saturating_duration_since(v.last_seen) < Duration::from_secs(3600)
+                    && v.last.transport == DeviceTransport::Bluetooth
+            })
+            .map(|v| DeviceBattery {
+                connected: false,
+                percent: None,
+                charging: false,
+                ..v.last.clone()
+            })
+            .collect();
+        offline.sort_by(|a, b| a.id.cmp(&b.id));
+        devices.extend(offline);
         self.initialized = true;
         peeks
     }
@@ -269,7 +296,17 @@ static TRACKER: LazyLock<Mutex<WatchTracker>> = LazyLock::new(Mutex::default);
 /// Polls all platform providers, updates the cached snapshot, and emits events/peeks.
 fn poll_once(app: &AppHandle) -> Vec<DeviceBattery> {
     let _guard = REFRESH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let next = merge_readings(platform::read_device_batteries());
+    let mut next = merge_readings(platform::read_device_batteries());
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let peeks = TRACKER.lock().unwrap_or_else(|e| e.into_inner()).scan(
+        &mut next,
+        Instant::now(),
+        crate::settings::get().general.battery_warning,
+        timestamp,
+    );
     let changed = {
         let mut current = SNAPSHOT.write().unwrap_or_else(|e| e.into_inner());
         if *current != next {
@@ -282,10 +319,6 @@ fn poll_once(app: &AppHandle) -> Vec<DeviceBattery> {
     if changed && let Err(e) = app.emit(CHANGED_EVENT, &next) {
         log::warn!("could not emit device batteries: {e}");
     }
-    let peeks = TRACKER
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .update(&next, Instant::now());
     for peek in peeks {
         crate::peeks::announce(app, peek);
     }
@@ -300,7 +333,11 @@ pub fn start(app: &AppHandle) {
             platform::lower_thread_priority();
             loop {
                 poll_once(&app);
-                std::thread::sleep(POLL_EVERY);
+                std::thread::sleep(if crate::system::saving_power() {
+                    POLL_EVERY * 2
+                } else {
+                    POLL_EVERY
+                });
             }
         });
     if let Err(e) = spawned {
@@ -322,6 +359,66 @@ pub async fn devices_refresh(app: AppHandle) -> Vec<DeviceBattery> {
         .unwrap_or_else(|_| devices_list())
 }
 
+#[derive(Default, Serialize)]
+pub(crate) struct PrivacyActivity {
+    microphone: Option<bool>,
+    camera: Option<bool>,
+}
+
+// Capability Access Manager tracks desktop and packaged apps separately.
+// Never return or cache application names.
+#[cfg(windows)]
+fn capture_state(capability: &str) -> Option<bool> {
+    use windows_registry::{CURRENT_USER, Key};
+    fn scan(key: &Key, desktop: bool) -> Option<bool> {
+        if key.get_string("Value").ok().as_deref() == Some("Deny") {
+            return None;
+        }
+        let mut result = Some(false);
+        for name in key.keys().ok()? {
+            let Ok(app) = key.open(&name) else {
+                result = None;
+                continue;
+            };
+            let reading = if !desktop && name == "NonPackaged" {
+                scan(&app, true)
+            } else if app.get_string("Value").ok().as_deref() == Some("Deny") {
+                Some(false)
+            } else {
+                match (
+                    app.get_u64("LastUsedTimeStart"),
+                    app.get_u64("LastUsedTimeStop"),
+                ) {
+                    (Ok(start), Ok(stop)) => Some(start != 0 && stop == 0),
+                    (Err(_), Err(_)) => Some(false),
+                    _ => None,
+                }
+            };
+            match reading {
+                Some(true) => return Some(true),
+                None => result = None,
+                Some(false) => {}
+            }
+        }
+        result
+    }
+    let root = CURRENT_USER.open(format!(r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\{capability}")).ok()?;
+    scan(&root, false)
+}
+
+#[tauri::command]
+pub(crate) async fn privacy_activity() -> PrivacyActivity {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(|| PrivacyActivity {
+        microphone: capture_state("microphone"),
+        camera: capture_state("webcam"),
+    })
+    .await
+    .unwrap_or_default();
+    #[cfg(not(windows))]
+    PrivacyActivity::default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -334,6 +431,9 @@ mod tests {
         percent: Option<u8>,
     ) -> DeviceBattery {
         DeviceBattery {
+            connected: true,
+            last_charge: None,
+            sampled_at: None,
             id: id.into(),
             name: name.into(),
             kind,
@@ -482,5 +582,43 @@ mod tests {
                 .update(&[mouse, low_buds, kb], t0 + Duration::from_secs(60))
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn reconnect_keeps_last_reading_and_does_not_rearm_until_recharged() {
+        let mut tracker = WatchTracker::default();
+        let now = Instant::now();
+        let mut bt = dev(
+            "bt:1",
+            "Keys",
+            DeviceKind::Keyboard,
+            DeviceTransport::Bluetooth,
+            Some(60),
+        );
+        tracker.scan(&mut vec![bt.clone()], now, 30, 1);
+        bt.percent = Some(28);
+        assert_eq!(tracker.scan(&mut vec![bt.clone()], now, 30, 2).len(), 1);
+        let mut offline = vec![];
+        tracker.scan(&mut offline, now, 30, 3);
+        assert!(!offline[0].connected);
+        assert_eq!(offline[0].last_charge, Some(28));
+        let mut missing = vec![DeviceBattery {
+            percent: None,
+            ..bt.clone()
+        }];
+        tracker.scan(&mut missing, now, 30, 4);
+        assert!(missing[0].connected);
+        assert_eq!(missing[0].sampled_at, Some(2));
+        assert!(tracker.scan(&mut vec![bt.clone()], now, 30, 5).is_empty());
+        tracker.scan(
+            &mut vec![DeviceBattery {
+                percent: Some(50),
+                ..bt.clone()
+            }],
+            now,
+            30,
+            6,
+        );
+        assert_eq!(tracker.scan(&mut vec![bt], now, 30, 7).len(), 1);
     }
 }

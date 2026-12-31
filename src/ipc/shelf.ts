@@ -55,3 +55,5 @@ export function sendDroppedFiles(files: FileList): void {
 export function onShelf(callback: (items: ShelfItem[]) => void): Promise<UnlistenFn> {
   return listen<ShelfItem[]>("shelf://changed", (event) => callback(event.payload));
 }
+
+export const checkBatch = (checkIds: number[]) => invoke<ShelfItem[]>("shelf_items", { checkIds });

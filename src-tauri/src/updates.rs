@@ -25,6 +25,7 @@ pub struct Status {
     pub manual_only: bool,
     /// The newer version found, if any.
     pub available: Option<String>,
+    pub checked: bool,
     pub checking: bool,
     pub installing: bool,
     /// Why the last check or install failed.
@@ -98,7 +99,11 @@ async fn check(app: &AppHandle, manual: bool) {
         state.status.error = None;
     }
     changed(app);
-    let result = match app.updater() {
+    let result = match app
+        .updater_builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+    {
         Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
         Err(e) => Err(e.to_string()),
     };
@@ -107,6 +112,7 @@ async fn check(app: &AppHandle, manual: bool) {
         state.status.checking = false;
         match result {
             Ok(found) => {
+                state.status.checked = true;
                 state.status.available = found.as_ref().map(|u| u.version.clone());
                 state.update = found;
             }
@@ -134,12 +140,12 @@ async fn check(app: &AppHandle, manual: bool) {
 /// Downloads, verifies and runs the new version's installer. On Windows the
 /// installer closes Topglint, updates it and starts it again.
 async fn install(app: &AppHandle) -> Result<(), String> {
-    let update = {
+    let mut update = {
         let mut state = state();
         let Some(update) = state.update.clone() else {
             return Err("No update to install.".into());
         };
-        if state.status.installing {
+        if state.status.installing || state.status.checking {
             return Ok(());
         }
         state.status.installing = true;
@@ -148,13 +154,15 @@ async fn install(app: &AppHandle) -> Result<(), String> {
     };
     changed(app);
     log::info!("installing update {}", update.version);
+    update.timeout = Some(Duration::from_secs(300));
     let result = update.download_and_install(|_, _| {}, || {}).await;
     if let Err(e) = result {
         log::warn!("update failed: {e}");
         {
             let mut state = state();
             state.status.installing = false;
-            state.status.error = Some("The update could not be installed.".into());
+            state.status.error =
+                Some("Update failed. The current version is still installed.".into());
         }
         changed(app);
         return Err(e.to_string());

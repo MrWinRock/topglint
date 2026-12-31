@@ -37,6 +37,11 @@ export interface Settings {
     /** Closed, the island lets clicks go to the window under it; it opens when the pointer rests on it. */
     passThrough: boolean;
     islandShortcut: Hotkey;
+    notesShortcut: Hotkey;
+    pomodoroShortcut: Hotkey;
+    displayMode: "minimal" | "compact" | "expanded";
+    powerSaver: "auto" | "on" | "off";
+    batteryWarning: number;
     motion: "system" | "reduced" | "full";
     /** Looks for a new version now and then. */
     checkUpdates: boolean;
@@ -54,7 +59,7 @@ export interface Settings {
   agents: { orca: boolean; approve: boolean; claudeAsked: boolean; usage: boolean; usageAlert: boolean; sound: boolean };
   launcher: { enabled: boolean; shortcut: Shortcut; indexFiles: boolean; quicklinks: SavedEntry[] };
   media: { lyrics: boolean; netease: boolean; lyricsOffsetMs: number };
-  notifications: { enabled: boolean; peek: boolean; quietApps: SavedEntry[] };
+  notifications: { enabled: boolean; peek: boolean; suppressForeground: boolean; quietApps: SavedEntry[] };
   clipboard: { enabled: boolean; snippets: SavedEntry[] };
   peeks: { power: boolean; audioDevice: boolean; bluetooth: boolean; capsLock: boolean; volume: boolean };
   shelf: { keep: boolean };
@@ -63,6 +68,7 @@ export interface Settings {
 
 /** Mirrors `MonitorInfo` in `src-tauri/src/island/mod.rs`. */
 export interface Monitor {
+  id?: string;
   name: string;
   width: number;
   height: number;
@@ -70,16 +76,17 @@ export interface Monitor {
 }
 
 /** The defaults, as the backend has them, until it answers. */
+const emptyBinding: Hotkey = { ctrl: false, alt: false, shift: false, win: false, double: false, key: 0, label: "" };
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  general: { startWithWindows: false, screen: null, followActiveWindow: false, screenAnchors: {}, hideInFullscreen: true, openOnHover: true, passThrough: true, islandShortcut: { ctrl: true, alt: true, shift: false, win: false, key: 0x49, label: "Ctrl+Alt+I", double: false }, motion: "system", checkUpdates: true, theme: "midnight", accent: "", opacity: 100, mediaFps: 120 },
+  general: { notesShortcut: emptyBinding, pomodoroShortcut: emptyBinding, displayMode: "compact", powerSaver: "auto", batteryWarning: 20, startWithWindows: false, screen: null, followActiveWindow: false, screenAnchors: {}, hideInFullscreen: true, openOnHover: true, passThrough: true, islandShortcut: { ctrl: true, alt: true, shift: false, win: false, key: 0x49, label: "Ctrl+Alt+I", double: false }, motion: "system", checkUpdates: true, theme: "midnight", accent: "", opacity: 100, mediaFps: 120 },
   tabs: { order: [], hidden: [] },
   performance: { pin: null },
   calendar: { links: [], remindMinutes: 10, weekStart: "monday", showWeekNumbers: false },
   agents: { orca: true, approve: true, claudeAsked: false, usage: true, usageAlert: true, sound: true },
   launcher: { enabled: true, shortcut: "Alt+Space", indexFiles: true, quicklinks: [] },
   media: { lyrics: true, netease: false, lyricsOffsetMs: 0 },
-  notifications: { enabled: true, peek: true, quietApps: [] },
+  notifications: { enabled: true, peek: true, suppressForeground: false, quietApps: [] },
   clipboard: { enabled: true, snippets: [] },
   peeks: { power: true, audioDevice: true, bluetooth: true, capsLock: true, volume: true },
   shelf: { keep: false },

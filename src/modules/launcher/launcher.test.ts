@@ -144,3 +144,22 @@ describe("agentRequest", () => {
     expect(agentRequest("open claude fix")).toBeNull();
   });
 });
+
+it("opens Notes from a launcher command without using note content in results", () => {
+  for (const query of ["note", "Notes", "quick note"]) {
+    expect(compose(query, apps, [], {})[0]).toEqual({ kind: "notes", id: "notes" });
+  }
+  expect(compose("notepad", apps, [], {})[0]?.kind).not.toBe("notes");
+});
+
+it("filters before truncation and preserves identities for duplicate names", () => {
+  const same = Array.from({ length: 8 }, (_, i) => ({ name: "Notes", key: String(i), icon: "" }));
+  const files = same.map((app, id) => ({ ...app, id, generation: 2, folder: String(id), modified: 0, dir: false }));
+  for (const filter of ["Apps", "Files"] as const) {
+    const rows = compose("notes", same, files, {}, undefined, filter);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(MAX_ROWS);
+    expect(rows.every((r) => r.kind === (filter === "Apps" ? "app" : "file"))).toBe(true);
+  }
+  expect(compose("notes", same, [], {}, undefined, "Files")).toEqual([]);
+  expect(compose("notes", same, files, {}, undefined, "Commands").map(r => r.kind)).toEqual(["notes"]);
+});

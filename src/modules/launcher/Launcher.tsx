@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { launchAgent, reviewNextAgent } from "../../ipc/agents";
+import { NotesIcon } from "../notes/NotesView";
 import { AgentsIcon } from "../agents/AgentsViews";
 import { closeLauncher, getLauncherApps, launchApp, openFile, openQuicklink, searchFiles, type FileHit, type LauncherApp } from "../../ipc/launcher";
 import { copyItem, copySnippet, searchClipboard, type ClipItem } from "../../ipc/clipboard";
@@ -14,7 +15,7 @@ import { formatDuration } from "../timer/duration";
 import { primeChime } from "../timer/chime";
 import { startTimer } from "../timer/store";
 import { TimerIcon } from "../timer/TimerViews";
-import { clipboardQuery, compose, MAX_ROWS, type Result } from "./results";
+import { clipboardQuery, compose, MAX_ROWS, type Filter, type Result } from "./results";
 import { useSettings } from "../../settings/store";
 import { ClipboardIcon, PinIcon } from "../clipboard/icons";
 import { localeOf, useLang, useT } from "../../i18n";
@@ -92,6 +93,8 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
   const t = messages.launcher;
   const locale = localeOf(useLang());
   switch (result.kind) {
+    case "notes":
+      return <><span className="launch-icon launch-icon--glyph"><NotesIcon size={18} /></span><span className="launch-title">{messages.tabs.notes}</span><span className="launch-hint">{t.open}</span></>;
     case "review":
       return <><span className="launch-icon launch-icon--glyph"><AgentsIcon size={18} /></span><span className="launch-title">{messages.workflow.pendingApprovals}</span><span className="launch-hint">{t.open}</span></>;
     case "clipboard":
@@ -114,7 +117,7 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
         <>
           <Icon src={result.app.icon} name={result.app.name} />
           <span className="launch-title">{result.app.name}</span>
-          <span className="launch-hint">{selected ? t.open : t.app}</span>
+          <span className="launch-hint">{selected ? `${t.app} · ${t.open}` : t.app}</span>
         </>
       );
     case "file":
@@ -126,13 +129,12 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
             <span className="launch-sub">{shortFolder(result.file.folder)}</span>
           </span>
           <span className="launch-hint">
+            {result.file.dir ? t.folder : t.file}
             {selected
-              ? t.openFile
+              ? ` · ${t.openFile}`
               : result.file.modified
-                ? arrivedLabel(result.file.modified * 1000, Date.now(), locale, messages.time.yesterdayAt)
-                : result.file.dir
-                  ? t.folder
-                  : t.file}
+                ? ` · ${arrivedLabel(result.file.modified * 1000, Date.now(), locale, messages.time.yesterdayAt)}`
+                : ""}
           </span>
         </>
       );
@@ -223,8 +225,10 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
  * and always a web search. Arrows move, Enter opens, Ctrl+Enter shows a file
  * in its folder, Escape clears then closes.
  */
-export function Launcher({ onRows }: { onRows(rows: number): void }) {
+export function Launcher({ onRows, onNotes }: { onRows(rows: number): void; onNotes(): void }) {
   const t = useT().launcher;
+  const [filter, setFilter] = useState<Filter>("All");
+  const commands = filter === "All" || filter === "Commands";
   const [query, setQuery] = useState("");
   const [apps, setApps] = useState<LauncherApp[]>([]);
   const [files, setFiles] = useState<{ query: string; hits: FileHit[]; ready: boolean }>({ query: "", hits: [], ready: true });
@@ -235,8 +239,8 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
   const [trState, setTrState] = useState<{ query: string; translated: string; targetLabel: string; loading: boolean } | null>(null);
   const { data: rates } = useRates();
   const { launcher, clipboard } = useSettings();
-  const clipQuery = clipboardQuery(query);
-  const trQuery = useMemo(() => parseTranslateQuery(query), [query]);
+  const clipQuery = commands ? clipboardQuery(query) : null;
+  const trQuery = useMemo(() => commands && clipQuery === null ? parseTranslateQuery(query) : null, [query, commands, clipQuery]);
   // The agent asked for is not installed: its row says so.
   const [missing, setMissing] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -247,8 +251,8 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
   }, []);
 
   useEffect(() => {
-    if (parseCurrencyQuery(query, rates?.rates)) void ensureRates();
-  }, [query, rates?.rates]);
+    if (commands && clipQuery === null && parseCurrencyQuery(query, rates?.rates)) void ensureRates();
+  }, [query, rates?.rates, commands, clipQuery]);
 
   useEffect(() => {
     if (!trQuery) {
@@ -277,7 +281,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
   // Files, once typing pauses; an answer for an older query is dropped.
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2 || clipQuery !== null) {
+    if (filter === "Apps" || filter === "Commands" || q.length < 2 || clipQuery !== null) {
       setFiles({ query: q, hits: [], ready: true });
       return;
     }
@@ -285,13 +289,13 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     const timer = setTimeout(() => {
       searchFiles(q, MAX_ROWS)
         .then(({ ready, hits }) => live && setFiles({ query: q, hits, ready }))
-        .catch(ignore);
+        .catch(() => live && setFiles({ query: q, hits: [], ready: true }));
     }, FILE_DELAY_MS);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [query, clipQuery]);
+  }, [query, clipQuery, filter]);
 
   useEffect(() => {
     if (clipQuery === null || !clipboard.enabled) return;
@@ -335,8 +339,11 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     clipboardEnabled: clipboard.enabled,
     rates: rates?.rates ?? null,
     translation: activeTr ? { translated: activeTr.translated, targetLabel: activeTr.targetLabel, loading: activeTr.loading } : null,
-  });
-  const status = feedback || (clipQuery !== null && results.length === 0 && (!clipboard.enabled || clips?.query === clipQuery) ? t.noClips : "");
+  }, filter);
+  const empty = filter === "Files" && query.trim().length < 2 ? "Type at least two characters to search files"
+    : filter === "Files" && files.query !== query.trim() ? "Searching files…"
+    : filter === "Apps" && !query.trim() ? "Type an app name" : "No matching results";
+  const status = feedback || (clipQuery !== null && results.length === 0 && (!clipboard.enabled || clips?.query === clipQuery) ? t.noClips : !results.length && filter !== "All" ? empty : "");
   const list = status ? results.slice(0, MAX_ROWS - 1) : results;
   const selectedIndex = Math.min(selected, Math.max(0, list.length - 1));
   const rows = list.length + Number(Boolean(status));
@@ -345,7 +352,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     setSelected(0);
     setCopied(null);
     setFeedback("");
-  }, [query]);
+  }, [query, filter]);
 
   const run = (result: Result | undefined, reveal: boolean) => {
     if (!result) return;
@@ -355,6 +362,9 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     };
     const failed = () => setFeedback(t.actionFailed);
     switch (result.kind) {
+      case "notes":
+        closeLauncher(false).then(onNotes).catch(failed);
+        break;
       case "review":
         reviewNextAgent().then((opened) => { if (!opened) setFeedback(t.noApprovals); }).catch(failed);
         break;
@@ -373,10 +383,12 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
         break;
       case "app":
         countUse(result.app.key);
-        launchApp(result.app.key).catch(ignore);
+        launchApp(result.app.key).catch(failed);
         break;
       case "file":
-        openFile(result.file, reveal).catch(ignore);
+        openFile(result.file, reveal).catch(() => {
+          setFeedback("File unavailable. Search again after checking its location.");
+        });
         break;
       case "timer":
         // Now, during the key press or click: the chime may sound later.
@@ -425,7 +437,12 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
 
   return (
     <div className="launch">
-      <div className="launch-bar">
+      <div className="launch-bar" onKeyDown={(e) => {
+        if (e.target !== input.current && e.key === "Escape") {
+          e.stopPropagation();
+          input.current?.focus();
+        }
+      }}>
         <SearchIcon />
         <input
           ref={input}
@@ -442,6 +459,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
           autoComplete="off"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Escape") {
               e.preventDefault();
               if (query) setQuery("");
@@ -458,6 +476,12 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
             }
           }}
         />
+        <div className="launch-filters" role="group" aria-label="Filter results">
+          {(["All", "Apps", "Files", "Commands"] as const).map((type) => (
+            <button key={type} type="button" aria-pressed={type === filter}
+              onClick={() => { setFilter(type); input.current?.focus(); }}>{type}</button>
+          ))}
+        </div>
         {!files.ready && <span className="launch-indexing">{t.indexing}</span>}
       </div>
       {list.length > 0 && (
@@ -469,7 +493,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
               role="option"
               aria-selected={i === selectedIndex}
               className={`launch-row ${i === selectedIndex ? "launch-row--on" : ""}`}
-              onPointerEnter={() => setSelected(i)}
+              onPointerMove={() => setSelected(i)}
               onClick={(e) => {
                 e.stopPropagation();
                 run(result, e.ctrlKey);

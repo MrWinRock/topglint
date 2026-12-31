@@ -15,7 +15,7 @@ import {
   type AgentUsageWindow,
   type ConnectedAgent,
 } from "../../ipc/agents";
-import { openSettings } from "../../ipc/settings";
+import { useIslandSettings } from "../../island/settingsAction";
 import type { Size } from "../../island/geometry";
 import { localeOf, useLang, useT, type Lang } from "../../i18n";
 import { updateSettings, useSettings } from "../../settings/store";
@@ -243,6 +243,7 @@ function ServicesDrawer({ onClose, status, setStatus }: {
   status: AgentsStatus | null;
   setStatus(status: AgentsStatus): void;
 }) {
+  const openSettings = useIslandSettings();
   const t = useT().agents;
   const [busy, setBusy] = useState<string | null>(null);
 

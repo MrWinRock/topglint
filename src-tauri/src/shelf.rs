@@ -96,7 +96,11 @@ impl Shelf {
     pub fn add(&mut self, entries: impl IntoIterator<Item = Entry>) -> Vec<u32> {
         for entry in entries {
             let path = entry.path.to_string_lossy().into_owned();
-            if self.items.iter().any(|i| i.path == path) {
+            if self
+                .items
+                .iter()
+                .any(|i| i.path == path || (cfg!(windows) && i.path.eq_ignore_ascii_case(&path)))
+            {
                 continue;
             }
             let id = self.next_id;
@@ -251,7 +255,15 @@ fn item_path(id: u32) -> Result<PathBuf, String> {
 
 /// The items, after dropping those whose file is gone.
 #[tauri::command]
-pub fn shelf_items(app: AppHandle) -> Vec<ShelfItem> {
+pub async fn shelf_items(app: AppHandle, check_ids: Option<Vec<u32>>) -> Vec<ShelfItem> {
+    // Validate a batch without changing the Shelf if a drive is offline.
+    if let Some(ids) = check_ids {
+        let items = shelf().items();
+        return items
+            .into_iter()
+            .filter(|item| ids.contains(&item.id) && Path::new(&item.path).exists())
+            .collect();
+    }
     let gone = shelf().retain_existing(Path::exists);
     if !gone.is_empty() {
         forget_thumbnails(&gone);

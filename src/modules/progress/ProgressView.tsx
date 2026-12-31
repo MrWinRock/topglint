@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
+import { formatSize } from "../shelf/format";
 import { useT } from "../../i18n";
 import type { Size } from "../../island/geometry";
 import "./progress.css";
@@ -8,7 +9,9 @@ import "./progress.css";
 export interface ProgressItem {
   id: string;
   label: string;
-  state: "running" | "succeeded" | "failed";
+  state: "running" | "succeeded" | "failed" | "canceled" | "interrupted";
+  bytes?: number | null;
+  totalBytes?: number | null;
   percent: number | null;
   detail: string | null;
   result: string | null;
@@ -18,6 +21,30 @@ export interface ProgressItem {
 
 const COMPLETE_PILL_MS = 8000;
 export const PROGRESS_SIZE: Size = [310, 36, 18];
+
+// Transfer producers must send a heartbeat at least every two minutes.
+const STALE_MS = 120_000;
+export function progressAt(items: ProgressItem[], now: number) {
+  const visible: ProgressItem[] = [];
+  let next = Infinity;
+  for (const item of items) {
+    if (item.expires <= now) continue;
+    next = Math.min(next, item.expires);
+    if (item.state === "running" && item.bytes != null) {
+      const deadline = item.updated + STALE_MS;
+      if (deadline <= now) {
+        visible.push({ ...item, state: "interrupted", updated: deadline });
+        continue;
+      }
+      next = Math.min(next, deadline);
+    }
+    visible.push(item);
+  }
+  const running = visible.find((item) => item.state === "running");
+  const recent = visible.find((item) => item.state !== "running" && item.updated + COMPLETE_PILL_MS > now);
+  if (recent) next = Math.min(next, recent.updated + COMPLETE_PILL_MS);
+  return { items: visible, lead: running ?? recent ?? null, next };
+}
 
 export function useProgress() {
   const [items, setItems] = useState<ProgressItem[]>([]);
@@ -38,16 +65,15 @@ export function useProgress() {
     }).catch(() => {});
     return () => { live = false; stop?.(); };
   }, []);
+  const { next, ...progress } = progressAt(items, now);
   useEffect(() => {
-    const next = Math.min(...items.flatMap((item) => item.state === "running" ? [item.expires] : [item.expires, item.updated + COMPLETE_PILL_MS]).filter((deadline) => deadline > now));
     if (!Number.isFinite(next)) return;
     const timer = setTimeout(() => setNow(Date.now()), Math.max(0, next - Date.now()));
-    return () => clearTimeout(timer);
-  }, [items, now]);
-  const visible = items.filter((item) => item.expires > now);
-  const running = visible.find((item) => item.state === "running");
-  const recent = visible.find((item) => item.state !== "running" && item.updated + COMPLETE_PILL_MS > now);
-  return { items: visible, lead: running ?? recent ?? null };
+    const wake = () => setNow(Date.now());
+    window.addEventListener("focus", wake);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", wake); };
+  }, [next, now]);
+  return progress;
 }
 
 export function ProgressIcon({ size = 17 }: { size?: number }) {
@@ -56,7 +82,9 @@ export function ProgressIcon({ size = 17 }: { size?: number }) {
 
 function ProgressLabel({ item }: { item: ProgressItem }) {
   const t = useT().progress;
-  return <span className="progress-label" data-state={item.state}>{item.state === "running" && item.percent !== null ? `${item.percent}%` : t[item.state]}</span>;
+  const label = item.state === "interrupted" ? "Interrupted" : item.state === "canceled" ? "Canceled"
+    : item.state === "succeeded" && item.bytes != null ? "Completed" : t[item.state];
+  return <span className="progress-label" data-state={item.state}>{item.state === "running" && item.percent !== null ? `${item.percent}%` : label}</span>;
 }
 
 function ProgressBar({ item }: { item: ProgressItem }) {
@@ -68,7 +96,7 @@ function ProgressBar({ item }: { item: ProgressItem }) {
 export function ProgressPill({ item, onOpen }: { item: ProgressItem; onOpen(): void }) {
   return <button className="progress-pill" onClick={(event) => { event.stopPropagation(); onOpen(); }}>
     <ProgressIcon size={16} />
-    <span className="progress-title">{item.label}</span>
+    <span className="progress-title" title={item.label}>{item.label}</span>
     {item.state === "running" && <ProgressBar item={item} />}
     <ProgressLabel item={item} />
   </button>;
@@ -84,7 +112,11 @@ export function ProgressPanel({ items }: { items: ProgressItem[] }) {
         <ProgressIcon />
         <div className="progress-info">
           <strong title={item.label}>{item.label}</strong>
-          {item.detail && <span title={item.detail}>{item.detail}</span>}
+          {(item.bytes != null || item.detail) && <span title={item.detail ?? undefined}>
+            {item.bytes != null && formatSize(item.bytes)}
+            {item.totalBytes != null && ` / ${formatSize(item.totalBytes)}`}
+            {item.bytes != null && item.detail && " · "}{item.detail}
+          </span>}
           {item.state === "running" && <ProgressBar item={item} />}
           {failed === item.id && <span className="progress-error" role="alert">{t.openFailed}</span>}
         </div>

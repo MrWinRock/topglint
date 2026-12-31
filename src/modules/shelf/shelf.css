@@ -288,3 +288,16 @@
 .phone-btn--main:hover {
   background: #e4e4ec;
 }
+
+.shelf-check {
+  position: absolute;
+  margin: 0;
+  top: 33px;
+  left: 1px;
+  cursor: pointer;
+  accent-color: var(--accent-brand);
+}
+.shelf-tile[data-selected=true] {
+  border-color: var(--accent-border);
+  background: var(--theme-active);
+}

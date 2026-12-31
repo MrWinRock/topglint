@@ -31,8 +31,8 @@ pub fn island_window_rect(
     logical_size: (f64, f64),
     anchor: ScreenAnchor,
 ) -> PhysRect {
-    let width = (logical_size.0 * scale).round() as i32;
-    let height = (logical_size.1 * scale).round() as i32;
+    let width = ((logical_size.0 * scale).round() as i32).min(monitor.width);
+    let height = ((logical_size.1 * scale).round() as i32).min(monitor.height);
     let remaining = monitor.width - width;
     let offset = match anchor {
         ScreenAnchor::Left => 0,
@@ -101,6 +101,21 @@ mod tests {
     fn centers_on_a_1080p_monitor_at_100_percent() {
         let r = island_window_rect(monitor(0, 0, 1920, 1080), 1.0, SIZE, ScreenAnchor::Center);
         assert_eq!(r, monitor(620, 0, 680, 380));
+    }
+
+    #[test]
+    fn narrow_display_contains_every_anchor_at_each_scale() {
+        let screen = monitor(-800, -100, 800, 640);
+        for scale in [1., 1.25, 1.5, 1.75, 2.] {
+            for anchor in [
+                ScreenAnchor::Left,
+                ScreenAnchor::Center,
+                ScreenAnchor::Right,
+            ] {
+                let r = island_window_rect(screen, scale, SIZE, anchor);
+                assert!(r.x >= screen.x && r.x + r.width <= 0 && r.height <= screen.height);
+            }
+        }
     }
 
     #[test]

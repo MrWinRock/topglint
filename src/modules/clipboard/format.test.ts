@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClipItem } from "../../ipc/clipboard";
-import { ordered, timeAgo } from "./format";
+import { filterClips, ordered, timeAgo } from "./format";
 
 const item = (id: number, copiedAt: number, pinned = false): ClipItem => ({
   id,
@@ -28,4 +28,13 @@ describe("ordered", () => {
     const list = [item(1, 10), item(2, 30), item(3, 5, true), item(4, 20)];
     expect(ordered(list).map((i) => i.id)).toEqual([3, 2, 4, 1]);
   });
+});
+
+it("limits searches to pinned text and image previews and reflects unpinning", () => {
+  const image: ClipItem = { ...item(2, 3, true), kind: "image", thumbnail: "preview", preview: "Photo" };
+  const items = [item(1, 4, true), image, item(3, 5)];
+  expect(filterClips(items, "", true)).toEqual(items.slice(0, 2));
+  expect(filterClips(items, "photo", true)).toEqual([image]);
+  image.pinned = false;
+  expect(filterClips(items, "", true)).toEqual([items[0]]);
 });

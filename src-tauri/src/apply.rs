@@ -5,7 +5,7 @@
 use tauri::{AppHandle, Manager};
 
 use crate::settings::{self, Settings};
-use crate::{clipboard, files, island, launcher, notifications, platform, shelf};
+use crate::{clipboard, files, island, notifications, platform, shelf};
 
 /// What only needs doing once settings are loaded.
 pub fn at_start(app: &AppHandle) {
@@ -19,6 +19,10 @@ pub fn at_start(app: &AppHandle) {
 }
 
 pub fn changed(app: &AppHandle, previous: &Settings, now: &Settings) {
+    if previous.general.power_saver != now.general.power_saver {
+        crate::system::update_power(app);
+    }
+    #[cfg(not(windows))]
     if previous.general.island_shortcut != now.general.island_shortcut {
         island::apply_shortcut();
     }
@@ -41,13 +45,14 @@ pub fn changed(app: &AppHandle, previous: &Settings, now: &Settings) {
     {
         log::warn!("could not move the island: {e}");
     }
+    #[cfg(not(windows))]
     if previous.launcher.enabled != now.launcher.enabled
         || previous.launcher.shortcut != now.launcher.shortcut
     {
-        launcher::apply_shortcut();
+        crate::launcher::apply_shortcut();
     }
-    if previous.launcher.index_files != now.launcher.index_files {
-        if now.launcher.index_files {
+    if previous.launcher.indexing_enabled() != now.launcher.indexing_enabled() {
+        if now.launcher.indexing_enabled() {
             files::refresh();
         } else {
             files::clear();

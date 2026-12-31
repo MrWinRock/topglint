@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Topglint — Alabaster Drafting Studio</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1440px;height:900px;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:linear-gradient(155deg,#e5e1d8 0%,#d7d1c4 100%);color:#17191c;position:relative}
+  .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:632px;background:#fcfbf8;border:1px solid #d5cfc3;border-radius:16px;box-shadow:0 16px 38px rgba(23,25,28,.12);overflow:hidden}
+  .isl-nav{height:40px;background:#f4f2ec;border-bottom:1px solid #dfd9cc;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .pills{display:flex;gap:6px}
+  .pill{padding:5px 11px;border-radius:7px;font-size:12px;font-weight:600;color:#555a62}
+  .pill.on{background:#17191c;color:#fcfbf8}
+  .isl-time{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#1d4ed8}
+  .isl-body{padding:16px 18px;display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  .media{display:flex;gap:12px;align-items:center}
+  .art{width:60px;height:60px;border-radius:10px;background:#1d4ed8;color:#fcfbf8;display:grid;place-items:center;font-weight:700;font-size:20px}
+  .title{font-size:17px;font-weight:700}
+  .sub{font-size:12.5px;color:#5a6069;margin-top:2px}
+  .ctrl{display:flex;gap:6px;margin-top:8px}
+  .btn{height:28px;padding:0 11px;border-radius:7px;border:1px solid #d5cfc3;background:#f4f2ec;font-size:12px;font-weight:600;display:grid;place-items:center}
+  .btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+  .agent{background:#f4f2ec;border:1px solid #dfd9cc;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}
+  .ag-h{font-size:11px;font-weight:700;color:#c83a2b;text-transform:uppercase;letter-spacing:.05em}
+  .ag-cmd{font-family:"Cascadia Mono",monospace;font-size:11.5px;background:#fcfbf8;border:1px solid #dfd9cc;border-radius:6px;padding:6px 8px;margin:6px 0}
+  .ag-act{display:flex;gap:6px}
+  .measure{height:3px;background:#e4dfd4;position:relative}
+  .measure i{display:block;width:44%;height:100%;background:#1d4ed8}
+
+  .win{position:absolute;top:240px;left:50%;transform:translateX(-50%);width:980px;height:616px;background:#f4f2ec;border:1px solid #ccc6b9;border-radius:14px;box-shadow:0 24px 60px rgba(23,25,28,.16);display:flex;flex-direction:column;overflow:hidden}
+  .w-bar{height:54px;background:#fcfbf8;border-bottom:1px solid #dfd9cc;padding:0 22px;display:flex;align-items:center;justify-content:space-between}
+  .w-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .w-mark{width:12px;height:12px;border-radius:3px;background:#1d4ed8}
+  .ribbon{display:flex;gap:4px;background:#f4f2ec;padding:4px;border-radius:9px;border:1px solid #dfd9cc}
+  .rb{padding:6px 14px;border-radius:6px;font-size:12.5px;font-weight:600;color:#555a62}
+  .rb.on{background:#fcfbf8;color:#17191c;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .w-grid{flex:1;padding:22px 24px;display:grid;grid-template-columns:1fr 330px;gap:20px}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .card{background:#fcfbf8;border:1px solid #dfd9cc;border-radius:10px;overflow:hidden}
+  .card-h{padding:12px 16px;border-bottom:1px solid #ebe6dc;font-size:12.5px;font-weight:700;color:#4a5058}
+  .row{padding:13px 16px;border-bottom:1px solid #efeae0;display:flex;justify-content:space-between;align-items:center}
+  .row:last-child{border-bottom:0}
+  .row h4{font-size:13.5px;font-weight:600}
+  .row p{font-size:12px;color:#5f656e;margin-top:2px}
+  .tog{width:38px;height:20px;border-radius:999px;background:#1d4ed8;position:relative}
+  .tog:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fcfbf8}
+  .themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 16px}
+  .th{border:1px solid #d5cfc3;border-radius:8px;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;background:#f4f2ec}
+  .th.on{border:2px solid #1d4ed8;background:#eff4ff;color:#1d4ed8}
+  .dot{width:18px;height:18px;border-radius:50%;margin:0 auto 5px}
+  .side-box{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .spec-preview{background:#e7e2d7;border-radius:10px;padding:18px 14px;display:grid;place-items:center}
+  .spec-cap{width:236px;background:#fcfbf8;border:1px solid #d2ccc0;border-radius:12px;padding:10px 12px;border-bottom:3px solid #1d4ed8}
+  .spec-row{display:flex;justify-content:space-between;font-size:12px;padding:8px 0;border-bottom:1px solid #ebe6dc}
+</style>
+</head>
+<body>
+  <div class="island">
+    <div class="isl-nav">
+      <div class="pills">
+        <span class="pill on">Home</span><span class="pill">Timer</span><span class="pill">Calendar</span><span class="pill">Tools</span><span class="pill">More</span>
+      </div>
+      <span class="isl-time">09:41 · 22°</span>
+    </div>
+    <div class="isl-body">
+      <div class="media">
+        <div class="art">NT</div>
+        <div>
+          <div class="title">Night Train</div>
+          <div class="sub">June Park · 01:42 / 03:58</div>
+          <div class="ctrl"><span class="btn">Prev</span><span class="btn pri">Pause</span><span class="btn">Next</span></div>
+        </div>
+      </div>
+      <div class="agent">
+        <div class="ag-h">Claude Code · Approval</div>
+        <div class="ag-cmd">pnpm test --run</div>
+        <div class="ag-act"><span class="btn">Deny</span><span class="btn pri">Allow</span></div>
+      </div>
+    </div>
+    <div class="measure"><i></i></div>
+  </div>
+
+  <div class="win">
+    <div class="w-bar">
+      <div class="w-title"><span class="w-mark"></span>Topglint Studio</div>
+      <div class="ribbon"><span class="rb">General</span><span class="rb on">Appearance</span><span class="rb">Modules</span><span class="rb">Integrations</span><span class="rb">Alerts</span></div>
+      <div class="btn">Ctrl F · Search</div>
+    </div>
+    <div class="w-grid">
+      <div class="stack">
+        <div class="card">
+          <div class="card-h">Studio Surfaces</div>
+          <div class="themes">
+            <div class="th on"><div class="dot" style="background:#1d4ed8"></div>Alabaster</div>
+            <div class="th"><div class="dot" style="background:#0f4c81"></div>Blueprint</div>
+            <div class="th"><div class="dot" style="background:#1c6b4a"></div>Botanical</div>
+            <div class="th"><div class="dot" style="background:#c84b2a"></div>Terracotta</div>
+            <div class="th"><div class="dot" style="background:#374151"></div>Graphite</div>
+          </div>
+          <div class="row"><div><h4>Detached top capsule</h4><p>Float cleanly 8px below the monitor bezel with a blueprint cobalt edge.</p></div><div class="tog"></div></div>
+          <div class="row"><div><h4>Daylight contrast lock</h4><p>Preserve crisp ink contrast across bright and dim wallpapers.</p></div><div class="tog"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h">Interaction &amp; Cadence</div>
+          <div class="row"><div><h4>Expand on hover</h4><p>Reveal full workspace when resting near the top bezel.</p></div><div class="tog"></div></div>
+          <div class="row"><div><h4>Media frame rate</h4><p>Sync progress and lyrics cleanly up to 120 FPS.</p></div><div class="btn">120 FPS</div></div>
+        </div>
+      </div>
+      <div class="card side-box">
+        <div class="card-h" style="margin:-16px -16px 0">Live Capsule Preview</div>
+        <div class="spec-preview">
+          <div class="spec-cap">
+            <div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>Night Train</span><span style="color:#1d4ed8">09:41</span></div>
+            <div style="font-size:11.5px;color:#5f656e;margin-top:3px">June Park · Playing</div>
+          </div>
+        </div>
+        <div>
+          <div class="spec-row"><span>Opacity</span><strong>100%</strong></div>
+          <div class="spec-row"><span>Accent</span><strong>#1D4ED8</strong></div>
+          <div class="spec-row"><span>Visible Primary</span><strong>5 modules</strong></div>
+          <div class="spec-row"><span>Shortcut</span><strong>Alt + Space</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -41,6 +41,8 @@ export interface MonitorState {
   processObservations: number;
   observations: number;
   failed: boolean;
+  stale: boolean;
+  interval: number;
 }
 
 interface Watcher {
@@ -48,8 +50,8 @@ interface Watcher {
   panel: boolean;
 }
 
-export function createMonitor(collect = performanceSnapshot) {
-  let state: MonitorState = { history: [], latest: null, processMetric: null, processObservations: 0, observations: 0, failed: false };
+export function createMonitor(collect = performanceSnapshot, interval = 0) {
+  let state: MonitorState = { interval, stale: false, history: [], latest: null, processMetric: null, processObservations: 0, observations: 0, failed: false };
   const listeners = new Set<() => void>();
   let watcher: Watcher | null = null;
   let backgroundEnabled = false;
@@ -58,6 +60,12 @@ export function createMonitor(collect = performanceSnapshot) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
   let lastStart = 0;
+  let saving = false;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  function delay(panel: boolean) {
+    const base = state.interval || (panel ? 1000 : 2000);
+    return !panel && saving ? base * 2 : base;
+  }
 
   function activeRequest(): SampleRequest | null {
     if (!session) return null;
@@ -85,10 +93,12 @@ export function createMonitor(collect = performanceSnapshot) {
   }
 
   function resetAll() {
+    clearTimeout(watchdog);
     clearTimeout(timer);
     timer = undefined;
     lastStart = 0;
     publish({
+      ...state, stale: false,
       history: trimHistory(Date.now()),
       latest: null,
       processMetric: null,
@@ -131,6 +141,10 @@ export function createMonitor(collect = performanceSnapshot) {
     }
     lastStart = now;
     const metric = request.metric;
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      if (activeRequest()) publish({ ...state, latest: null, stale: true });
+    }, 3000);
     try {
       const snapshot = await collect({ ...request });
       if (myGen !== generation || session !== request.session) return;
@@ -155,6 +169,7 @@ export function createMonitor(collect = performanceSnapshot) {
             ? state.processObservations + 1
             : 1;
       publish({
+        ...state, stale: false,
         history,
         latest: snapshot,
         processMetric,
@@ -173,10 +188,11 @@ export function createMonitor(collect = performanceSnapshot) {
           processMetric: null,
           processObservations: 0,
           observations: 0,
-          failed: true,
+          failed: true, stale: false,
         });
       }
     } finally {
+      clearTimeout(watchdog);
       running = false;
       const next = activeRequest();
       if (!next) {
@@ -185,7 +201,7 @@ export function createMonitor(collect = performanceSnapshot) {
       } else if (myGen !== generation || (next.panel && !request.panel)) {
         void poll();
       } else {
-        timer = setTimeout(poll, next.panel ? 1_000 : 2_000);
+        timer = setTimeout(poll, delay(next.panel));
       }
     }
   }
@@ -197,6 +213,16 @@ export function createMonitor(collect = performanceSnapshot) {
       return () => {
         listeners.delete(listener);
       };
+    },
+    setIntervalMs(ms: number) {
+      if (![0, 1000, 2000, 3000].includes(ms)) return;
+      publish({ ...state, interval: ms });
+      sync();
+    },
+    setPowerSaver(enabled: boolean) {
+      if (saving === enabled) return;
+      saving = enabled;
+      if (!watcher?.panel) sync();
     },
     setBackground(enabled: boolean) {
       if (backgroundEnabled === enabled) return;
@@ -232,4 +258,18 @@ export function createMonitor(collect = performanceSnapshot) {
   };
 }
 
-export const monitor = createMonitor();
+const intervalKey = "topglint.performance.interval";
+function savedInterval() {
+  try {
+    const value = Number(localStorage.getItem(intervalKey));
+    return [1000, 2000, 3000].includes(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+export const monitor = createMonitor(performanceSnapshot, savedInterval());
+
+export function setIntervalPreference(ms: number) {
+  monitor.setIntervalMs(ms);
+  try { localStorage.setItem(intervalKey, String(ms)); } catch { /* Session only. */ }
+}

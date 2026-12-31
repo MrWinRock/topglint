@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "topglint",
+  "name": "Topglint releases",
+  "permissions": [
+    "github.release"
+  ],
+  "expanded": {
+    "source": "github",
+    "target": "MrWinRock/topglint"
+  }
+}

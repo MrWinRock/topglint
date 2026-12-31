@@ -10,12 +10,11 @@ use windows::Win32::Graphics::Gdi::{
     MonitorFromWindow,
 };
 use windows::Win32::System::Threading::GetCurrentProcessId;
-use windows::Win32::UI::Shell::{
-    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
-};
+use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetShellWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsZoomed, WS_EX_TOOLWINDOW,
+    GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetShellWindow,
+    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsZoomed, WS_CAPTION,
+    WS_EX_TOOLWINDOW,
 };
 
 /// Facts about the foreground window that the decision needs.
@@ -23,19 +22,19 @@ use windows::Win32::UI::WindowsAndMessaging::{
 pub struct Foreground {
     /// It is on the island's monitor and covers all of it.
     pub covers_monitor: bool,
+    pub same_display: bool,
     /// Maximized: a normal window, even when it covers the monitor (auto-hide taskbar).
     pub zoomed: bool,
     /// The desktop, the taskbar, a tool window (Alt+Tab, flyouts) or Topglint itself.
     pub ignored: bool,
 }
 
-/// `exclusive`: Windows itself reports an exclusive Direct3D app or
-/// presentation mode.
+/// Direct3D's notification state is global. Presentations and video use
+/// actual window coverage, even when presentation mode is enabled system-wide.
 pub fn is_fullscreen(foreground: Option<Foreground>, exclusive: bool) -> bool {
-    if exclusive {
-        return true;
-    }
-    foreground.is_some_and(|f| f.covers_monitor && !f.zoomed && !f.ignored)
+    foreground.is_some_and(|f| {
+        f.same_display && !f.ignored && !f.zoomed && (f.covers_monitor || exclusive)
+    })
 }
 
 pub fn covers(window: RECT, monitor: RECT) -> bool {
@@ -58,16 +57,17 @@ pub fn foreground_is_fullscreen(island: HWND) -> bool {
     // SAFETY: plain Win32 queries on window handles; a stale handle only
     // makes them fail, which reads as "not fullscreen".
     unsafe {
-        let exclusive = SHQueryUserNotificationState()
-            .is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE);
+        let exclusive =
+            SHQueryUserNotificationState().is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN);
         let fg = GetForegroundWindow();
         let foreground = (!fg.is_invalid()).then(|| Foreground {
-            covers_monitor: covers_island_monitor(
-                fg,
-                island,
-                crate::settings::follows_active_window(),
-            ),
-            zoomed: IsZoomed(fg).as_bool(),
+            same_display: crate::settings::follows_active_window()
+                || MonitorFromWindow(fg, MONITOR_DEFAULTTONULL)
+                    == MonitorFromWindow(island, MONITOR_DEFAULTTONEAREST),
+            covers_monitor: covers_monitor(fg),
+            // Borderless video players can retain WS_MAXIMIZE after dropping their frame.
+            zoomed: IsZoomed(fg).as_bool()
+                && GetWindowLongPtrW(fg, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0,
             ignored: is_ignored(fg),
         });
         is_fullscreen(foreground, exclusive)
@@ -104,12 +104,9 @@ pub(super) fn foreground_on_other_display(island: HWND) -> bool {
     }
 }
 
-unsafe fn covers_island_monitor(fg: HWND, island: HWND, follows: bool) -> bool {
+unsafe fn covers_monitor(fg: HWND) -> bool {
     unsafe {
         let monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONULL);
-        if !follows && monitor != MonitorFromWindow(island, MONITOR_DEFAULTTONEAREST) {
-            return false;
-        }
         let mut info = MONITORINFO {
             cbSize: size_of::<MONITORINFO>() as u32,
             ..Default::default()
@@ -154,6 +151,7 @@ mod tests {
 
     fn app(covers_monitor: bool, zoomed: bool) -> Option<Foreground> {
         Some(Foreground {
+            same_display: true,
             covers_monitor,
             zoomed,
             ignored: false,
@@ -178,6 +176,7 @@ mod tests {
     #[test]
     fn the_desktop_and_shell_windows_are_not() {
         let desktop = Some(Foreground {
+            same_display: true,
             covers_monitor: true,
             zoomed: false,
             ignored: true,
@@ -186,8 +185,14 @@ mod tests {
     }
 
     #[test]
-    fn exclusive_direct3d_or_presentation_mode_always_is() {
-        assert!(is_fullscreen(None, true));
+    fn exclusive_is_scoped_to_an_app_on_this_monitor() {
+        let other = Foreground {
+            same_display: false,
+            ..app(true, false).unwrap()
+        };
+        assert!(!is_fullscreen(Some(other), true));
+        assert!(!is_fullscreen(Some(other), false));
+        assert!(!is_fullscreen(None, true));
         assert!(is_fullscreen(app(false, false), true));
     }
 

@@ -231,3 +231,52 @@ describe("dropping files", () => {
     expect(types()).toEqual(["drag.enter", "drag.drop", "hover.start"]);
   });
 });
+
+it("dismisses the notch for Settings without reopening from a pending hover", () => {
+  controller.setOpenOnHover(true);
+  controller.press();
+  controller.pointerLeave();
+  vi.advanceTimersByTime(TIMING.hoverGraceMs);
+  controller.pointerEnter();
+  controller.dismiss();
+  vi.runAllTimers();
+  expect(types().slice(-2)).toEqual(["close", "hover.end"]);
+  controller.pointerEnter();
+  vi.advanceTimersByTime(TIMING.hoverIntentMs);
+  expect(types().slice(-2)).toEqual(["hover.start", "press"]);
+});
+
+describe("Windows quiet mode", () => {
+  it.each(["agents", "agents:offer", "calendar", "media:song"])("suppresses %s", async (id) => {
+    const quiet = vi.fn(async () => true);
+    controller = createIslandController((e) => events.push(e), TIMING, quiet);
+    controller.showPeek(id);
+    await Promise.resolve();
+    expect(quiet).toHaveBeenCalledOnce();
+    expect(events).toEqual([]);
+  });
+
+  it("shows when allowed and starts the hold time then", async () => {
+    controller = createIslandController((e) => events.push(e), TIMING, async () => false);
+    controller.showPeek("agents", 50);
+    await Promise.resolve();
+    expect(types()).toEqual(["peek.show"]);
+    vi.advanceTimersByTime(50);
+    expect(types()).toEqual(["peek.show", "peek.expire"]);
+  });
+
+  it("ignores late responses after replacement, dismissal and disposal", async () => {
+    controller = createIslandController((e) => events.push(e), TIMING, async () => false);
+    controller.showPeek("calendar");
+    controller.showPeek("system:power");
+    await Promise.resolve();
+    expect(events).toEqual([{ type: "peek.show", id: "system:power" }]);
+    controller.showPeek("agents");
+    controller.dismiss();
+    await Promise.resolve();
+    controller.showPeek("agents");
+    controller.dispose();
+    await Promise.resolve();
+    expect(types()).toEqual(["peek.show", "close", "hover.end"]);
+  });
+});

@@ -6,7 +6,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { getBrightness, getControls, setBrightness, type Brightness, type Controls } from "../../ipc/controls";
+import { getBrightness, getControls, setOutput, setBrightness, type Brightness, type Controls } from "../../ipc/controls";
 
 const POLL_MS = 1500;
 
@@ -29,13 +29,35 @@ export function keepOrder(previous: Controls["apps"], next: Controls["apps"]): C
   return [...next].sort((a, b) => (rank.get(a.key) ?? Infinity) - (rank.get(b.key) ?? Infinity));
 }
 
-export function refreshControls(): void {
-  getControls()
-    .then((next) => {
-      state = { ...next, apps: state ? keepOrder(state.apps, next.apps) : next.apps };
-      publish();
-    })
-    .catch(() => {});
+let readGeneration = 0;
+
+export async function refreshControls(): Promise<Controls | null> {
+  const ticket = ++readGeneration;
+  const next = await getControls().catch(() => null);
+  if (ticket !== readGeneration) return null;
+  if (!next) return null;
+  state = { ...next, apps: state ? keepOrder(state.apps, next.apps) : next.apps };
+  if (!next.outputs.length) outputsOpen = false;
+  publish();
+  return state;
+}
+
+/** Windows can acknowledge the policy call before the new default is visible. */
+export async function switchOutput(id: string, apply = setOutput, read = refreshControls) {
+  try {
+    await apply(id);
+  } catch {
+    await read();
+    return false;
+  }
+  for (const delay of [0, 120, 300]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    const snapshot = await read();
+    const target = snapshot?.outputs.find(output => output.id === id);
+    if (target?.default) return true;
+    if (snapshot && !target) return false;
+  }
+  return false;
 }
 
 export function setOutputsOpen(open: boolean): void {
@@ -88,12 +110,14 @@ export function applyBrightness(level: number): Promise<void> {
 /** Reads once when `open` turns on, and keeps reading while `polling`. */
 export function useControlsRefresh(open: boolean, polling: boolean): void {
   useEffect(() => {
-    if (open) refreshControls();
-    else setOutputsOpen(false);
-  }, [open]);
+    if (!open) setOutputsOpen(false);
+    else if (!polling) void refreshControls();
+  }, [open, polling]);
   useEffect(() => {
     if (!polling) return;
+    void refreshControls();
     const timer = setInterval(refreshControls, POLL_MS);
+    navigator.mediaDevices?.addEventListener("devicechange", refreshControls);
     let live = true;
     let unlisten: (() => void) | undefined;
     let moved: ReturnType<typeof setTimeout> | undefined;
@@ -114,7 +138,8 @@ export function useControlsRefresh(open: boolean, polling: boolean): void {
     return () => {
       live = false;
       unlisten?.();
-      clearTimeout(timer);
+      clearInterval(timer);
+      navigator.mediaDevices?.removeEventListener("devicechange", refreshControls);
       clearTimeout(moved);
       brightness = null;
       brightnessRead++;

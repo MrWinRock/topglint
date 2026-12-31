@@ -155,3 +155,16 @@
   cursor: default;
   font-size: var(--text-sm);
 }
+
+.launch-filters { display: flex; gap: 2px; }
+.launch-filters button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  background: transparent;
+  font: 600 var(--text-xs) var(--font-ui);
+  cursor: pointer;
+}
+.launch-filters button:hover { background: var(--fill-hover); }
+.launch-filters button[aria-pressed=true] { color: var(--highlight); background: var(--theme-active); }

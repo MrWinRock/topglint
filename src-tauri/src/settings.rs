@@ -99,6 +99,11 @@ pub struct General {
     /// Shows and hides the island from the keyboard.
     #[serde(deserialize_with = "lenient_hotkey")]
     pub island_shortcut: Hotkey,
+    pub notes_shortcut: Hotkey,
+    pub pomodoro_shortcut: Hotkey,
+    pub battery_warning: u8,
+    pub power_saver: String,
+    pub display_mode: String,
     pub motion: Motion,
     /// Looks for a new version now and then (GitHub releases).
     pub check_updates: bool,
@@ -141,6 +146,11 @@ impl Default for General {
             open_on_hover: true,
             pass_through: true,
             island_shortcut: Hotkey::default(),
+            notes_shortcut: Hotkey::none(),
+            pomodoro_shortcut: Hotkey::none(),
+            battery_warning: 20,
+            power_saver: "auto".into(),
+            display_mode: "compact".into(),
             motion: Motion::System,
             check_updates: true,
             theme: Theme::Midnight,
@@ -239,6 +249,12 @@ pub struct Launcher {
     pub quicklinks: Vec<SavedEntry>,
 }
 
+impl Launcher {
+    pub fn indexing_enabled(&self) -> bool {
+        self.enabled && self.index_files
+    }
+}
+
 impl Default for Launcher {
     fn default() -> Self {
         Self {
@@ -277,6 +293,7 @@ pub struct Notifications {
     pub enabled: bool,
     /// Announces each one on the island (else only in the tab).
     pub peek: bool,
+    pub suppress_foreground: bool,
     pub quiet_apps: Vec<SavedEntry>,
 }
 
@@ -285,6 +302,7 @@ impl Default for Notifications {
         Self {
             enabled: true,
             peek: true,
+            suppress_foreground: false,
             quiet_apps: Vec::new(),
         }
     }
@@ -446,6 +464,16 @@ impl Default for Agents {
 impl Settings {
     /// Brings values read from an older file up to date and into range.
     pub fn migrate(mut self) -> Self {
+        if !matches!(
+            self.general.display_mode.as_str(),
+            "compact" | "minimal" | "expanded"
+        ) {
+            self.general.display_mode = "compact".into();
+        }
+        if !matches!(self.general.power_saver.as_str(), "on" | "off" | "auto") {
+            self.general.power_saver = "auto".into();
+        }
+        self.general.battery_warning = self.general.battery_warning.min(100);
         // Version 1 is the first: nothing to bring up yet.
         self.version = VERSION;
         self.general.opacity = self.general.opacity.min(100);
@@ -597,7 +625,12 @@ pub fn load(app: &AppHandle) {
         file.as_ref().is_some_and(|f| !f.exists()),
         Ordering::Relaxed,
     );
-    let settings = file.map(|p| read(&p)).unwrap_or_default();
+    let settings = if crate::recovery::safe_mode() {
+        FIRST_LAUNCH.store(false, Ordering::Relaxed);
+        Settings::default()
+    } else {
+        file.map(|p| read(&p)).unwrap_or_default()
+    };
     *SETTINGS.write().unwrap_or_else(|e| e.into_inner()) = settings;
 }
 
@@ -628,14 +661,45 @@ pub fn settings_get() -> Settings {
 /// Saves new settings and applies what changed.
 #[tauri::command]
 pub fn settings_set(app: AppHandle, settings: Settings) -> Result<(), String> {
-    let settings = settings.migrate();
-    let previous = {
-        let mut current = SETTINGS.write().unwrap_or_else(|e| e.into_inner());
-        std::mem::replace(&mut *current, settings.clone())
-    };
-    if let Some(path) = path(&app) {
-        write(&path, &settings).map_err(|e| format!("could not save the settings: {e}"))?;
+    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = SAVING.lock().unwrap_or_else(|e| e.into_inner());
+    if crate::recovery::safe_mode() {
+        return Err("Restart normally to save settings.".into());
     }
+    let settings = settings.migrate();
+    let previous = get();
+    let file = path(&app).ok_or("Settings folder unavailable")?;
+    #[cfg(windows)]
+    let restore_launcher = {
+        let old = crate::launcher::launcher_shortcut();
+        let changed = previous.launcher.enabled != settings.launcher.enabled
+            || previous.launcher.shortcut != settings.launcher.shortcut;
+        if changed {
+            crate::launcher::change_binding(
+                settings
+                    .launcher
+                    .enabled
+                    .then_some(settings.launcher.shortcut),
+            )?;
+        }
+        let rollback = move || {
+            if changed {
+                let _ = crate::launcher::change_binding(old);
+            }
+        };
+        crate::platform::bind_actions(&previous.general, &settings.general)
+            .inspect_err(|_| rollback())?;
+        rollback
+    };
+    if let Err(error) = write(&file, &settings) {
+        #[cfg(windows)]
+        {
+            let _ = crate::platform::bind_actions(&settings.general, &previous.general);
+            restore_launcher();
+        }
+        return Err(format!("Could not save settings: {error}"));
+    }
+    *SETTINGS.write().unwrap_or_else(|e| e.into_inner()) = settings.clone();
     crate::apply::changed(&app, &previous, &settings);
     let _ = app.emit(CHANGED_EVENT, &settings);
     Ok(())

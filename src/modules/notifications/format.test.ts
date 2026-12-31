@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { arrivedLabel, splitLinks } from "./format";
+import { arrivedLabel, matchesNotification, splitLinks } from "./format";
+
+it("filters history by sender, title or message", () => {
+  const item = { app: "Mail", title: "Report", body: "Ready for review" };
+  for (const term of [" MAIL ", "port", "For Review", "  "]) expect(matchesNotification(item, term)).toBe(true);
+  expect(matchesNotification(item, "missing")).toBe(false);
+});
 
 describe("splitLinks", () => {
   it("leaves plain text alone", () => {

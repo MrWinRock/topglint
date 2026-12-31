@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import type { Tab } from "../machine/island-machine";
+import { NotesIcon } from "../modules/notes/NotesView";
 import { NoteIcon } from "../modules/media/icons";
 import { ClipboardIcon } from "../modules/clipboard/icons";
 import { BellIcon } from "../modules/notifications/icons";
@@ -14,7 +15,7 @@ import { MirrorIcon } from "../modules/mirror/MirrorView";
 import { AgentsIcon } from "../modules/agents/AgentsViews";
 import { ProgressIcon } from "../modules/progress/ProgressView";
 import { useT, type Messages } from "../i18n";
-import { TAB_ACTION_WIDTH, tabWidth, visibleTabs, tabDestination } from "./tabs";
+import { TAB_ACTION_WIDTH, wheelStep, tabWidth, visibleTabs, tabDestination } from "./tabs";
 import { useIslandSettings } from "./settingsAction";
 
 import "./tabs.css";
@@ -76,6 +77,8 @@ export function tabFace(id: Tab, labels: Messages["tabs"], hasMedia: boolean, si
       };
     case "mirror":
       return { label: labels.mirror, icon: <MirrorIcon size={size} /> };
+    case "notes":
+      return { label: labels.notes, icon: <NotesIcon size={size} /> };
     case "notifications":
       return { label: labels.notifications, icon: <BellIcon size={size} /> };
     case "shelf":
@@ -99,7 +102,7 @@ interface TabBarProps {
   hidden: readonly string[];
   gridOpen: boolean;
   onToggleGrid(): void;
-  onSelect(tab: Tab): void;
+  onSelect(tab: Tab, focusEditor?: boolean): void;
 }
 
 export function TabBar({
@@ -118,10 +121,22 @@ export function TabBar({
   const labels = useT().tabs;
   const tabs = visibleTabs(order, hidden, tab);
   const width = tabWidth(tabs.length);
+  const gesture = useRef({ last: -Infinity, distance: 0, moved: false });
 
   return (
     <div className="tabs" style={{ "--tab-width": `${width}px`, "--tab-action-width": `${TAB_ACTION_WIDTH}px` } as CSSProperties}>
-      <div className="tab-list" role="tablist" aria-label="Island navigation">
+      <div className="tab-list" role="tablist" aria-label="Island navigation"
+        onWheel={event => {
+          if (event.ctrlKey || event.metaKey) return;
+          const direction = wheelStep(gesture.current, event);
+          if (!direction || tabs.length < 2) return;
+          const index = tabs.findIndex(t => t.id === tab);
+          const next = tabDestination(direction > 0 ? "ArrowRight" : "ArrowLeft", index, tabs.length)!;
+          if (event.currentTarget.contains(document.activeElement)) {
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+          }
+          onSelect(tabs[next].id, false);
+        }}>
         {tabs.map(({ id }, index) => {
           const { label, icon } = tabFace(id, labels, hasMedia, 16);
           const badge = id === "calendar" ? 0 : (badges?.[id] ?? counts[id] ?? 0);
@@ -153,7 +168,7 @@ export function TabBar({
                 if (target === null) return;
                 event.preventDefault();
                 buttons[target]?.focus();
-                onSelect(tabs[target].id);
+                onSelect(tabs[target].id, false);
               }}
               className={`tab ${selected ? "tab--active" : ""}`}
               onClick={(e) => {

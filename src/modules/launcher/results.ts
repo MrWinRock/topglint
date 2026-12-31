@@ -6,6 +6,8 @@ import { convertCurrency, convertUnit, parseCurrencyQuery } from "../tools/conve
 import { calculate } from "./calc";
 import { normalize, rank } from "./search";
 
+export type Filter = "All" | "Apps" | "Files" | "Commands";
+
 export type Result =
   | { kind: "timer"; id: string; ms: number; pomodoro: boolean }
   | { kind: "calc"; id: string; value: number }
@@ -16,6 +18,7 @@ export type Result =
   | { kind: "file"; id: string; file: FileHit }
   | { kind: "web"; id: string; query: string }
   | { kind: "agent"; id: string; agent: "claude" | "codex"; task: string }
+  | { kind: "notes"; id: string }
   | { kind: "settings"; id: string }
   | { kind: "clipboard"; id: string }
   | { kind: "review"; id: string }
@@ -71,10 +74,13 @@ export function compose(
     rates?: Record<string, number> | null;
     translation?: { translated: string; targetLabel: string; loading?: boolean } | null;
   },
+  filter: Filter = "All",
 ): Result[] {
   const q = query.trim();
+  if (filter === "Apps") return rank(apps, q, usage, MAX_ROWS).map((app) => ({ kind: "app", id: `app:${app.key}`, app }));
+  if (filter === "Files") return files.slice(0, MAX_ROWS).map((file) => ({ kind: "file", id: `file:${file.generation}:${file.id}`, file }));
   if (saved && clipboardQuery(q) !== null) {
-    return saved.clips.map((item) => ({ kind: "clip", id: `clip:${item.id}`, item }));
+    return saved.clips.slice(0, MAX_ROWS).map((item) => ({ kind: "clip", id: `clip:${item.id}`, item }));
   }
   const normalized = normalize(q);
   const savedResults = (kind: "quicklink" | "snippet", entries: SavedEntry[]): SavedResult[] =>
@@ -84,9 +90,14 @@ export function compose(
   const quicklinks = savedResults("quicklink", saved?.quicklinks ?? []);
   if (!q) {
     const actions: Result[] = saved?.clipboardEnabled ? [{ kind: "clipboard", id: "clipboard" }] : [];
+    if (filter === "Commands") {
+      actions.push({ kind: "notes", id: "notes" }, { kind: "settings", id: "settings" }, { kind: "review", id: "review" });
+      for (const request of timerRequests("pomodoro")) actions.push({ kind: "timer", id: "pomodoro", ...request });
+    }
     return [...actions, ...quicklinks].slice(0, MAX_ROWS);
   }
   const list: Result[] = [];
+  if (/^(?:quick )?notes?$/i.test(q)) list.push({ kind: "notes", id: "notes" });
   const asked = agentRequest(q);
   if (asked) list.push({ kind: "agent", id: `agent:${asked.agent}`, ...asked });
   if (asksForSettings(q)) list.push({ kind: "settings", id: "settings" });
@@ -127,6 +138,7 @@ export function compose(
     .slice(0, 3);
   list.unshift(...matches.filter(exact));
   list.push(...matches.filter((result) => !exact(result)));
+  if (filter === "Commands") return list.slice(0, MAX_ROWS);
   list.splice(MAX_ROWS - 1);
   const appLimit = Math.min(MAX_APPS, MAX_ROWS - 1 - list.length);
   if (appLimit > 0) {

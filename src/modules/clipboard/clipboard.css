@@ -233,3 +233,15 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+.clip-copy {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.clip-clear[aria-pressed=true] { background: var(--theme-active); color: var(--highlight); }
+.clip-copied { pointer-events: none; }
+.clip-row > .clip-count { margin: auto; }

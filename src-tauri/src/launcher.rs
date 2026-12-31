@@ -145,6 +145,17 @@ pub fn apply_shortcut() {
     *SHORTCUT.lock().unwrap_or_else(|e| e.into_inner()) = held;
 }
 
+#[cfg(windows)]
+pub(crate) fn change_binding(next: Option<Shortcut>) -> Result<(), String> {
+    let mut held = SHORTCUT.lock().unwrap_or_else(|e| e.into_inner());
+    if next != *held && !platform::set_launcher_hotkey(next) {
+        platform::set_launcher_hotkey(*held);
+        return Err("Launcher shortcut already in use".into());
+    }
+    *held = next;
+    Ok(())
+}
+
 /// The shortcut held now (it may differ from the one chosen, when taken).
 #[tauri::command]
 pub fn launcher_shortcut() -> Option<Shortcut> {
@@ -218,6 +229,14 @@ pub async fn launcher_files(query: String, limit: usize) -> FileResults {
     }
 }
 
+fn existing_target(path: Option<std::path::PathBuf>) -> Result<std::path::PathBuf, String> {
+    let path = path.ok_or("the index changed: search again")?;
+    if !path.exists() {
+        return Err("this file is no longer available".into());
+    }
+    Ok(path)
+}
+
 /// Opens a file or folder, or shows it in Explorer with `reveal`.
 #[tauri::command]
 pub fn launcher_open_file(
@@ -226,7 +245,7 @@ pub fn launcher_open_file(
     generation: u32,
     reveal: bool,
 ) -> Result<(), String> {
-    let path = files::path_of(id, generation).ok_or("the index changed: search again")?;
+    let path = existing_target(files::path_of(id, generation))?;
     let opener = app.opener();
     if reveal {
         opener
@@ -329,6 +348,14 @@ fn png_response(png: Option<Vec<u8>>) -> Response<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stale_indexes_and_missing_files_cannot_open() {
+        assert!(existing_target(None).is_err());
+        let exe = std::env::current_exe().unwrap();
+        assert!(existing_target(Some(exe.join("missing"))).is_err());
+        assert_eq!(existing_target(Some(exe.clone())).unwrap(), exe);
+    }
 
     #[test]
     fn uninstallers_are_left_out() {

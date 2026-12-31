@@ -4,7 +4,7 @@ import * as clip from "../../ipc/clipboard";
 import type { ClipItem } from "../../ipc/clipboard";
 import { setIslandKeyboard } from "../../ipc/island";
 import { CloseIcon } from "../shelf/icons";
-import { ordered, timeAgo } from "./format";
+import { filterClips, timeAgo } from "./format";
 import { CheckIcon, ClipboardIcon, LinkIcon, PinIcon } from "./icons";
 import { useClipboard } from "./store";
 import { useT } from "../../i18n";
@@ -64,27 +64,14 @@ function Card({ item, now }: { item: ClipItem; now: number }) {
   return (
     <motion.div
       layout
-      role="button"
-      tabIndex={0}
-      aria-label={item.preview}
       className={`clip-card ${item.pinned ? "clip-card--pinned" : ""}`}
       initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94 }}
       transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       title={item.kind === "image" ? item.preview : undefined}
-      onClick={(e) => {
-        e.stopPropagation();
-        triggerCopy();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          triggerCopy();
-        }
-      }}
     >
+      <button className="clip-copy" aria-label={`Copy ${item.preview}`} onClick={triggerCopy} />
       <div className="clip-body">
         <Body item={item} />
       </div>
@@ -140,20 +127,19 @@ function Card({ item, now }: { item: ClipItem; now: number }) {
 /** The Clipboard tab: session history with fast inline filter and keyboard-accessible cards. */
 export function ClipboardView() {
   const t = useT().clipboard;
-  const items = ordered(useClipboard());
+  const items = useClipboard();
+  const [pinned, setPinned] = useState(false);
   const now = useNow();
   const row = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("");
 
   useEffect(() => () => setIslandKeyboard(false), []);
 
-  const filtered = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (i) => i.preview.toLowerCase().includes(q) || (i.host?.toLowerCase().includes(q) ?? false),
-    );
-  }, [items, filter]);
+  const filtered = useMemo(() => filterClips(items, filter, pinned), [items, filter, pinned]);
+
+  useEffect(() => {
+    if (!items.length) setIslandKeyboard(false);
+  }, [items.length]);
 
   if (items.length === 0) {
     return <TgEmptyState icon={<ClipboardIcon size={20} />} title={t.empty} />;
@@ -161,23 +147,24 @@ export function ClipboardView() {
 
   const unpinned = items.some((i) => !i.pinned);
   return (
-    <div className="clip" onClick={(e) => e.stopPropagation()}>
+    <div className="clip" onFocus={() => setIslandKeyboard(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setIslandKeyboard(false); }}
+      onClick={(e) => e.stopPropagation()}>
       <div className="clip-head">
         <span className="clip-count">{t.count(filtered.length)}</span>
         <div className="clip-head-right">
-          {items.length > 3 && (
-            <input
-              className="clip-filter"
-              type="search"
-              value={filter}
-              placeholder={t.filterPlaceholder}
-              aria-label={t.filterPlaceholder}
-              onFocus={() => setIslandKeyboard(true)}
-              onBlur={() => setIslandKeyboard(false)}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          )}
-          {unpinned && (
+          <button type="button" className="clip-clear" aria-pressed={pinned} onClick={() => setPinned(!pinned)}>
+            <PinIcon size={11} filled={pinned} /> Pinned
+          </button>
+          <input
+            className="clip-filter"
+            type="search"
+            value={filter}
+            placeholder={t.filterPlaceholder}
+            aria-label={t.filterPlaceholder}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {unpinned && !pinned && (
             <TgConfirmButton
               className="clip-clear"
               label={t.clear}
@@ -197,6 +184,7 @@ export function ClipboardView() {
           if (row.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) row.current.scrollLeft += e.deltaY;
         }}
       >
+        {!filtered.length && <span role="status" className="clip-count">{filter.trim() ? "No matching clips" : "No pinned clips"}</span>}
         <AnimatePresence initial={false}>
           {filtered.map((item) => (
             <Card key={item.id} item={item} now={now} />

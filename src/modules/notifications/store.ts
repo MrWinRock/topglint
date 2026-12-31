@@ -1,4 +1,5 @@
 /** One subscription to the notifications, shared by every view. */
+import { restoreFocus } from "../system/focus";
 import { useSyncExternalStore } from "react";
 import { getNotifications, onNotifications, type NotificationItem } from "../../ipc/notifications";
 
@@ -14,15 +15,24 @@ function publish(next: NotificationItem[]) {
 export function startNotifications(): void {
   if (started) return;
   started = true;
-  onNotifications(publish)
+  restoreFocus();
+  let received = false;
+  onNotifications((next) => {
+    received = true;
+    publish(next);
+  })
     .then(() => getNotifications())
-    .then(publish)
+    .then((initial) => { if (!received) publish(initial); })
     .catch(() => {});
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+export function useNotificationCount(): number {
+  return useSyncExternalStore(subscribe, () => items.length);
 }
 
 export function useNotifications(): NotificationItem[] {

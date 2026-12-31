@@ -136,6 +136,9 @@ fn read_system_battery() -> Option<DeviceBattery> {
         None
     };
     Some(DeviceBattery {
+        connected: true,
+        last_charge: None,
+        sampled_at: None,
         id: "system:battery".into(),
         name: "This PC".into(),
         kind: DeviceKind::Laptop,
@@ -555,17 +558,17 @@ fn read_bluetooth_batteries() -> Vec<DeviceBattery> {
         if !acc.has_bluetooth || !acc.connected {
             continue;
         }
-        let Some(percent) = acc.battery else {
-            continue;
-        };
         let name = pick_best_name(&acc.names);
         let kind = classify_device_kind(&name, &acc.classes);
         out.push(DeviceBattery {
+            connected: true,
+            last_charge: None,
+            sampled_at: None,
             id: format!("bt:{guid:?}"),
             name,
             kind,
             transport: DeviceTransport::Bluetooth,
-            percent: Some(percent),
+            percent: acc.battery,
             approximate: false,
             charging: false,
             wired: false,
@@ -605,6 +608,9 @@ fn map_xinput_battery(slot: u32, battery_type: u8, battery_level: u8) -> Option<
     };
     if battery_type == BATTERY_TYPE_WIRED.0 {
         return Some(DeviceBattery {
+            connected: true,
+            last_charge: None,
+            sampled_at: None,
             id: format!("xinput:{slot}"),
             name,
             kind: DeviceKind::Gamepad,
@@ -627,6 +633,9 @@ fn map_xinput_battery(slot: u32, battery_type: u8, battery_level: u8) -> Option<
         _ => return None,
     };
     Some(DeviceBattery {
+        connected: true,
+        last_charge: None,
+        sampled_at: None,
         id: format!("xinput:{slot}"),
         name,
         kind: DeviceKind::Gamepad,
@@ -1243,6 +1252,9 @@ fn read_logitech_hidpp(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBattery> {
             };
             let (name, kind) = hidpp_device_name_and_kind(ch, slot, fallback);
             out.push(DeviceBattery {
+                connected: true,
+                last_charge: None,
+                sampled_at: None,
                 id: format!("logi:{pid:04x}:{slot}"),
                 name,
                 kind,
@@ -1339,6 +1351,9 @@ fn read_keychron_hid(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBattery> {
                 {
                     let kind = classify_device_kind(&fallback_name, &[]);
                     out.push(DeviceBattery {
+                        connected: true,
+                        last_charge: None,
+                        sampled_at: None,
                         id: format!("keychron:{:04x}", iface.pid),
                         name: fallback_name.clone(),
                         kind: if kind == DeviceKind::Other {
@@ -1382,6 +1397,9 @@ fn read_keychron_hid(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBattery> {
                 {
                     let kind = classify_device_kind(&fallback_name, &[]);
                     out.push(DeviceBattery {
+                        connected: true,
+                        last_charge: None,
+                        sampled_at: None,
                         id: format!("keychron:{:04x}", iface.pid),
                         name: fallback_name,
                         kind: if kind == DeviceKind::Other {
@@ -1512,6 +1530,9 @@ fn read_standard_hid_battery(interfaces: &[HidInterfaceInfo]) -> Vec<DeviceBatte
             };
             let kind = classify_device_kind(&name, &[]);
             out.push(DeviceBattery {
+                connected: true,
+                last_charge: None,
+                sampled_at: None,
                 id: format!("hid:{:04x}:{:04x}", iface.vid, iface.pid),
                 name,
                 kind,

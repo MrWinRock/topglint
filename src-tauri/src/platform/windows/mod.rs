@@ -46,15 +46,16 @@ pub use island::reassert_topmost as raise_island;
 pub use island::{
     pointer, prepare_island_window, set_island_click_through, set_island_region, show_island_window,
 };
-pub(crate) use launcher::start_workflow_hotkeys;
+pub(crate) use launcher::{bind_actions, start_workflow_hotkeys};
 pub use launcher::{
     fixed_drives, focus_island, island_has_focus, list_apps, on_island_hotkey, restore_focus,
     set_island_hotkey, set_launcher_hotkey, start_launcher_hotkey,
 };
 pub use media::start_media;
 pub use network::lan_addresses;
+pub(crate) use notifications::dismiss_windows_notification;
 pub use notifications::{
-    dismiss_notification, launch_app, notifications_quiet, start_notification_watch,
+    foreground_app_id, launch_app, notifications_quiet, start_notification_watch,
 };
 pub use peeks::start_peek_watch;
 pub(crate) use performance::{launch_task_manager, sample_performance};

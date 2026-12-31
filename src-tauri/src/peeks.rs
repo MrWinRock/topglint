@@ -149,7 +149,7 @@ fn wanted(peek: &SystemPeek) -> bool {
 }
 
 pub fn announce(app: &AppHandle, peek: SystemPeek) {
-    if !wanted(&peek) {
+    if !wanted(&peek) || focus_status().blocks(&peek) || platform::notifications_quiet() {
         return;
     }
     // Volume changes come in bursts; copies and notifications are private.
@@ -244,5 +244,108 @@ mod tests {
         );
         let json = serde_json::to_value(SystemPeek::CapsLock { on: true }).unwrap();
         assert_eq!(json, serde_json::json!({ "kind": "capsLock", "on": true }));
+    }
+}
+
+// Session-only overlay. A wall-clock deadline includes time asleep and leaves
+// saved app mutes and sound preferences untouched.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Focus {
+    until: u64,
+    battery: bool,
+    agents: bool,
+    meetings: bool,
+}
+
+static FOCUS: std::sync::Mutex<Focus> = std::sync::Mutex::new(Focus {
+    until: 0,
+    battery: false,
+    agents: false,
+    meetings: false,
+});
+
+impl Focus {
+    fn at(&mut self, now: u64) -> Self {
+        if self.until <= now {
+            self.until = 0;
+        }
+        *self
+    }
+
+    fn blocks(&self, peek: &SystemPeek) -> bool {
+        let urgent = matches!(peek, SystemPeek::Bluetooth { low: true, .. })
+            || matches!(peek, SystemPeek::Power { plugged: false, percent: Some(level) } if battery_low(*level));
+        self.until > 0 && !(self.battery && urgent)
+    }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+#[tauri::command]
+pub fn focus_status() -> Focus {
+    FOCUS.lock().unwrap_or_else(|e| e.into_inner()).at(now_ms())
+}
+
+#[tauri::command]
+pub fn focus_set(
+    minutes: u16,
+    battery: bool,
+    agents: bool,
+    meetings: bool,
+) -> Result<Focus, String> {
+    if !matches!(minutes, 0 | 15 | 30 | 60 | 120) {
+        return Err("Unsupported focus duration".into());
+    }
+    let until = if minutes == 0 {
+        0
+    } else {
+        now_ms() + u64::from(minutes) * 60_000
+    };
+    let next = Focus {
+        until,
+        battery,
+        agents,
+        meetings,
+    };
+    *FOCUS.lock().unwrap_or_else(|e| e.into_inner()) = next;
+    Ok(next)
+}
+
+pub fn focus_blocks_agents() -> bool {
+    let focus = focus_status();
+    focus.until > 0 && !focus.agents
+}
+
+#[cfg(test)]
+mod focus_tests {
+    use super::*;
+
+    #[test]
+    fn resume_expiry_and_exceptions() {
+        let mut focus = Focus {
+            until: 100,
+            battery: true,
+            ..Focus::default()
+        };
+        let low = SystemPeek::Power {
+            plugged: false,
+            percent: Some(10),
+        };
+        let ordinary = SystemPeek::Power {
+            plugged: false,
+            percent: Some(60),
+        };
+        assert!(!focus.at(99).blocks(&low));
+        assert!(focus.at(99).blocks(&ordinary));
+        let mut resumed = focus;
+        assert!(!focus.at(100).blocks(&ordinary));
+        assert!(!resumed.at(5000).blocks(&ordinary));
+        assert!(!resumed.at(1).blocks(&ordinary));
     }
 }

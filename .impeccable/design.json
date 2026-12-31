@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T00:46:54.175Z",
+  "title": "Design System: Topglint",
+  "extensions": {
+    "colorMeta": {
+      "dusk-shell": {
+        "role": "neutral",
+        "displayName": "dusk shell",
+        "canonical": "#19191d",
+        "tonalRamp": [
+          "oklch(15% 0.002 240)",
+          "oklch(26% 0.003 240)",
+          "oklch(38% 0.004 240)",
+          "oklch(49% 0.005 240)",
+          "oklch(61% 0.004 240)",
+          "oklch(72% 0.004 240)",
+          "oklch(84% 0.002 240)",
+          "oklch(95% 0.001 240)"
+        ]
+      },
+      "dusk-accent": {
+        "role": "primary",
+        "displayName": "dusk accent",
+        "canonical": "#ffad83",
+        "tonalRamp": [
+          "oklch(15% 0.066 19)",
+          "oklch(26% 0.106 19)",
+          "oklch(38% 0.136 19)",
+          "oklch(49% 0.146 19)",
+          "oklch(61% 0.137 19)",
+          "oklch(72% 0.112 19)",
+          "oklch(84% 0.070 19)",
+          "oklch(95% 0.023 19)"
+        ]
+      },
+      "tide-shell": {
+        "role": "neutral",
+        "displayName": "tide shell",
+        "canonical": "#112231",
+        "tonalRamp": [
+          "oklch(15% 0.017 208)",
+          "oklch(26% 0.027 208)",
+          "oklch(38% 0.035 208)",
+          "oklch(49% 0.038 208)",
+          "oklch(61% 0.035 208)",
+          "oklch(72% 0.029 208)",
+          "oklch(84% 0.018 208)",
+          "oklch(95% 0.006 208)"
+        ]
+      },
+      "tide-accent": {
+        "role": "primary",
+        "displayName": "tide accent",
+        "canonical": "#85caff",
+        "tonalRamp": [
+          "oklch(15% 0.065 206)",
+          "oklch(26% 0.105 206)",
+          "oklch(38% 0.133 206)",
+          "oklch(49% 0.143 206)",
+          "oklch(61% 0.135 206)",
+          "oklch(72% 0.111 206)",
+          "oklch(84% 0.069 206)",
+          "oklch(95% 0.022 206)"
+        ]
+      },
+      "grove-shell": {
+        "role": "neutral",
+        "displayName": "grove shell",
+        "canonical": "#14251f",
+        "tonalRamp": [
+          "oklch(15% 0.009 160)",
+          "oklch(26% 0.015 160)",
+          "oklch(38% 0.019 160)",
+          "oklch(49% 0.020 160)",
+          "oklch(61% 0.019 160)",
+          "oklch(72% 0.015 160)",
+          "oklch(84% 0.010 160)",
+          "oklch(95% 0.003 160)"
+        ]
+      },
+      "grove-accent": {
+        "role": "primary",
+        "displayName": "grove accent",
+        "canonical": "#a4dbac",
+        "tonalRamp": [
+          "oklch(15% 0.029 128)",
+          "oklch(26% 0.047 128)",
+          "oklch(38% 0.060 128)",
+          "oklch(49% 0.065 128)",
+          "oklch(61% 0.061 128)",
+          "oklch(72% 0.050 128)",
+          "oklch(84% 0.031 128)",
+          "oklch(95% 0.010 128)"
+        ]
+      },
+      "clay-shell": {
+        "role": "neutral",
+        "displayName": "clay shell",
+        "canonical": "#2c1c1e",
+        "tonalRamp": [
+          "oklch(15% 0.009 353)",
+          "oklch(26% 0.014 353)",
+          "oklch(38% 0.018 353)",
+          "oklch(49% 0.019 353)",
+          "oklch(61% 0.018 353)",
+          "oklch(72% 0.015 353)",
+          "oklch(84% 0.009 353)",
+          "oklch(95% 0.003 353)"
+        ]
+      },
+      "clay-accent": {
+        "role": "primary",
+        "displayName": "clay accent",
+        "canonical": "#ff9387",
+        "tonalRamp": [
+          "oklch(15% 0.064 5)",
+          "oklch(26% 0.103 5)",
+          "oklch(38% 0.131 5)",
+          "oklch(49% 0.141 5)",
+          "oklch(61% 0.133 5)",
+          "oklch(72% 0.109 5)",
+          "oklch(84% 0.068 5)",
+          "oklch(95% 0.022 5)"
+        ]
+      },
+      "ink-shell": {
+        "role": "neutral",
+        "displayName": "ink shell",
+        "canonical": "#121315",
+        "tonalRamp": [
+          "oklch(15% 0.002 221)",
+          "oklch(26% 0.003 221)",
+          "oklch(38% 0.003 221)",
+          "oklch(49% 0.004 221)",
+          "oklch(61% 0.003 221)",
+          "oklch(72% 0.003 221)",
+          "oklch(84% 0.002 221)",
+          "oklch(95% 0.001 221)"
+        ]
+      },
+      "ink-accent": {
+        "role": "primary",
+        "displayName": "ink accent",
+        "canonical": "#dedee5",
+        "tonalRamp": [
+          "oklch(15% 0.004 240)",
+          "oklch(26% 0.006 240)",
+          "oklch(38% 0.008 240)",
+          "oklch(49% 0.008 240)",
+          "oklch(61% 0.008 240)",
+          "oklch(72% 0.006 240)",
+          "oklch(84% 0.004 240)",
+          "oklch(95% 0.001 240)"
+        ]
+      },
+      "text-1": {
+        "role": "neutral",
+        "displayName": "text 1",
+        "canonical": "#f7fafc",
+        "tonalRamp": [
+          "oklch(15% 0.003 203)",
+          "oklch(26% 0.004 203)",
+          "oklch(38% 0.005 203)",
+          "oklch(49% 0.006 203)",
+          "oklch(61% 0.006 203)",
+          "oklch(72% 0.005 203)",
+          "oklch(84% 0.003 203)",
+          "oklch(95% 0.001 203)"
+        ]
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "text 2",
+        "canonical": "#cac9ce",
+        "tonalRamp": [
+          "oklch(15% 0.003 251)",
+          "oklch(26% 0.004 251)",
+          "oklch(38% 0.005 251)",
+          "oklch(49% 0.006 251)",
+          "oklch(61% 0.006 251)",
+          "oklch(72% 0.005 251)",
+          "oklch(84% 0.003 251)",
+          "oklch(95% 0.001 251)"
+        ]
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "text 3",
+        "canonical": "#aaa9b0",
+        "tonalRamp": [
+          "oklch(15% 0.004 248)",
+          "oklch(26% 0.006 248)",
+          "oklch(38% 0.008 248)",
+          "oklch(49% 0.008 248)",
+          "oklch(61% 0.008 248)",
+          "oklch(72% 0.006 248)",
+          "oklch(84% 0.004 248)",
+          "oklch(95% 0.001 248)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "danger",
+        "canonical": "#ff8587",
+        "tonalRamp": [
+          "oklch(15% 0.065 359)",
+          "oklch(26% 0.105 359)",
+          "oklch(38% 0.133 359)",
+          "oklch(49% 0.143 359)",
+          "oklch(61% 0.135 359)",
+          "oklch(72% 0.111 359)",
+          "oklch(84% 0.069 359)",
+          "oklch(95% 0.022 359)"
+        ]
+      },
+      "warning": {
+        "role": "neutral",
+        "displayName": "warning",
+        "canonical": "#f0c77b",
+        "tonalRamp": [
+          "oklch(15% 0.062 40)",
+          "oklch(26% 0.100 40)",
+          "oklch(38% 0.128 40)",
+          "oklch(49% 0.138 40)",
+          "oklch(61% 0.130 40)",
+          "oklch(72% 0.106 40)",
+          "oklch(84% 0.066 40)",
+          "oklch(95% 0.022 40)"
+        ]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "success",
+        "canonical": "#85d7a5",
+        "tonalRamp": [
+          "oklch(15% 0.044 143)",
+          "oklch(26% 0.070 143)",
+          "oklch(38% 0.090 143)",
+          "oklch(49% 0.096 143)",
+          "oklch(61% 0.091 143)",
+          "oklch(72% 0.074 143)",
+          "oklch(84% 0.046 143)",
+          "oklch(95% 0.015 143)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "display",
+        "purpose": "Clock"
+      },
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Page title"
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Row label"
+      },
+      "description": {
+        "displayName": "description",
+        "purpose": "Row explanation"
+      }
+    },
+    "shadows": [
+      {
+        "name": "choice",
+        "value": "inset 0 0 0 1px var(--accent-border)",
+        "purpose": "Selected choice"
+      }
+    ],
+    "motion": [
+      {
+        "name": "dur-press",
+        "value": "90ms",
+        "purpose": "dur-press"
+      },
+      {
+        "name": "dur-hover",
+        "value": "120ms",
+        "purpose": "dur-hover"
+      },
+      {
+        "name": "dur-content",
+        "value": "180ms",
+        "purpose": "dur-content"
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "ease-out"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-tabs",
+        "value": "516px"
+      },
+      {
+        "name": "wrap-rows",
+        "value": "525px"
+      },
+      {
+        "name": "short-window",
+        "value": "630px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "vtab",
+      "description": "Navigation in Dusk",
+      "html": "<button class=\"ds-vtab\" >Appearance</button>",
+      "css": ".ds-vtab{font:13px \"Segoe UI\",sans-serif;border:0;padding:6px 9px;border-radius:7px;color:#ffad83;background:#42342f;font-weight:600}.ds-vtab:hover{filter:brightness(1.1)}.ds-vtab:focus-visible{outline:2px solid #ffc5a6}.ds-vtab:active{filter:brightness(.9)}"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Search in Dusk",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search\" placeholder=\"Search\">",
+      "css": ".ds-search{font:13px \"Segoe UI\",sans-serif;border:0;background:#242428;color:#f7fafc;border:1px solid #49484c;padding:0 8px;height:32px;border-radius:8px}.ds-search:hover{filter:brightness(1.1)}.ds-search:focus-visible{outline:2px solid #ffc5a6}.ds-search:active{filter:brightness(.9)}"
+    },
+    {
+      "name": "Island tab",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Island tab in Dusk",
+      "html": "<button class=\"ds-tab\" >Home</button>",
+      "css": ".ds-tab{font:13px \"Segoe UI\",sans-serif;border:0;background:#19191d;color:#ffad83;border-bottom:2px solid currentColor;padding:0 6px;height:32px;font-weight:600}.ds-tab:hover{filter:brightness(1.1)}.ds-tab:focus-visible{outline:2px solid #ffc5a6}.ds-tab:active{filter:brightness(.9)}"
+    },
+    {
+      "name": "Choice",
+      "kind": "button",
+      "refersTo": "choice",
+      "description": "Choice in Dusk",
+      "html": "<button class=\"ds-choice\" >Media</button>",
+      "css": ".ds-choice{font:13px \"Segoe UI\",sans-serif;border:0;background:#433733;color:#f7fafc;border-radius:6px;height:26px;padding:0 11px}.ds-choice:hover{filter:brightness(1.1)}.ds-choice:focus-visible{outline:2px solid #ffc5a6}.ds-choice:active{filter:brightness(.9)}"
+    },
+    {
+      "name": "Switch",
+      "kind": "button",
+      "refersTo": "toggle",
+      "description": "Switch in Dusk",
+      "html": "<button class=\"ds-toggle\" role=\"switch\" aria-checked=\"true\" aria-label=\"Enabled\"><span></span></button>",
+      "css": ".ds-toggle{font:13px \"Segoe UI\",sans-serif;border:0;background:#ffad83;border-radius:999px;width:40px;height:22px;padding:3px;display:flex;justify-content:flex-end}.ds-toggle:hover{filter:brightness(1.1)}.ds-toggle:focus-visible{outline:2px solid #ffc5a6}.ds-toggle:active{filter:brightness(.9)}.ds-toggle span{background:#061022;width:16px;height:16px;border-radius:50%}"
+    },
+    {
+      "name": "Start timer",
+      "kind": "button",
+      "refersTo": "timer",
+      "description": "Start timer in Dusk",
+      "html": "<button class=\"ds-timer\" >Start</button>",
+      "css": ".ds-timer{font:13px \"Segoe UI\",sans-serif;border:0;background:#ffad83;color:#071022;height:36px;border-radius:7px;padding:0 18px;font-weight:700}.ds-timer:hover{filter:brightness(1.1)}.ds-timer:focus-visible{outline:2px solid #ffc5a6}.ds-timer:active{filter:brightness(.9)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Dusk",
+    "overview": "The island sits at the edge of the desktop throughout the workday. Matte charcoal keeps the clock legible against a busy application. Apricot draws the eye to the selected tab and the controls that change its behavior.\n\nSettings shows the same island against a folded wallpaper. Adjusting the theme changes both surfaces together, so the preview shows how the island will read on the desktop.",
+    "keyCharacteristics": [
+      "One selection color per theme.",
+      "Stable shortcuts with activity counts.",
+      "Compact rows with a single shared background."
+    ],
+    "rules": [],
+    "dos": [
+      "Do use tabular numerals for clocks, countdowns and readings.",
+      "Do keep keyboard focus visible and respect reduced motion."
+    ],
+    "donts": [
+      "Don't show personal content in the preview.",
+      "Don't hide the only copy of a command or diff behind truncation."
+    ]
+  }
+}
